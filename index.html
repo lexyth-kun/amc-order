@@ -32650,44 +32650,52 @@ async function submitReview(){
 }
 
 const AMC_REVIEWS_PER_PAGE = 5;
+const AMC_REVIEW_SLOT_MS = 20 * 60 * 1000; // 1 ulasan baru setiap 20 menit
+const AMC_REVIEW_EPOCH_MS = Date.parse('2026-12-01T00:00:00+07:00');
+const AMC_REVIEW_BASE_COUNT = 1242;
 window._amcReviewsAll = [];
+window._amcReviewsLive = [];
+window._amcReviewExtraTotal = 0;
 window._amcReviewCurrentPage = 1;
+window._amcReviewLastSlot = -1;
+window._amcReviewAutoTimer = null;
 
-function buildNaturalReviewsPool(){
-    if(window._amcNaturalReviewsCache && window._amcNaturalReviewsCache.length) return window._amcNaturalReviewsCache;
+function createNaturalReviewForIndex(slotIdx, timestampMs){
     const firstNames = [
         'Rizky','Nabila','Dimas','Aulia','Fajar','Siti','Bagas','Putri','Reza','Anisa',
         'Ilham','Nadya','Arif','Tiara','Bayu','Salma','Wahyu','Zahra','Daffa','Intan',
         'Rama','Vina','Aldi','Nanda','Yoga','Shinta','Hendra','Laras','Gilang','Syifa',
         'Farhan','Dewi','Kevin','Ayu','Iqbal','Rani','Taufik','Melati','Akbar','Citra',
-        'Rian','Salsa','Zaki','Dinda','Bima','Karina','Fikri','Yulia','galih','Nisa',
-        'Adit','Mega','Satria','Bella','irfan','Wulan','Rafi','Amel','Danu','Tari'
+        'Rian','Salsa','Zaki','Dinda','Bima','Karina','Fikri','Yulia','Galih','Nisa',
+        'Adit','Mega','Satria','Bella','Irfan','Wulan','Rafi','Amel','Danu','Tari'
     ];
     const lastNames = [
         'Pratama','Putra','Saputra','Azzahra','Ramadhan','Hidayat','Kusuma','Wijaya','Santoso','Lestari',
         'Nugroho','Permata','Maulana','Oktaviani','Setiawan','Maharani','Gunawan','Safitri','Kurniawan','Rahmawati',
         'Fauzi','Anggraini','Wibowo','Puspita','Firmansyah','Pertiwi','Hakim','Novita','Syahputra','Siregar',
-        'Nasution','Utami','Pangestu','Sari','Mulyani','Hardiansyah','Prameswari','Adriansyah','Yuliana','fuadi'
+        'Nasution','Utami','Pangestu','Sari','Mulyani','Hardiansyah','Prameswari','Adriansyah','Yuliana','Fuadi'
     ];
     const servicesList = [
-        { layanan: 'Netflix Premium', paket: '1 Bulan Sharing 4K UHD' },
-        { layanan: 'YouTube Premium', paket: '1 Bulan Via Invite' },
-        { layanan: 'Canva Pro', paket: '1 Bulan Via Invite' },
-        { layanan: 'Spotify Premium', paket: '1 Bulan Individual' },
-        { layanan: 'ChatGPT Plus', paket: '1 Bulan Sharing' },
-        { layanan: 'CapCut Pro', paket: '1 Bulan Private' },
-        { layanan: 'Vidio Platinum', paket: '1 Bulan All Device' },
-        { layanan: 'Disney+ Hotstar', paket: '1 Bulan Premium' },
-        { layanan: 'Prime Video', paket: '1 Bulan UHD' },
-        { layanan: 'Gemini Advanced', paket: '1 Bulan + 2TB Google One' },
-        { layanan: 'Apple Music', paket: '1 Bulan Individual' },
-        { layanan: 'Zoom Pro', paket: '14 Hari 100 Peserta' },
         { layanan: 'Adobe Creative Cloud', paket: '1 Bulan Full App' },
-        { layanan: 'Mobile Legends', paket: 'Weekly Diamond Pass' },
-        { layanan: 'Roblox Robux', paket: '500 Robux Via Login' },
-        { layanan: 'IQiyi VIP', paket: '1 Bulan Standard' },
-        { layanan: 'Bstation Premium', paket: '1 Bulan Anime HD' },
-        { layanan: 'Viu Premium', paket: '6 Bulan Anti Limit' }
+        { layanan: 'Claude Pro Sharing', paket: '1 Bulan · Full Garansi' },
+        { layanan: 'Canva Pro / Edu', paket: 'Pro Head' },
+        { layanan: 'CapCut Pro', paket: 'Team · 35 Hari' },
+        { layanan: 'ChatGPT Plus', paket: '1 Bulan Sharing' },
+        { layanan: 'Netflix', paket: 'Strong · 1 Bulan 1P 1User' },
+        { layanan: 'YouTube Premium', paket: '30 Hari · Garansi Full' },
+        { layanan: 'Spotify', paket: 'Spotify Premium · 1 Bulan' },
+        { layanan: 'Gemini AI Pro', paket: '4 Bulan Invite · Full Garansi' },
+        { layanan: 'Panda VPN', paket: '1 Bulan · 101 Negara' },
+        { layanan: 'Adobe Express', paket: '1 Tahun Full Garansi' },
+        { layanan: 'Mobile Legends: Bang Bang', paket: 'Weekly Diamond Pass (WDP)' },
+        { layanan: 'Roblox Robux', paket: '400 Robux' },
+        { layanan: 'Free Fire', paket: '140 Diamonds' },
+        { layanan: 'TikTok Followers', paket: '1.000 Followers Real Fast' },
+        { layanan: 'Instagram Likes', paket: '1.000 Likes HQ' },
+        { layanan: 'Vidio Platinum', paket: 'Private · 1 Bulan' },
+        { layanan: 'Viu', paket: '12 Bulan' },
+        { layanan: 'Alight Motion', paket: '1 Tahun · 1 Akun' },
+        { layanan: 'Apple Music', paket: 'Head · 1 Akun' }
     ];
     const comments5 = [
         'Proses cepat banget ga sampai 5 menit akun langsung aktif dan bisa dipakai. Mantap AMC!',
@@ -32695,84 +32703,208 @@ function buildNaturalReviewsPool(){
         'Order via invite tinggal cantumin email di catatan, langsung masuk undangannya. Recommended!',
         'Pakai saldo AMC langsung instan pesanannya diproses, data akun muncul di riwayat pesanan.',
         'Resolusi 4K lancar jaya tanpa buffering, profil aman dan admin ramah banget.',
-        'Flash sale YouTube Premium Rp 10.000 beneran work! Hemat banget buat nonton tanpa iklan.',
+        'Adobe Creative Cloud langsung bisa dipakai semua app (Photoshop, Premiere, AE). Worth it banget!',
         'Canva Pro langsung aktif di akun email sendiri, semua elemen premium kebuka semua.',
-        'Top up WDP Mobile Legends masuk hitungan detik, harga lebih murah dari tempat lain.',
-        'ChatGPT Plus GPT-4o lancar dipakai buat nugas kuliah, ga pernah kena limit parah.',
+        'Top up WDP Mobile Legends masuk kurang dari 3 menit, harga lebih murah dari tempat lain.',
+        'ChatGPT Plus & Claude Pro lancar dipakai buat kerja dan nugas, ga ribet sama sekali.',
         'Admin fast respon, sempat bingung cara login langsung dipandu sampai beres. Terbaik!',
         'Suka banget sama tampilan webnya sekarang, bisa langsung salin email & password dari riwayat pesanan.',
         'CapCut Pro semua efek & template kebuka, ekspor video 1080p 60fps lancar tanpa watermark.',
         'Pertama kali beli di sini langsung puas, transaksi via QRIS otomatis terdeteksi.',
         'Garansi full sesuai deskripsi, pernah kendala sekali langsung diganti baru hari itu juga.',
+        'Buzzer followers & likes masuk rapi sesuai estimasi, aman buat akun bisnis.',
+        'Top up Roblox Robux cepat banget masuknya, 1–5 menit langsung beres. Langganan terus!',
         'Harga pelajar kualitas bintang lima, bakal terus perpanjang langganan di AMC!'
     ];
     const comments4 = [
-        'Akun berfungsi dengan baik dan lancar, cuma tadi nunggu antrian invite sekitar 10 menitan baru masuk. Selebihnya mantap!',
-        'Kualitas layanan oke banget dengan harga segini, tadi pas jam sibuk agak antre dikit tapi tetap dikirim sesuai pesanan.',
-        'Overall puas beli sharing di sini, kadang jam malam ramai tapi masih aman dipakai nonton.',
-        'Proses deposit QRIS lumayan cepat, begitu kirim tiket bantuan langsung di-acc sama owner.',
-        'Sudah berhasil login dan fitur pro aktif semua, saran aja ke depannya stok paket 3 bulannya ditambah lagi kak.',
-        'Bagus pelayanannya, tadi sempat lupa cantumin email invite untung ada fitur chat singkat 1 bubble di riwayat pesanan.'
+        'Akun berfungsi dengan baik dan lancar, tadi nunggu antrian sebentar sekitar 5–10 menitan baru masuk. Selebihnya mantap!',
+        'Kualitas layanan oke banget dengan harga segini, pas jam sibuk agak antre dikit tapi tetap dikirim sesuai pesanan.',
+        'Overall puas beli di sini, pelayanan ramah dan instruksi loginnya jelas banget.',
+        'Proses deposit QRIS lumayan cepat, begitu konfirmasi langsung masuk ke saldo AMC.',
+        'Sudah berhasil login dan fitur pro aktif semua, bakal order lagi bulan depan kak.',
+        'Bagus pelayanannya, sempat salah isi email invite untung langsung dibantu admin.'
     ];
     const comments3 = [
         'Awalnya sempat salah profil pas login karena belum baca catatan tambahan, tapi untung admin bantu arahkan sampai bisa dipakai.',
-        'Tadi prosesnya agak nunggu sekitar 25 menit karena order pas tengah malam, tapi akunnya tetap dikirim dan aktif normal.',
+        'Tadi prosesnya agak nunggu sebentar karena order pas tengah malam, tapi akunnya tetap dikirim dan aktif normal.',
         'Sempat kena log out sekali di minggu kedua, tapi klaim garansi tetap dilayani dan diganti akun pengganti.'
     ];
 
-    const totalGenerated = 1242;
-    const baseTime = new Date('2026-10-24T22:00:00+07:00').getTime();
-    const list = [];
-    for(let i = 0; i < totalGenerated; i++){
-        const seed = (i * 2654435761) >>> 0;
-        const fn = firstNames[(i * 7 + (seed % 13)) % firstNames.length];
-        const ln = lastNames[(i * 11 + (seed % 17)) % lastNames.length];
-        const nameDisplay = (i % 9 === 0) ? fn : `${fn} ${ln}`;
-        const svc = servicesList[(i * 5 + (seed % 7)) % servicesList.length];
+    const i = Math.abs(Math.floor(slotIdx));
+    const seed = (Math.imul(i + 17, 2654435761)) >>> 0;
+    const fn = firstNames[(i * 7 + (seed % 13)) % firstNames.length];
+    const ln = lastNames[(i * 11 + (seed % 17)) % lastNames.length];
+    const nameDisplay = (i % 9 === 0) ? fn : `${fn} ${ln}`;
+    const svc = servicesList[(i * 5 + (seed % 11)) % servicesList.length];
 
-        // Distribusi rating natural: ~82% bintang 5, ~14% bintang 4, ~4% bintang 3
-        const mod = (i * 19 + 3) % 100;
-        let rating = 5;
-        let comment = '';
-        if(mod < 82){
-            rating = 5;
-            comment = comments5[(i * 3 + Math.floor(i / 5)) % comments5.length];
-        } else if(mod < 96){
-            rating = 4;
-            comment = comments4[(i * 7 + Math.floor(i / 3)) % comments4.length];
-        } else {
-            rating = 3;
-            comment = comments3[(i * 5 + Math.floor(i / 2)) % comments3.length];
-        }
-
-        // Variasikan sedikit teks agar makin organik
-        if(i % 4 === 1 && rating === 5){
-            comment = `${svc.layanan} (${svc.paket}) — ${comment}`;
-        } else if(i % 6 === 2 && rating === 4){
-            comment = `${comment} (${svc.layanan})`;
-        }
-
-        // Mundurkan waktu secara bertahap (beberapa jam per item)
-        const offsetMs = (i + 1) * 3900000 + ((seed % 1800) * 1000);
-        const dateIso = new Date(baseTime - offsetMs).toISOString();
-
-        list.push({
-            id: `nat-rev-${i + 1}`,
-            name: nameDisplay,
-            rating,
-            layanan: svc.layanan,
-            paket: svc.paket,
-            comment,
-            date: dateIso
-        });
+    // Distribusi rating natural: ~84% bintang 5, ~13% bintang 4, ~3% bintang 3
+    const mod = (i * 19 + (seed % 7) + 3) % 100;
+    let rating = 5;
+    let comment = '';
+    if(mod < 84){
+        rating = 5;
+        comment = comments5[(i * 3 + Math.floor(i / 5) + (seed % 5)) % comments5.length];
+    } else if(mod < 97){
+        rating = 4;
+        comment = comments4[(i * 7 + Math.floor(i / 3)) % comments4.length];
+    } else {
+        rating = 3;
+        comment = comments3[(i * 5 + Math.floor(i / 2)) % comments3.length];
     }
+
+    if(i % 4 === 1 && rating === 5){
+        comment = `${svc.layanan} (${svc.paket}) — ${comment}`;
+    } else if(i % 6 === 2 && rating === 4){
+        comment = `${comment} (${svc.layanan})`;
+    }
+
+    return {
+        id: `nat-rev-${i}`,
+        name: nameDisplay,
+        rating,
+        layanan: svc.layanan,
+        paket: svc.paket,
+        comment,
+        date: new Date(timestampMs).toISOString()
+    };
+}
+
+function getCurrentReviewSlotInfo(nowMs = Date.now()){
+    const elapsed = Math.max(0, nowMs - AMC_REVIEW_EPOCH_MS);
+    const currentSlot = Math.floor(elapsed / AMC_REVIEW_SLOT_MS);
+    return { currentSlot, nowMs };
+}
+
+function buildNaturalReviewsPool(nowMs = Date.now()){
+    const { currentSlot } = getCurrentReviewSlotInfo(nowMs);
+    if(window._amcNaturalReviewsCache && window._amcNaturalReviewsCacheSlot === currentSlot){
+        return window._amcNaturalReviewsCache;
+    }
+
+    // Generate ulasan berkala setiap 20 menit (maksimal 240 slot terbaru di memori agar ringan)
+    const liveSlots = [];
+    const maxRecentSlots = Math.min(currentSlot + 1, 240);
+    for(let offset = 0; offset < maxRecentSlots; offset++){
+        const slotNum = currentSlot - offset;
+        if(slotNum < 0) break;
+        const slotSeed = (Math.imul(slotNum + 31, 2246822519)) >>> 0;
+        const jitterMs = (slotSeed % 55) * 1000; // variasi detik natural 0-54 dtk
+        const slotTs = Math.min(nowMs - 5000, AMC_REVIEW_EPOCH_MS + (slotNum * AMC_REVIEW_SLOT_MS) + jitterMs);
+        if(slotTs > nowMs) continue;
+        liveSlots.push(createNaturalReviewForIndex(AMC_REVIEW_BASE_COUNT + slotNum + 1, slotTs));
+    }
+
+    // Riwayat dasar (400 ulasan historis untuk browsing halaman lama)
+    if(!window._amcHistoricalReviewsCache){
+        const hist = [];
+        for(let i = 0; i < 400; i++){
+            const seed = (Math.imul(i + 1, 2654435761)) >>> 0;
+            const offsetMs = (i + 1) * 3900000 + ((seed % 1800) * 1000);
+            hist.push(createNaturalReviewForIndex(i + 1, AMC_REVIEW_EPOCH_MS - offsetMs));
+        }
+        window._amcHistoricalReviewsCache = hist;
+    }
+
+    const list = [...liveSlots, ...window._amcHistoricalReviewsCache];
+    const totalLogicalNatural = AMC_REVIEW_BASE_COUNT + Math.max(0, currentSlot + 1);
+    window._amcReviewExtraTotal = Math.max(0, totalLogicalNatural - list.length);
     window._amcNaturalReviewsCache = list;
+    window._amcNaturalReviewsCacheSlot = currentSlot;
     return list;
+}
+
+function formatReviewTimeLabel(dateVal){
+    const ts = typeof dateVal === 'number' ? dateVal : Date.parse(dateVal || '');
+    if(!Number.isFinite(ts) || ts <= 0) return 'Baru saja';
+    const diffMs = Math.max(0, Date.now() - ts);
+    const d = new Date(ts);
+    const hhmm = d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace(/:/g, '.');
+    if(diffMs < 60000) return 'Baru saja';
+    const mins = Math.floor(diffMs / 60000);
+    if(mins < 60) return `${mins} menit yang lalu · ${hhmm}`;
+    const hours = Math.floor(mins / 60);
+    if(hours < 24) return `${hours} jam yang lalu · ${hhmm}`;
+    const dateStr = d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+    return `${dateStr} · ${hhmm}`;
+}
+
+function refreshReviewStatsAndRender(resetToFirstPage = false){
+    const nowMs = Date.now();
+    const naturalPool = buildNaturalReviewsPool(nowMs);
+    const liveReviews = Array.isArray(window._amcReviewsLive) ? window._amcReviewsLive : [];
+    const combined = [...liveReviews, ...naturalPool].sort((a, b) => (Date.parse(b.date || 0) || 0) - (Date.parse(a.date || 0) || 0));
+    const extraCount = Number(window._amcReviewExtraTotal || 0);
+    const totalDisplayCount = combined.length + extraCount;
+
+    window._amcReviewsAll = combined;
+    window._amcReviewDisplayTotal = totalDisplayCount;
+    if(resetToFirstPage) window._amcReviewCurrentPage = 1;
+
+    const counts = [0, 0, 0, 0, 0];
+    combined.forEach(r => {
+        const rating = Math.max(1, Math.min(5, Number(r.rating || 5)));
+        counts[rating - 1]++;
+    });
+    // Tambahkan proporsi riwayat arsip agar total rating bar konsisten dengan total ulasan
+    if(extraCount > 0){
+        const extra5 = Math.round(extraCount * 0.84);
+        const extra4 = Math.round(extraCount * 0.13);
+        const extra3 = Math.max(0, extraCount - extra5 - extra4);
+        counts[4] += extra5;
+        counts[3] += extra4;
+        counts[2] += extra3;
+    }
+
+    const totalWeighted = counts.reduce((sum, c, idx) => sum + c * (idx + 1), 0);
+    const avg = totalDisplayCount ? (totalWeighted / totalDisplayCount) : 4.8;
+    const avgEl = document.getElementById('avgRating');
+    const totalEl = document.getElementById('totalReviews');
+    const starsEl = document.getElementById('avgStars');
+    if(avgEl) avgEl.textContent = avg.toFixed(1);
+    if(totalEl) totalEl.textContent = `${totalDisplayCount.toLocaleString('id-ID')} ulasan`;
+    const filled = Math.round(avg);
+    if(starsEl) starsEl.textContent = '★'.repeat(filled) + '☆'.repeat(5 - filled);
+
+    const maxC = Math.max(...counts, 1);
+    const barsEl = document.getElementById('ratingBars');
+    if(barsEl){
+        barsEl.innerHTML = [5, 4, 3, 2, 1].map(star => {
+            const pct = (counts[star - 1] / maxC * 100).toFixed(0);
+            return `<div class="flex items-center gap-2 text-xs">
+                <span class="text-sky-50 w-3 text-right leading-none">${star}</span>
+                <div class="flex-1 h-2 bg-white/30 rounded-full overflow-hidden">
+                    <div class="h-full bg-white rounded-full transition-all duration-700" style="width:${pct}%"></div>
+                </div>
+                <span class="text-sky-50/90 w-10 text-right leading-none">${counts[star - 1].toLocaleString('id-ID')}</span>
+            </div>`;
+        }).join('');
+    }
+
+    renderReviewsPage();
+}
+
+function startReviewsAutoTick(){
+    if(window._amcReviewAutoTimer) return;
+    window._amcReviewAutoTimer = setInterval(() => {
+        if(document.hidden) return;
+        const { currentSlot } = getCurrentReviewSlotInfo();
+        if(currentSlot !== window._amcReviewLastSlot){
+            window._amcReviewLastSlot = currentSlot;
+            refreshReviewStatsAndRender(false);
+        } else if(window._amcReviewCurrentPage === 1){
+            // Perbarui label waktu relatif ("3 menit yang lalu" -> "4 menit yang lalu") tanpa mengubah halaman
+            document.querySelectorAll('#reviewGrid [data-review-ts]').forEach(el => {
+                const txt = formatReviewTimeLabel(Number(el.dataset.reviewTs));
+                if(el.textContent !== txt) el.textContent = txt;
+            });
+        }
+    }, 15000);
 }
 
 function renderReviewsPage(){
     const all = window._amcReviewsAll || [];
     const total = all.length;
+    const totalDisplay = Number(window._amcReviewDisplayTotal || total);
     const grid = document.getElementById('reviewGrid');
     const pageInfo = document.getElementById('reviewPageInfo');
     const pageBadge = document.getElementById('reviewPageBadge');
@@ -32795,7 +32927,7 @@ function renderReviewsPage(){
     const pageItems = all.slice(startIdx, endIdx);
 
     if(pageInfo){
-        pageInfo.innerHTML = `Menampilkan <b>${(startIdx + 1).toLocaleString('id-ID')}–${endIdx.toLocaleString('id-ID')}</b> dari <b>${total.toLocaleString('id-ID')}</b> ulasan`;
+        pageInfo.innerHTML = `Menampilkan <b>${(startIdx + 1).toLocaleString('id-ID')}–${endIdx.toLocaleString('id-ID')}</b> dari <b>${totalDisplay.toLocaleString('id-ID')}</b> ulasan`;
     }
     if(pageBadge){
         pageBadge.textContent = `Hal ${page} / ${totalPages.toLocaleString('id-ID')}`;
@@ -32806,7 +32938,9 @@ function renderReviewsPage(){
     grid.innerHTML = pageItems.map(r => {
         const rating = Math.max(1, Math.min(5, Number(r.rating || 5)));
         const stars = '★'.repeat(rating) + '☆'.repeat(5 - rating);
-        const date = new Date(r.date || Date.now()).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+        const ts = Date.parse(r.date || '') || Date.now();
+        const timeLabel = formatReviewTimeLabel(ts);
+        const isFresh = (Date.now() - ts) < 25 * 60 * 1000;
         const rawName = String(r.name || 'Member AMC').trim();
         const badgeColor = rating === 5
             ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
@@ -32818,12 +32952,13 @@ function renderReviewsPage(){
                 <div class="flex items-center gap-2 min-w-0">
                     <span class="text-slate-900 font-extrabold text-sm truncate">${escapeHtml(rawName)}</span>
                     <span class="text-[10px] font-black px-2 py-0.5 rounded-full border ${badgeColor}">${rating}.0 ★</span>
+                    ${isFresh ? '<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200">Baru</span>' : ''}
                 </div>
                 <span class="text-amber-400 text-sm flex-shrink-0 tracking-wider">${stars}</span>
             </div>
             <p class="text-slate-600 text-sm leading-relaxed mb-3">${escapeHtml(r.comment)}</p>
             <div class="flex flex-wrap justify-between items-center gap-2 pt-3 border-t border-sky-100">
-                <span class="text-slate-400 text-xs">${date}</span>
+                <span class="text-slate-400 text-xs" data-review-ts="${ts}">${escapeHtml(timeLabel)}</span>
                 ${r.layanan ? `<span class="text-xs text-sky-700 bg-sky-50 border border-sky-100 px-2.5 py-0.5 rounded-full truncate max-w-[220px] font-semibold">${escapeHtml(r.layanan)}${r.paket ? ` · ${escapeHtml(r.paket)}` : ''}</span>` : ''}
             </div>
         </div>`;
@@ -32854,41 +32989,10 @@ async function loadReviews(){
             }
         } catch(e){}
 
-        const naturalPool = buildNaturalReviewsPool();
-        const combined = [...liveReviews, ...naturalPool];
-        window._amcReviewsAll = combined;
-        window._amcReviewCurrentPage = 1;
-
-        const avg = combined.length ? combined.reduce((s,r) => s + Number(r.rating || 5), 0) / combined.length : 4.8;
-        const avgEl = document.getElementById('avgRating');
-        const totalEl = document.getElementById('totalReviews');
-        const starsEl = document.getElementById('avgStars');
-        if(avgEl) avgEl.textContent = avg.toFixed(1);
-        if(totalEl) totalEl.textContent = `${combined.length.toLocaleString('id-ID')} ulasan`;
-        const filled = Math.round(avg);
-        if(starsEl) starsEl.textContent = '★'.repeat(filled) + '☆'.repeat(5 - filled);
-
-        const counts = [0, 0, 0, 0, 0];
-        combined.forEach(r => {
-            const rating = Math.max(1, Math.min(5, Number(r.rating || 5)));
-            counts[rating - 1]++;
-        });
-        const maxC = Math.max(...counts, 1);
-        const barsEl = document.getElementById('ratingBars');
-        if(barsEl){
-            barsEl.innerHTML = [5, 4, 3, 2, 1].map(star => {
-                const pct = (counts[star - 1] / maxC * 100).toFixed(0);
-                return `<div class="flex items-center gap-2 text-xs">
-                    <span class="text-sky-50 w-3 text-right leading-none">${star}</span>
-                    <div class="flex-1 h-2 bg-white/30 rounded-full overflow-hidden">
-                        <div class="h-full bg-white rounded-full transition-all duration-700" style="width:${pct}%"></div>
-                    </div>
-                    <span class="text-sky-50/90 w-10 text-right leading-none">${counts[star - 1].toLocaleString('id-ID')}</span>
-                </div>`;
-            }).join('');
-        }
-
-        renderReviewsPage();
+        window._amcReviewsLive = liveReviews;
+        window._amcReviewLastSlot = getCurrentReviewSlotInfo().currentSlot;
+        refreshReviewStatsAndRender(true);
+        startReviewsAutoTick();
     } catch(err){
         console.warn('Review load error:', err);
     }
