@@ -32759,11 +32759,19 @@ function createNaturalReviewForIndex(slotIdx, timestampMs){
         'Sempat kena log out sekali di minggu kedua, tapi klaim garansi tetap dilayani dan diganti akun pengganti.'
     ];
 
+    const nicknames = [
+        'nabilaa.p', 'dika_07', 'fajar_ngrh', 'kyyy.id', 'zara.k', 'mels.s',
+        'reyhan_x', 'fadil99', 'tiara.rz', 'aldyyy', 'raka.dw', 'shinta_m',
+        'bgs.kurnia', 'vinnn_', 'caca.a', 'rendy.pr', 'rafi.99', 'alya.rm'
+    ];
     const i = Math.abs(Math.floor(slotIdx));
     const seed = (Math.imul(i + 17, 2654435761)) >>> 0;
     const fn = firstNames[(i * 7 + (seed % 13)) % firstNames.length];
     const ln = lastNames[(i * 11 + (seed % 17)) % lastNames.length];
-    const nameDisplay = (i % 9 === 0) ? fn : `${fn} ${ln}`;
+    const nameStyle = (i * 13 + (seed % 11)) % 100;
+    const nameDisplay = nameStyle < 18
+        ? nicknames[(i * 3 + (seed % 7)) % nicknames.length]
+        : (nameStyle < 42 ? fn : `${fn} ${ln}`);
     const svc = servicesList[(i * 5 + (seed % 11)) % servicesList.length];
 
     // Distribusi rating natural: ~84% bintang 5, ~13% bintang 4, ~3% bintang 3
@@ -35777,24 +35785,29 @@ const LATEST_BUYERS_FALLBACK = [
 ];
 
 const AMC_LB_ACTIVE_BUYERS = [
-    'Rizky Pratama', 'Nabila Azzahra', 'Dimas Saputra', 'Alya Ramadhani',
-    'Fajar Nugroho', 'Salsa Permata', 'Bagas Kurniawan', 'Citra Maharani'
+    'Rizky Pratama', 'nabilaa.p', 'Dimas', 'Alya Ramadhani',
+    'fajar_ngrh', 'Salsa', 'Bagas Kurniawan', 'Citra Maharani'
 ];
 
 const AMC_SIM_BUYER_NAMES = [
-    'Rizky Pratama', 'Nabila Azzahra', 'Dimas Saputra', 'Alya Ramadhani', 'Fajar Nugroho',
-    'Salsa Permata', 'Bagas Kurniawan', 'Citra Maharani', 'Ilham Maulana', 'Tiara Puspita',
-    'Hendra Wijaya', 'Vina Oktaviani', 'Rafi Hidayat', 'Intan Pertiwi', 'Daffa Ramadhan',
-    'Syifa Rahmawati', 'Bayu Setiawan', 'Melati Kusuma', 'Farhan Hakim', 'Nadya Putri',
-    'Kevin Santoso', 'Laras Utami', 'Yoga Prasetyo', 'Zahra Khairunnisa', 'Arif Wibowo',
-    'Wulan Anggraini', 'Reza Firmansyah', 'Putri Lestari', 'Taufik Rahman', 'Anisa Safitri',
-    'Aldi Gunawan', 'Dewi Kartika', 'Iqbal Nasution', 'Hana Novita', 'Galih Pangestu',
-    'Shinta Amelia', 'Eko Susanto', 'Karina Puspita', 'Luthfi Akbar', 'Gita Prameswari',
-    'Danu Hermawan', 'Elsa Fitriani', 'Panji Utomo', 'Rani Wulandari', 'Satria Mahendra',
-    'Tari Oktaviani', 'Wahyu Adi', 'Cindy Febriani', 'Yusuf Fadillah', 'Bella Safitri',
-    'Cahyo Nugraha', 'Jihan Salsabila', 'Bima Wijaya', 'Ulfa Rahmawati', 'Rama Adriansyah',
-    'Nisa Mulyani', 'Oki Darmawan', 'Aulia Rahman', 'Fikri Syahputra', 'Siti Rahayu',
-    'Nanda Kurniawan', 'Olivia Maharani', 'Vino Saputra', 'Mega Anggraini'
+    // Pelanggan aktif Leaderboard (campuran nama lengkap, panggilan, & username natural)
+    'Rizky Pratama', 'nabilaa.p', 'Dimas', 'Alya Ramadhani', 'fajar_ngrh',
+    'Salsa', 'Bagas Kurniawan', 'Citra Maharani',
+    // Nama lengkap 2 kata (mayoritas natural)
+    'Ilham Maulana', 'Tiara Puspita', 'Hendra Wijaya', 'Intan Pertiwi', 'Syifa Rahmawati',
+    'Bayu Setiawan', 'Melati Kusuma', 'Farhan Hakim', 'Nadya Putri', 'Kevin Santoso',
+    'Laras Utami', 'Zahra Khairunnisa', 'Arif Wibowo', 'Reza Firmansyah', 'Putri Lestari',
+    'Taufik Rahman', 'Anisa Safitri', 'Dewi Kartika', 'Hana Novita', 'Galih Pangestu',
+    'Eko Susanto', 'Karina Puspita', 'Luthfi Akbar', 'Danu Hermawan', 'Elsa Fitriani',
+    'Panji Utomo', 'Rani Wulandari', 'Satria Mahendra', 'Wahyu Adi', 'Cindy Febriani',
+    'Yusuf Fadillah', 'Cahyo Nugraha', 'Jihan Salsabila', 'Ulfa Rahmawati', 'Rama Adriansyah',
+    'Oki Darmawan', 'Aulia Rahman', 'Siti Rahayu', 'Olivia Maharani', 'Mega Anggraini',
+    // Nama panggilan 1 kata
+    'Rafi', 'Daffa', 'Vina', 'Bima', 'Tari', 'Aldi', 'Wulan', 'Nisa',
+    'Fikri', 'Gita', 'Yoga', 'Bella', 'Iqbal', 'Caca', 'Nanda', 'Vino',
+    // Nickname / username santai (porsi secukupnya agar natural)
+    'dika_07', 'kyyy.id', 'mels.s', 'reyhan_x', 'zara.k', 'fadil99',
+    'tiara.rz', 'aldyyy', 'rendy.pr', 'shinta_m', 'raka.dw', 'vinnn_'
 ];
 
 function getLatestBuyerStep(el){
@@ -37586,7 +37599,7 @@ function simLeaderboardCustomerKey(name){
 function getLiveSimulatedLeaderboardOrders(){
     const now = new Date();
     const monthTag = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-    const storageKey = `amc_sim_lb_orders_v1_${monthTag}`;
+    const storageKey = `amc_sim_lb_orders_v2_${monthTag}`;
 
     if(Array.isArray(window._amcSimLeaderboardOrders) && window._amcSimLeaderboardOrders.length && window._amcSimLeaderboardMonth === monthTag){
         return window._amcSimLeaderboardOrders;
@@ -37604,7 +37617,7 @@ function getLiveSimulatedLeaderboardOrders(){
         }
     } catch(e) {}
 
-    // Seed awal bulanan untuk 8 pelanggan aktif agar Leaderboard langsung ramai dan kompetitif
+    // Seed awal bulanan untuk 8 pelanggan aktif (variasi nama lengkap, panggilan, & username natural)
     const seedRoster = [
         { name: 'Rizky Pratama', orders: [
             { service: 'Adobe Creative Cloud', pkg: '1 Bulan', price: 65000 },
@@ -37615,7 +37628,7 @@ function getLiveSimulatedLeaderboardOrders(){
             { service: 'Mobile Legends: Bang Bang', pkg: '170 Diamonds', price: 48000 },
             { service: 'Canva Pro / Edu', pkg: 'Pro Head', price: 25000 }
         ]},
-        { name: 'Nabila Azzahra', orders: [
+        { name: 'nabilaa.p', orders: [
             { service: 'Claude Pro Sharing', pkg: '1 Bulan', price: 120000 },
             { service: 'HBO Max', pkg: 'Premium · 30 Hari', price: 70000 },
             { service: 'Netflix', pkg: 'Strong · 1 Bulan 1P 1User', price: 58000 },
@@ -37623,7 +37636,7 @@ function getLiveSimulatedLeaderboardOrders(){
             { service: 'Vidio Platinum', pkg: 'Private · 1 Bulan', price: 50000 },
             { service: 'Spotify', pkg: 'Spotify Premium · 1 Bulan', price: 22000 }
         ]},
-        { name: 'Dimas Saputra', orders: [
+        { name: 'Dimas', orders: [
             { service: 'Roblox Robux', pkg: '800 Robux', price: 165000 },
             { service: 'Mobile Legends: Bang Bang', pkg: '170 Diamonds', price: 48000 },
             { service: 'Mobile Legends: Bang Bang', pkg: 'Weekly Diamond Pass (WDP)', price: 29000 },
@@ -37639,7 +37652,7 @@ function getLiveSimulatedLeaderboardOrders(){
             { service: 'Instagram Followers', pkg: '500 Followers Indonesia Aktif', price: 32000 },
             { service: 'Canva Pro / Edu', pkg: 'Pro Head', price: 25000 }
         ]},
-        { name: 'Fajar Nugroho', orders: [
+        { name: 'fajar_ngrh', orders: [
             { service: 'Adobe Creative Cloud', pkg: '1 Bulan', price: 65000 },
             { service: 'Roblox Robux', pkg: '400 Robux', price: 85000 },
             { service: 'Vidio Platinum', pkg: 'Private · 1 Bulan', price: 50000 },
@@ -37647,7 +37660,7 @@ function getLiveSimulatedLeaderboardOrders(){
             { service: 'Mobile Legends: Bang Bang', pkg: 'Weekly Diamond Pass (WDP)', price: 29000 },
             { service: 'YouTube Premium', pkg: '30 Hari · Garansi Full', price: 14000 }
         ]},
-        { name: 'Salsa Permata', orders: [
+        { name: 'Salsa', orders: [
             { service: 'Netflix', pkg: 'Strong · 1 Bulan 1P 1User', price: 58000 },
             { service: 'HBO Max', pkg: 'Premium · 30 Hari', price: 70000 },
             { service: 'ChatGPT', pkg: 'ChatGPT Plus Sharing · 1 Bulan', price: 38000 },
@@ -37730,7 +37743,7 @@ window.recordOrderToLiveLeaderboard = function recordOrderToLiveLeaderboard(orde
             window._amcSimLeaderboardOrders = next;
             const now = new Date();
             const monthTag = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-            try { sessionStorage.setItem(`amc_sim_lb_orders_v1_${monthTag}`, JSON.stringify(next)); } catch(e) {}
+            try { sessionStorage.setItem(`amc_sim_lb_orders_v2_${monthTag}`, JSON.stringify(next)); } catch(e) {}
         }
     } else {
         const entry = leaderboardOrderFromPayload(orderId, {
