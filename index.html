@@ -14982,14 +14982,16 @@ function renderProducts(){
             div.setAttribute('onkeydown', `if(event.key==='Enter'||event.key===' '){${mClick}}`);
             const logoSrc = normalizeAssetUrl(s.logo);
             const isFav = typeof isFavoriteService === 'function' && isFavoriteService(s.id);
-            const soldCount = typeof getServiceSoldCount === 'function' ? getServiceSoldCount(s) : 0;
-            const soldText = soldCount > 0 ? `${soldCount.toLocaleString('id-ID')}+ terjual` : '';
-            const isTopSold = soldCount >= 1400;
-            const availStock = isOutStock ? 0 : (typeof getServiceAvailableStock === 'function' ? getServiceAvailableStock(s) : 120);
-            const stockText = isOutStock ? 'Stok 0' : `Stok ${availStock}`;
             const isBuzzerItem = isBuzzerGrid || s.kind === 'buzzer' || (typeof BUZZER_CAT_SET !== 'undefined' && BUZZER_CAT_SET.includes(s.cat));
             const isGameItem = !isBuzzerItem && (currentOrderMode === 'game' || s.kind === 'game' || ['moba','sandbox','battle-royale','rpg','fps','game'].includes(s.cat) || (typeof GAME_SERVICES !== 'undefined' && GAME_SERVICES.some(g => g.id === s.id)));
             const showAvailableStock = !isBuzzerItem && !isGameItem;
+            const soldCount = typeof getServiceSoldCount === 'function' ? getServiceSoldCount(s) : 0;
+            const soldText = soldCount > 0
+                ? ((isBuzzerItem || isGameItem) ? `${soldCount.toLocaleString('id-ID')}x dipesan` : `${soldCount.toLocaleString('id-ID')}+ terjual`)
+                : '';
+            const isTopSold = soldCount >= 1400;
+            const availStock = isOutStock ? 0 : (typeof getServiceAvailableStock === 'function' ? getServiceAvailableStock(s) : 120);
+            const stockText = isOutStock ? 'Stok 0' : `Stok ${availStock}`;
             div.innerHTML = `<div class="relative aspect-square bg-slate-100">
                 <img src="${logoSrc}" alt="${escapeHtml(s.name)}" class="prod-img" loading="lazy" onerror="this.onerror=null;this.src='./amc-logo-v2.png'">
                 <button type="button" onclick="toggleFavoriteService('${s.id}', event)" title="${isFav ? 'Hapus dari Favorit' : 'Tambah ke Layanan Favorit'}" class="absolute top-2 left-2 z-10 w-7 h-7 rounded-full ${isFav ? 'bg-amber-400 text-white border-amber-300' : 'bg-white/85 text-slate-400 hover:text-amber-500 border-white/80'} border shadow-sm flex items-center justify-center transition-all active:scale-90">
