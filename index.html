@@ -4293,6 +4293,35 @@
             border-color: #7dd3fc;
             box-shadow: 0 12px 24px -14px rgba(14, 165, 233, 0.32);
         }
+        @keyframes amcLbBumpGlow {
+            0% { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.24), 0 10px 22px -12px rgba(14, 165, 233, 0.36); }
+            100% { border-color: rgba(186, 230, 253, 0.85); box-shadow: none; }
+        }
+        @keyframes amcLbPillPop {
+            0% { opacity: 0; transform: translateY(4px) scale(0.92); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .amc-lb-row-bumped {
+            animation: amcLbBumpGlow 2.4s ease-out both;
+        }
+        .amc-lb-bump-pill {
+            display: inline-flex;
+            align-items: center;
+            margin-top: 2px;
+            padding: 1px 6px;
+            border-radius: 999px;
+            font-size: 9px;
+            font-weight: 800;
+            color: #059669;
+            background: rgba(209, 250, 229, 0.85);
+            border: 1px solid rgba(167, 243, 208, 0.95);
+            animation: amcLbPillPop 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        html[data-theme="dark"] .amc-lb-bump-pill {
+            color: #6ee7b7;
+            background: rgba(16, 185, 129, 0.18);
+            border-color: rgba(52, 211, 153, 0.35);
+        }
         .amc-progress-animate {
             transform-origin: left center;
             animation: amcSaaSProgressFill 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -35715,36 +35744,41 @@ const LATEST_BUYERS_REAL_GRACE_MS = 12000;
 const LATEST_BUYERS_LOCAL_REAL_KEY = 'amc_recent_real_orders_v1';
 const latestBuyersOpenedAt = new Date();
 
-// Katalog cadangan transaksi terbaru (digunakan jika katalog dinamis belum siap)
+// Katalog cadangan transaksi terbaru (lengkap dengan nominal harga asli AMC untuk sinkron ke Leaderboard)
 const LATEST_BUYERS_FALLBACK = [
-    { service: 'Netflix Strong · 1 Bulan 1P 1User', icon: 'tv' },
-    { service: 'ChatGPT Plus Sharing · 1 Bulan', icon: 'bot' },
-    { service: 'Canva Pro / Edu Pro Head', icon: 'palette' },
-    { service: 'CapCut Pro Individual · 28 Hari', icon: 'scissors' },
-    { service: 'YouTube Premium 30 Hari · Garansi Full', icon: 'play-square' },
-    { service: 'Spotify Premium · 1 Bulan', icon: 'music-2' },
-    { service: 'Gemini AI Pro 4 Bulan Invite · Full Garansi', icon: 'bot' },
-    { service: 'Mobile Legends: Bang Bang Weekly Diamond Pass (WDP)', icon: 'swords' },
-    { service: 'Mobile Legends: Bang Bang 170 Diamonds', icon: 'swords' },
-    { service: 'Roblox Robux 400 Robux', icon: 'gamepad-2' },
-    { service: 'Roblox Robux 800 Robux', icon: 'gamepad-2' },
-    { service: 'Free Fire 140 Diamonds', icon: 'gamepad-2' },
-    { service: 'Vidio Platinum Private · 1 Bulan (Android & iOS)', icon: 'tv' },
-    { service: 'Viu 12 Bulan', icon: 'tv' },
-    { service: 'WeTV 30 Hari', icon: 'tv' },
-    { service: 'HBO Max Premium · 30 Hari', icon: 'tv' },
-    { service: 'Prime Video 1 Bulan · 1 Akun', icon: 'tv' },
-    { service: 'Alight Motion 1 Tahun · 1 Akun', icon: 'scissors' },
-    { service: 'Adobe Creative Cloud 1 Bulan', icon: 'pen-tool' },
-    { service: 'Claude Pro Sharing · 1 Bulan', icon: 'bot' },
-    { service: 'Discord Nitro 3 Bulan (Code)', icon: 'shopping-bag' },
-    { service: 'GetContact 30 Hari', icon: 'shopping-bag' },
-    { service: 'TikTok Followers 1.000 Followers Real Fast', icon: 'trending-up' },
-    { service: 'TikTok Likes 1.000 Likes HQ', icon: 'trending-up' },
-    { service: 'Instagram Followers 500 Followers Indonesia Aktif', icon: 'trending-up' },
-    { service: 'Instagram Likes 1.000 Likes HQ', icon: 'trending-up' },
-    { service: 'Picsart 1 Bulan · 1 Akun', icon: 'palette' },
-    { service: 'Apple Music Head · 1 Akun', icon: 'music-2' }
+    { service: 'Netflix Strong · 1 Bulan 1P 1User', serviceName: 'Netflix', packageName: 'Strong · 1 Bulan 1P 1User', price: 58000, icon: 'tv' },
+    { service: 'ChatGPT Plus Sharing · 1 Bulan', serviceName: 'ChatGPT', packageName: 'ChatGPT Plus Sharing · 1 Bulan', price: 38000, icon: 'bot' },
+    { service: 'Canva Pro / Edu Pro Head', serviceName: 'Canva Pro / Edu', packageName: 'Pro Head', price: 25000, icon: 'palette' },
+    { service: 'CapCut Pro Individual · 28 Hari', serviceName: 'CapCut Pro', packageName: 'Individual · 28 Hari', price: 22000, icon: 'scissors' },
+    { service: 'YouTube Premium 30 Hari · Garansi Full', serviceName: 'YouTube Premium', packageName: '30 Hari · Garansi Full', price: 14000, icon: 'play-square' },
+    { service: 'Spotify Premium · 1 Bulan', serviceName: 'Spotify', packageName: 'Spotify Premium · 1 Bulan', price: 22000, icon: 'music-2' },
+    { service: 'Gemini AI Pro 4 Bulan Invite · Full Garansi', serviceName: 'Gemini AI Pro', packageName: '4 Bulan Invite · Full Garansi', price: 27000, icon: 'bot' },
+    { service: 'Mobile Legends: Bang Bang Weekly Diamond Pass (WDP)', serviceName: 'Mobile Legends: Bang Bang', packageName: 'Weekly Diamond Pass (WDP)', price: 29000, icon: 'swords' },
+    { service: 'Mobile Legends: Bang Bang 170 Diamonds', serviceName: 'Mobile Legends: Bang Bang', packageName: '170 Diamonds', price: 48000, icon: 'swords' },
+    { service: 'Roblox Robux 400 Robux', serviceName: 'Roblox Robux', packageName: '400 Robux', price: 85000, icon: 'gamepad-2' },
+    { service: 'Roblox Robux 800 Robux', serviceName: 'Roblox Robux', packageName: '800 Robux', price: 165000, icon: 'gamepad-2' },
+    { service: 'Free Fire 140 Diamonds', serviceName: 'Free Fire', packageName: '140 Diamonds', price: 21000, icon: 'gamepad-2' },
+    { service: 'Vidio Platinum Private · 1 Bulan (Android & iOS)', serviceName: 'Vidio Platinum', packageName: 'Private · 1 Bulan', price: 50000, icon: 'tv' },
+    { service: 'Viu 12 Bulan', serviceName: 'Viu', packageName: '12 Bulan', price: 25000, icon: 'tv' },
+    { service: 'WeTV 30 Hari', serviceName: 'WeTV', packageName: '30 Hari', price: 30000, icon: 'tv' },
+    { service: 'HBO Max Premium · 30 Hari', serviceName: 'HBO Max', packageName: 'Premium · 30 Hari', price: 70000, icon: 'tv' },
+    { service: 'Prime Video 1 Bulan · 1 Akun', serviceName: 'Prime Video', packageName: '1 Bulan · 1 Akun', price: 9000, icon: 'tv' },
+    { service: 'Alight Motion 1 Tahun · 1 Akun', serviceName: 'Alight Motion', packageName: '1 Tahun · 1 Akun', price: 15000, icon: 'scissors' },
+    { service: 'Adobe Creative Cloud 1 Bulan', serviceName: 'Adobe Creative Cloud', packageName: '1 Bulan', price: 65000, icon: 'pen-tool' },
+    { service: 'Claude Pro Sharing · 1 Bulan', serviceName: 'Claude Pro Sharing', packageName: '1 Bulan', price: 120000, icon: 'bot' },
+    { service: 'Discord Nitro 3 Bulan (Code)', serviceName: 'Discord Nitro', packageName: '3 Bulan (Code)', price: 11000, icon: 'shopping-bag' },
+    { service: 'GetContact 30 Hari', serviceName: 'GetContact', packageName: '30 Hari', price: 7000, icon: 'shopping-bag' },
+    { service: 'TikTok Followers 1.000 Followers Real Fast', serviceName: 'TikTok Followers', packageName: '1.000 Followers Real Fast', price: 28000, icon: 'trending-up' },
+    { service: 'TikTok Likes 1.000 Likes HQ', serviceName: 'TikTok Likes', packageName: '1.000 Likes HQ', price: 15000, icon: 'trending-up' },
+    { service: 'Instagram Followers 500 Followers Indonesia Aktif', serviceName: 'Instagram Followers', packageName: '500 Followers Indonesia Aktif', price: 32000, icon: 'trending-up' },
+    { service: 'Instagram Likes 1.000 Likes HQ', serviceName: 'Instagram Likes', packageName: '1.000 Likes HQ', price: 16000, icon: 'trending-up' },
+    { service: 'Picsart 1 Bulan · 1 Akun', serviceName: 'Picsart', packageName: '1 Bulan · 1 Akun', price: 7000, icon: 'palette' },
+    { service: 'Apple Music Head · 1 Akun', serviceName: 'Apple Music', packageName: 'Head · 1 Akun', price: 10000, icon: 'music-2' }
+];
+
+const AMC_LB_ACTIVE_BUYERS = [
+    'Rizky Pratama', 'Nabila Azzahra', 'Dimas Saputra', 'Alya Ramadhani',
+    'Fajar Nugroho', 'Salsa Permata', 'Bagas Kurniawan', 'Citra Maharani'
 ];
 
 const AMC_SIM_BUYER_NAMES = [
@@ -36025,10 +36059,17 @@ function latestBuyerService(order = {}){
 function normalizeLatestBuyer(order, index = 0){
     const service = latestBuyerService(order);
     const ts = latestBuyerTimestamp(order);
+    const rawTotal = order?.total ?? order?.price ?? order?.amount ?? order?.totalHarga ?? 0;
+    const price = typeof numberFromCurrency === 'function' ? numberFromCurrency(rawTotal) : (Number(String(rawTotal).replace(/[^\d]/g, '')) || 0);
     return {
         id: String(order?.orderId || order?.id || `live-${index}`).trim(),
+        uid: order?.uid || '',
+        customerKey: order?.customerKey || '',
         name: latestBuyerName(order),
         service,
+        serviceName: String(order?.service || order?.layanan || order?.gameData?.gameName || service || 'Aplikasi Premium').trim(),
+        packageName: String(order?.package || order?.paket || order?.gameData?.package || '').trim(),
+        price: Number.isFinite(price) && price > 0 ? price : 0,
         icon: latestBuyerIconFor(service, order),
         createdAt: order?.createdAt || order?.updatedAt || order?.paidAt || order?.date || (ts ? new Date(ts).toISOString() : ''),
         ts,
@@ -36065,8 +36106,12 @@ function getLatestBuyerSimCatalog(){
                 const label = (optName && optName.toLowerCase().startsWith(svcName.toLowerCase()))
                     ? optName
                     : [svcName, optName].filter(Boolean).join(' ');
+                const optPrice = Number(opt.price || 0);
                 dynamic.push({
                     service: label,
+                    serviceName: svcName,
+                    packageName: optName,
+                    price: Number.isFinite(optPrice) && optPrice > 0 ? Math.round(optPrice) : 25000,
                     serviceKey: svcName.toLowerCase(),
                     icon: latestBuyerIconFor(label, { orderType })
                 });
@@ -36080,7 +36125,10 @@ function getLatestBuyerSimCatalog(){
     } catch(e) {}
     const pool = dynamic.length >= 10 ? dynamic : LATEST_BUYERS_FALLBACK.map(item => ({
         service: item.service,
-        serviceKey: item.service.split(' ')[0].toLowerCase(),
+        serviceName: item.serviceName || item.service,
+        packageName: item.packageName || '',
+        price: Number(item.price || 25000),
+        serviceKey: (item.serviceName || item.service).split(' ')[0].toLowerCase(),
         icon: item.icon
     }));
     // Beri bobot sedikit lebih tinggi ke produk terlaris AMC agar feed terasa autentik
@@ -36088,7 +36136,7 @@ function getLatestBuyerSimCatalog(){
     pool.forEach(item => {
         weighted.push(item);
         const s = item.service.toLowerCase();
-        if(s.includes('netflix') || s.includes('chatgpt') || s.includes('canva') || s.includes('capcut') || s.includes('youtube') || s.includes('spotify') || s.includes('gemini') || s.includes('mobile legends') || s.includes('roblox')){
+        if(s.includes('adobe') || s.includes('claude') || s.includes('netflix') || s.includes('chatgpt') || s.includes('canva') || s.includes('capcut') || s.includes('youtube') || s.includes('spotify') || s.includes('gemini') || s.includes('mobile legends') || s.includes('roblox')){
             weighted.push(item);
         }
     });
@@ -36096,6 +36144,14 @@ function getLatestBuyerSimCatalog(){
 }
 
 function pickNextSimulatedBuyerName(){
+    const veryRecentNames = new Set(latestBuyersFeed.slice(0, 3).map(it => String(it?.name || '').toLowerCase()));
+    // 65% pilih pelanggan aktif Leaderboard agar total nominal di Leaderboard terlihat naik langsung saat mereka order lagi
+    if(Math.random() < 0.65 && Array.isArray(AMC_LB_ACTIVE_BUYERS) && AMC_LB_ACTIVE_BUYERS.length){
+        const activeCandidates = AMC_LB_ACTIVE_BUYERS.filter(n => !veryRecentNames.has(n.toLowerCase()));
+        if(activeCandidates.length){
+            return activeCandidates[Math.floor(Math.random() * activeCandidates.length)];
+        }
+    }
     const recentNames = new Set(latestBuyersFeed.slice(0, 12).map(it => String(it?.name || '').toLowerCase()));
     const candidates = AMC_SIM_BUYER_NAMES.filter(n => !recentNames.has(n.toLowerCase()));
     const pool = candidates.length ? candidates : AMC_SIM_BUYER_NAMES;
@@ -36119,6 +36175,9 @@ function createSimulatedLatestBuyer(tsOverride = 0){
         id: `sim-${now}-${latestBuyersSimSeq}`,
         name,
         service: prod.service,
+        serviceName: prod.serviceName || prod.service,
+        packageName: prod.packageName || '',
+        price: Number(prod.price || 25000),
         icon: prod.icon || latestBuyerIconFor(prod.service),
         createdAt: new Date(now).toISOString(),
         ts: now,
@@ -36142,7 +36201,8 @@ function ensureInitialSimulatedSeed(){
     const catalog = getLatestBuyerSimCatalog();
     offsetsSec.forEach((sec, idx) => {
         const ts = now - (sec * 1000);
-        const namePool = AMC_SIM_BUYER_NAMES.filter(n => !usedNames.has(n.toLowerCase()));
+        const preferredPool = idx < 3 ? AMC_LB_ACTIVE_BUYERS : AMC_SIM_BUYER_NAMES;
+        const namePool = preferredPool.filter(n => !usedNames.has(n.toLowerCase()));
         const name = (namePool.length ? namePool : AMC_SIM_BUYER_NAMES)[Math.floor(Math.random() * (namePool.length || AMC_SIM_BUYER_NAMES.length))];
         usedNames.add(name.toLowerCase());
         const prodPool = catalog.filter(c => !usedKeys.has(c.serviceKey));
@@ -36153,6 +36213,9 @@ function ensureInitialSimulatedSeed(){
             id: `sim-seed-${idx}-${ts}`,
             name,
             service: prod.service,
+            serviceName: prod.serviceName || prod.service,
+            packageName: prod.packageName || '',
+            price: Number(prod.price || 25000),
             icon: prod.icon || latestBuyerIconFor(prod.service),
             createdAt: new Date(ts).toISOString(),
             ts,
@@ -36300,6 +36363,9 @@ function syncRealSourcesToFeed(triggerFresh = true){
         latestBuyersLastRealArrivalAt = now;
         scheduleNextSimulatedTransaction(true);
         rebuildCombinedLatestBuyersFeed({ freshId: newestArrived.id });
+        if(typeof window.recordOrderToLiveLeaderboard === 'function'){
+            window.recordOrderToLiveLeaderboard(newestArrived);
+        }
     } else {
         rebuildCombinedLatestBuyersFeed();
     }
@@ -36314,12 +36380,15 @@ window.ingestRealtimeLatestBuyers = function ingestRealtimeLatestBuyers(sourceKe
 
 window.pushRealtimeLatestBuyer = function pushRealtimeLatestBuyer(orderPayload = {}){
     const orderId = String(orderPayload.orderId || orderPayload.id || `AMC-${Date.now()}`).trim().toUpperCase();
+    const rawTotal = orderPayload.total ?? orderPayload.price ?? orderPayload.amount ?? 0;
+    const parsedTotal = typeof numberFromCurrency === 'function' ? numberFromCurrency(rawTotal) : (Number(String(rawTotal).replace(/[^\d]/g, '')) || 0);
     const cleanRecord = {
         orderId,
         uid: orderPayload.uid || '',
         customerName: resolveRealAccountName(orderPayload) || orderPayload.customerName || orderPayload.buyerName || 'Member AMC',
         service: orderPayload.service || orderPayload.layanan || orderPayload.gameData?.gameName || 'Aplikasi Premium',
         package: orderPayload.package || orderPayload.paket || orderPayload.gameData?.package || '',
+        total: Number.isFinite(parsedTotal) && parsedTotal > 0 ? parsedTotal : 0,
         orderType: orderPayload.orderType || (orderPayload.gameData?.type === 'topup_game' ? 'topup_game' : (orderPayload.buzzerData ? 'buzzer' : 'aplikasi')),
         gameData: orderPayload.gameData ? {
             type: orderPayload.gameData.type || 'topup_game',
@@ -36341,12 +36410,15 @@ async function publishLatestTransactionFeed(orderId, payload = {}){
         const cleanId = String(orderId || payload.orderId || '').trim().toUpperCase();
         if(!cleanId) return;
         const resolvedName = resolveRealAccountName(payload) || payload.customerName || payload.buyerName || 'Member AMC';
+        const rawTotal = payload.total ?? payload.price ?? payload.amount ?? 0;
+        const parsedTotal = typeof numberFromCurrency === 'function' ? numberFromCurrency(rawTotal) : (Number(String(rawTotal).replace(/[^\d]/g, '')) || 0);
         const feedRecord = {
             orderId: cleanId,
             uid: payload.uid || '',
             customerName: resolvedName,
             service: payload.service || payload.layanan || payload.gameData?.gameName || 'Aplikasi Premium',
             package: payload.package || payload.paket || payload.gameData?.package || '',
+            total: Number.isFinite(parsedTotal) && parsedTotal > 0 ? parsedTotal : 0,
             orderType: payload.orderType || (payload.gameData?.type === 'topup_game' ? 'topup_game' : (payload.buzzerData ? 'buzzer' : 'aplikasi')),
             gameData: payload.gameData ? {
                 type: payload.gameData.type || 'topup_game',
@@ -36551,6 +36623,9 @@ function triggerSimulatedTransaction(){
     const simItem = createSimulatedLatestBuyer(Date.now());
     latestBuyersSimPool = [simItem, ...latestBuyersSimPool].slice(0, 24);
     rebuildCombinedLatestBuyersFeed({ freshId: simItem.id });
+    if(typeof window.recordOrderToLiveLeaderboard === 'function'){
+        window.recordOrderToLiveLeaderboard(simItem);
+    }
     scheduleNextSimulatedTransaction();
 }
 
@@ -37503,6 +37578,187 @@ function getCustomerInitials(name){
     return clean.slice(0, Math.min(2, clean.length)).toUpperCase();
 }
 
+function simLeaderboardCustomerKey(name){
+    const slug = String(name || 'member').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+    return `sim_cust_${slug || 'member'}`;
+}
+
+function getLiveSimulatedLeaderboardOrders(){
+    const now = new Date();
+    const monthTag = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const storageKey = `amc_sim_lb_orders_v1_${monthTag}`;
+
+    if(Array.isArray(window._amcSimLeaderboardOrders) && window._amcSimLeaderboardOrders.length && window._amcSimLeaderboardMonth === monthTag){
+        return window._amcSimLeaderboardOrders;
+    }
+
+    try {
+        const raw = sessionStorage.getItem(storageKey);
+        if(raw){
+            const parsed = JSON.parse(raw);
+            if(Array.isArray(parsed) && parsed.length){
+                window._amcSimLeaderboardOrders = parsed;
+                window._amcSimLeaderboardMonth = monthTag;
+                return parsed;
+            }
+        }
+    } catch(e) {}
+
+    // Seed awal bulanan untuk 8 pelanggan aktif agar Leaderboard langsung ramai dan kompetitif
+    const seedRoster = [
+        { name: 'Rizky Pratama', orders: [
+            { service: 'Adobe Creative Cloud', pkg: '1 Bulan', price: 65000 },
+            { service: 'Claude Pro Sharing', pkg: '1 Bulan', price: 120000 },
+            { service: 'Netflix', pkg: 'Strong · 1 Bulan 1P 1User', price: 58000 },
+            { service: 'Roblox Robux', pkg: '400 Robux', price: 85000 },
+            { service: 'ChatGPT', pkg: 'ChatGPT Plus Sharing · 1 Bulan', price: 38000 },
+            { service: 'Mobile Legends: Bang Bang', pkg: '170 Diamonds', price: 48000 },
+            { service: 'Canva Pro / Edu', pkg: 'Pro Head', price: 25000 }
+        ]},
+        { name: 'Nabila Azzahra', orders: [
+            { service: 'Claude Pro Sharing', pkg: '1 Bulan', price: 120000 },
+            { service: 'HBO Max', pkg: 'Premium · 30 Hari', price: 70000 },
+            { service: 'Netflix', pkg: 'Strong · 1 Bulan 1P 1User', price: 58000 },
+            { service: 'Adobe Creative Cloud', pkg: '1 Bulan', price: 65000 },
+            { service: 'Vidio Platinum', pkg: 'Private · 1 Bulan', price: 50000 },
+            { service: 'Spotify', pkg: 'Spotify Premium · 1 Bulan', price: 22000 }
+        ]},
+        { name: 'Dimas Saputra', orders: [
+            { service: 'Roblox Robux', pkg: '800 Robux', price: 165000 },
+            { service: 'Mobile Legends: Bang Bang', pkg: '170 Diamonds', price: 48000 },
+            { service: 'Mobile Legends: Bang Bang', pkg: 'Weekly Diamond Pass (WDP)', price: 29000 },
+            { service: 'Adobe Creative Cloud', pkg: '1 Bulan', price: 65000 },
+            { service: 'CapCut Pro', pkg: 'Individual · 28 Hari', price: 22000 },
+            { service: 'Free Fire', pkg: '140 Diamonds', price: 21000 }
+        ]},
+        { name: 'Alya Ramadhani', orders: [
+            { service: 'Claude Pro Sharing', pkg: '1 Bulan', price: 120000 },
+            { service: 'Netflix', pkg: 'Strong · 1 Bulan 1P 1User', price: 58000 },
+            { service: 'ChatGPT', pkg: 'ChatGPT Plus Sharing · 1 Bulan', price: 38000 },
+            { service: 'Gemini AI Pro', pkg: '4 Bulan Invite · Full Garansi', price: 27000 },
+            { service: 'Instagram Followers', pkg: '500 Followers Indonesia Aktif', price: 32000 },
+            { service: 'Canva Pro / Edu', pkg: 'Pro Head', price: 25000 }
+        ]},
+        { name: 'Fajar Nugroho', orders: [
+            { service: 'Adobe Creative Cloud', pkg: '1 Bulan', price: 65000 },
+            { service: 'Roblox Robux', pkg: '400 Robux', price: 85000 },
+            { service: 'Vidio Platinum', pkg: 'Private · 1 Bulan', price: 50000 },
+            { service: 'TikTok Followers', pkg: '1.000 Followers Real Fast', price: 28000 },
+            { service: 'Mobile Legends: Bang Bang', pkg: 'Weekly Diamond Pass (WDP)', price: 29000 },
+            { service: 'YouTube Premium', pkg: '30 Hari · Garansi Full', price: 14000 }
+        ]},
+        { name: 'Salsa Permata', orders: [
+            { service: 'Netflix', pkg: 'Strong · 1 Bulan 1P 1User', price: 58000 },
+            { service: 'HBO Max', pkg: 'Premium · 30 Hari', price: 70000 },
+            { service: 'ChatGPT', pkg: 'ChatGPT Plus Sharing · 1 Bulan', price: 38000 },
+            { service: 'Viu', pkg: '12 Bulan', price: 25000 },
+            { service: 'WeTV', pkg: '30 Hari', price: 30000 },
+            { service: 'Spotify', pkg: 'Spotify Premium · 1 Bulan', price: 22000 }
+        ]},
+        { name: 'Bagas Kurniawan', orders: [
+            { service: 'Roblox Robux', pkg: '400 Robux', price: 85000 },
+            { service: 'Adobe Creative Cloud', pkg: '1 Bulan', price: 65000 },
+            { service: 'Mobile Legends: Bang Bang', pkg: '170 Diamonds', price: 48000 },
+            { service: 'TikTok Likes', pkg: '1.000 Likes HQ', price: 15000 },
+            { service: 'CapCut Pro', pkg: 'Individual · 28 Hari', price: 22000 }
+        ]},
+        { name: 'Citra Maharani', orders: [
+            { service: 'Claude Pro Sharing', pkg: '1 Bulan', price: 120000 },
+            { service: 'Canva Pro / Edu', pkg: 'Pro Head', price: 25000 },
+            { service: 'Gemini AI Pro', pkg: '4 Bulan Invite · Full Garansi', price: 27000 },
+            { service: 'Instagram Likes', pkg: '1.000 Likes HQ', price: 16000 },
+            { service: 'Alight Motion', pkg: '1 Tahun · 1 Akun', price: 15000 }
+        ]}
+    ];
+
+    const nowMs = Date.now();
+    const startOfMonthMs = new Date(now.getFullYear(), now.getMonth(), 1, 0, 5, 0).getTime();
+    const seeded = [];
+    seedRoster.forEach((cust, cIdx) => {
+        const key = simLeaderboardCustomerKey(cust.name);
+        cust.orders.forEach((o, oIdx) => {
+            const offsetMs = ((cIdx * 7 + oIdx * 11 + 2) * 18 * 60 * 1000);
+            const ts = Math.max(startOfMonthMs, nowMs - offsetMs);
+            seeded.push({
+                orderId: `SIM-LB-${monthTag}-${cIdx}-${oIdx}`,
+                customerKey: key,
+                customerName: cust.name,
+                service: o.service,
+                package: o.pkg,
+                total: o.price,
+                price: o.price,
+                createdAt: new Date(ts).toISOString(),
+                synthetic: true
+            });
+        });
+    });
+
+    window._amcSimLeaderboardOrders = seeded;
+    window._amcSimLeaderboardMonth = monthTag;
+    try { sessionStorage.setItem(storageKey, JSON.stringify(seeded)); } catch(e) {}
+    return seeded;
+}
+
+window.recordOrderToLiveLeaderboard = function recordOrderToLiveLeaderboard(orderItem){
+    if(!orderItem || typeof orderItem !== 'object') return;
+    const rawPrice = orderItem.price ?? orderItem.total ?? orderItem.amount ?? 0;
+    let amount = typeof numberFromCurrency === 'function' ? numberFromCurrency(rawPrice) : (Number(String(rawPrice).replace(/[^\d]/g, '')) || 0);
+    if(!Number.isFinite(amount) || amount <= 0) return;
+
+    const name = String(orderItem.name || orderItem.customerName || orderItem.buyerName || 'Member AMC').trim();
+    const orderId = String(orderItem.id || orderItem.orderId || `LB-${Date.now()}`).trim();
+    const serviceName = String(orderItem.serviceName || orderItem.service || orderItem.layanan || 'Aplikasi Premium').trim();
+    const packageName = String(orderItem.packageName || orderItem.package || orderItem.paket || '').trim();
+    const createdAt = orderItem.createdAt || new Date().toISOString();
+
+    let customerKey = '';
+    if(orderItem.synthetic){
+        customerKey = simLeaderboardCustomerKey(name);
+        const list = getLiveSimulatedLeaderboardOrders();
+        if(!list.some(it => it && it.orderId === orderId)){
+            const next = [{
+                orderId,
+                customerKey,
+                customerName: name,
+                service: serviceName,
+                package: packageName,
+                total: amount,
+                price: amount,
+                createdAt,
+                synthetic: true
+            }, ...list].slice(0, 180);
+            window._amcSimLeaderboardOrders = next;
+            const now = new Date();
+            const monthTag = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+            try { sessionStorage.setItem(`amc_sim_lb_orders_v1_${monthTag}`, JSON.stringify(next)); } catch(e) {}
+        }
+    } else {
+        const entry = leaderboardOrderFromPayload(orderId, {
+            orderId,
+            uid: orderItem.uid || '',
+            customerKey: orderItem.customerKey || '',
+            customerName: name,
+            service: serviceName,
+            package: packageName,
+            total: amount,
+            createdAt
+        });
+        customerKey = entry.customerKey;
+        const currentReal = Array.isArray(window.AMCLeaderboardOrders) ? window.AMCLeaderboardOrders : [];
+        if(!currentReal.some(it => String(it?.orderId || '').toUpperCase() === entry.orderId)){
+            window.AMCLeaderboardOrders = [entry, ...currentReal];
+        }
+    }
+
+    window._amcLeaderboardLastBump = {
+        customerKey,
+        customerName: name,
+        delta: amount,
+        at: Date.now()
+    };
+    renderDashboardLeaderboard(window.AMCLeaderboardOrders || []);
+};
+
 function buildDashboardCustomerLeaderboardItem(item, idx, periodLabel = 'Total bulan ini'){
     const lastService = item.lastService || 'Order AMC';
     const lastPackage = item.lastPackage ? ` · ${item.lastPackage}` : '';
@@ -37511,6 +37767,16 @@ function buildDashboardCustomerLeaderboardItem(item, idx, periodLabel = 'Total b
     const name = rawName;
     const initials = getCustomerInitials(rawName);
     const photo = item.photoURL || '';
+    const bump = window._amcLeaderboardLastBump;
+    const isRecentlyBumped = Boolean(
+        bump &&
+        (Date.now() - Number(bump.at || 0)) < 7500 &&
+        Number(bump.delta || 0) > 0 &&
+        (
+            (bump.customerKey && bump.customerKey === item.customerKey) ||
+            (bump.customerName && String(bump.customerName).toLowerCase() === String(rawName).toLowerCase())
+        )
+    );
 
     // Konfigurasi avatar dan medali sesuai ranking (gradient eksplisit agar anti-kosong di static CSS)
     const rankConfigs = [
@@ -37535,7 +37801,7 @@ function buildDashboardCustomerLeaderboardItem(item, idx, periodLabel = 'Total b
         </div>
     `;
 
-    return `<div class="layanan-favorit-item amc-lb-row-enter" style="--amc-stagger:${idx};">
+    return `<div class="layanan-favorit-item amc-lb-row-enter${isRecentlyBumped ? ' amc-lb-row-bumped' : ''}" style="--amc-stagger:${idx};">
         ${avatarHtml}
         <div class="flex-1 min-w-0">
             <div class="flex items-center gap-2 mb-0.5 flex-wrap">
@@ -37547,12 +37813,12 @@ function buildDashboardCustomerLeaderboardItem(item, idx, periodLabel = 'Total b
         </div>
         <div class="text-right flex-shrink-0">
             <p class="text-sky-600 font-extrabold text-xs">${formatRp(item.totalSpent || 0)}</p>
-            <p class="text-[10px] text-slate-400 font-bold mt-1">${escapeHtml(periodLabel)}</p>
+            ${isRecentlyBumped ? `<span class="amc-lb-bump-pill">+${formatRp(bump.delta)}</span>` : `<p class="text-[10px] text-slate-400 font-bold mt-1">${escapeHtml(periodLabel)}</p>`}
         </div>
     </div>`;
 }
 
-/* ── DASHBOARD LEADERBOARD TOP 5 CUSTOMER BY TOTAL NOMINAL (BULAN BERJALAN + FALLBACK SEMUA PERIODE) ── */
+/* ── DASHBOARD LEADERBOARD TOP 5 CUSTOMER BY TOTAL NOMINAL (BULAN BERJALAN + LIVE SYNC TRANSAKSI) ── */
 function aggregateLeaderboardCustomers(rows = []) {
     const grouped = new Map();
     rows.forEach(order => {
@@ -37579,7 +37845,7 @@ function aggregateLeaderboardCustomers(rows = []) {
         current.totalSpent += Math.max(0, amount);
         current.count += 1;
         const at = order.createdAt || order.updatedAt || '';
-        if(!current.lastAt || orderTimestamp(order) > orderTimestamp({ createdAt: current.lastAt })){
+        if(!current.lastAt || orderTimestamp(order) >= orderTimestamp({ createdAt: current.lastAt })){
             current.lastAt = at;
             if(resolvedName && (!resolvedName.includes('*') || current.customerName.includes('*'))){
                 current.customerName = resolvedName;
@@ -37600,11 +37866,19 @@ function renderDashboardLeaderboard(orders) {
     const el = document.getElementById('dashboardLeaderboardList') || document.getElementById('dashboardFavoritList');
     if (!el) return;
     const subtitleEl = document.getElementById('dashboardLeaderboardSubtitle');
-    const allRows = (Array.isArray(orders) ? orders : []).filter(order => {
+    const realRows = (Array.isArray(orders) ? orders : []).filter(order => {
         if(!order || typeof order !== 'object') return false;
         const status = String(order.status || '').toLowerCase();
         return !['dibatalkan', 'ditolak', 'cancelled', 'canceled'].includes(status);
     });
+    const simRows = getLiveSimulatedLeaderboardOrders();
+    const dedupMap = new Map();
+    [...realRows, ...simRows].forEach((order, idx) => {
+        if(!order || typeof order !== 'object') return;
+        const id = String(order.orderId || `row-${idx}`).toUpperCase();
+        if(!dedupMap.has(id)) dedupMap.set(id, order);
+    });
+    const allRows = Array.from(dedupMap.values());
     const monthRows = allRows.filter(order => {
         const ts = order?.createdAt || order?.updatedAt || order?.date;
         if(!ts) return true;
@@ -37618,9 +37892,9 @@ function renderDashboardLeaderboard(orders) {
     }
     if(subtitleEl){
         if(usingFallbackAllTime){
-            subtitleEl.textContent = 'Belum ada order bulan ini · Menampilkan Top 5 semua periode';
+            subtitleEl.textContent = 'Menampilkan Top 5 semua periode · Update live';
         } else if(items.length){
-            subtitleEl.textContent = 'Akun dengan total nominal order tertinggi bulan ini';
+            subtitleEl.textContent = 'Update otomatis sesuai nominal order terbaru bulan ini';
         } else {
             subtitleEl.textContent = 'Akun dengan total nominal order tertinggi';
         }
