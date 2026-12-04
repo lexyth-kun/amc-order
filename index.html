@@ -10403,13 +10403,30 @@ html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {
                                 <option value="maintenance">Maintenance</option>
                                 <option value="hidden">Sembunyikan</option>
                             </select>
+                            <div class="p-3 rounded-xl bg-sky-50/70 border border-sky-100 space-y-2.5">
+                                <div class="flex items-center justify-between gap-2 flex-wrap">
+                                    <label for="ownerServiceStock" class="text-xs font-extrabold text-slate-800">Pengaturan Stok Produk &amp; Terjual</label>
+                                    <span id="ownerServiceStockBadge" class="text-[10px] px-2.5 py-0.5 rounded-full font-extrabold bg-emerald-100 text-emerald-700">Auto (99–199)</span>
+                                </div>
+                                <div class="admin-grid">
+                                    <input id="ownerServiceStock" type="number" min="0" step="1" oninput="ownerUpdateServiceStockPreview()" class="clean-input interactable w-full p-2.5 rounded-xl text-sm bg-white" placeholder="Stok produk (0 = Habis, kosong = Auto 99–199)">
+                                    <input id="ownerServiceSoldCount" type="number" min="0" step="1" class="clean-input interactable w-full p-2.5 rounded-xl text-sm bg-white" placeholder="Jumlah terjual (kosong = Auto AMC Wrapped)">
+                                </div>
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <button type="button" onclick="ownerQuickSetServiceStock(0)" class="interactable text-[11px] font-extrabold px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100">Set Habis (0)</button>
+                                    <button type="button" onclick="ownerQuickSetServiceStock(99)" class="interactable text-[11px] font-extrabold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100">Stok 99</button>
+                                    <button type="button" onclick="ownerQuickSetServiceStock(150)" class="interactable text-[11px] font-extrabold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100">Stok 150</button>
+                                    <button type="button" onclick="ownerQuickSetServiceStock('')" class="interactable text-[11px] font-extrabold px-2.5 py-1 rounded-lg bg-white text-sky-700 border border-sky-200 hover:bg-sky-50">Auto (99–199)</button>
+                                </div>
+                                <p class="text-[10.5px] text-slate-500 leading-relaxed">Isi <b>0</b> agar produk langsung tampil <b>Habis</b> &amp; tidak bisa diorder. Isi angka (mis. <b>125</b>) untuk stok manual, atau klik <b>Auto (99–199)</b> lalu klik <b>Simpan Layanan &amp; Stok</b>.</p>
+                            </div>
                             <select id="ownerOptionSortMode" class="clean-input interactable w-full p-3 rounded-xl text-sm">
                                 <option value="manual">Urutan paket: Manual / posisi khusus</option>
                                 <option value="price_asc">Urutan paket: Harga termurah ke termahal</option>
                                 <option value="price_desc">Urutan paket: Harga termahal ke termurah</option>
                             </select>
                             <p class="text-[11px] text-slate-400 leading-relaxed">Mode harga akan mengurutkan semua paket otomatis. Mode manual mengikuti posisi paket: atas, tengah, normal, atau bawah.</p>
-                            <button onclick="ownerSaveServiceStatus()" class="interactable w-full py-3 bg-gradient-to-r from-sky-300 to-sky-400 text-white rounded-xl font-bold text-sm">Simpan Layanan &amp; Urutan</button>
+                            <button onclick="ownerSaveServiceStatus()" class="interactable w-full py-3 bg-gradient-to-r from-sky-300 to-sky-400 text-white rounded-xl font-bold text-sm">Simpan Layanan, Stok &amp; Urutan</button>
 
                             <div class="divider"></div>
                             <!-- Tabel / List Nominal Transaksi & Paket -->
@@ -12303,7 +12320,7 @@ const SERVICES = [
     },
     {
         id: 'supergrok', cat: 'ai', name: 'Grok AI', subtitle: 'SuperGrok · Full Garansi',
-        logo: 'logo-supergrok.jpg', badge: 'Promo',
+        logo: 'logo-supergrok.jpg', badge: 'Promo', stock: 0,
         notes: '',
         options: [
             { id:'grok_25h_garansi', name:'25 Hari · No Garansi', price:25000, highlight:true, label:'Stok Terbatas' },
@@ -12453,7 +12470,7 @@ const SERVICES = [
     },
     {
         id: 'zoom', cat: 'produktif', name: 'Zoom', subtitle: 'Meeting profesional tanpa batas waktu',
-        logo: 'logo-zoom.jpg', badge: 'Populer',
+        logo: 'logo-zoom.jpg', badge: 'Populer', stock: 0,
         notes: '',
         options: [
             { id:'zoom_14h_1akun', name:'14 Hari · 1 Akun', price:5000 },
@@ -13841,7 +13858,8 @@ function amcApplyRouteFromLocation(options = {}){
 function normalizeOptionStock(value){
     if(value === '' || value === null || value === undefined) return null;
     const n = Number(value);
-    return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : null;
+    if(!Number.isFinite(n) || n < 0) return null;
+    return Math.floor(n);
 }
 
 function getOptionStockNumber(opt){
@@ -14139,6 +14157,19 @@ function applyServiceOverrides(overrides){
             if(isStaleBuzzerMeta && (key === 'name' || key === 'subtitle' || key === 'notes' || key === 'badge')) return;
             if(cfg[key] !== undefined) service[key] = cfg[key];
         });
+        if('stock' in cfg || 'stok' in cfg){
+            const rawSvcStock = cfg.stock !== undefined ? cfg.stock : cfg.stok;
+            service.stock = normalizeOptionStock(rawSvcStock);
+            delete service.stok;
+        }
+        if('soldCount' in cfg){
+            const parsedSold = Number(cfg.soldCount);
+            if(Number.isFinite(parsedSold) && parsedSold > 0){
+                service.soldCount = Math.floor(parsedSold);
+            } else {
+                delete service.soldCount;
+            }
+        }
         if(cfg.status === 'available' || cfg.maintenance === false){
             service.maintenance = false;
             if(cfg.hidden !== true) service.hidden = false;
@@ -15102,17 +15133,34 @@ function getServiceSoldCount(service){
     return isBuzzer ? (160 + (h % 310)) : (140 + (h % 340));
 }
 
-function getServiceAvailableStock(service){
-    if(!service || typeof service !== 'object') return 125;
-    const explicit = Number(service.availableStock ?? service.stockDisplay ?? 0);
-    if(Number.isFinite(explicit) && explicit > 0) return Math.round(explicit);
-    const key = String(service.id || service.name || 'amc').trim().toLowerCase();
+function getServiceAutoStock(service){
+    const key = String(service?.id || service?.name || 'amc').trim().toLowerCase();
     let h = 2166136261;
     for(let i = 0; i < key.length; i++){
         h ^= key.charCodeAt(i);
         h = Math.imul(h, 16777619) >>> 0;
     }
     return 99 + (h % 101); // kisaran 99 - 199, beragam & konsisten per produk
+}
+
+function getServiceAvailableStock(service){
+    if(!service || typeof service !== 'object') return 125;
+    const rawSvcStock = service.stock !== undefined ? service.stock : service.stok;
+    const svcStock = typeof normalizeOptionStock === 'function' ? normalizeOptionStock(rawSvcStock) : null;
+    if(svcStock !== null) return svcStock;
+
+    // Jika semua opsi aktif punya stok manual dari Owner Tools, jumlahkan stok opsinya
+    const visibleOpts = (service.options || []).filter(o => typeof isOptionHidden === 'function' ? !isOptionHidden(o) : true);
+    if(visibleOpts.length > 0 && typeof getOptionStockNumber === 'function'){
+        const optStocks = visibleOpts.map(o => getOptionStockNumber(o));
+        if(optStocks.every(n => n !== null)){
+            return optStocks.reduce((sum, n) => sum + n, 0);
+        }
+    }
+
+    const explicit = Number(service.availableStock ?? service.stockDisplay ?? 0);
+    if(Number.isFinite(explicit) && explicit > 0) return Math.round(explicit);
+    return getServiceAutoStock(service);
 }
 
 function getBuzzerOptionEta(opt, service){
@@ -23464,12 +23512,19 @@ function populateOwnerServiceSelect(){
     const buzzers = services.filter(s => s.kind === 'buzzer' || BUZZER_CAT_SET.includes(s.cat));
     const apps = services.filter(s => !games.includes(s) && !buzzers.includes(s));
 
+    const stockTagFor = (s) => {
+        if(typeof isServiceOutOfStock === 'function' && isServiceOutOfStock(s)) return ' [HABIS]';
+        const raw = s.stock !== undefined ? s.stock : s.stok;
+        const n = typeof normalizeOptionStock === 'function' ? normalizeOptionStock(raw) : null;
+        return n !== null ? ` [Stok ${n}]` : '';
+    };
+
     let html = '';
     if(games.length){
         html += `<optgroup label="🎮 Top Up Game (${games.length})">`;
         games.forEach(s => {
             const catLabel = CATEGORY_LABELS[s.cat] ? ` · ${CATEGORY_LABELS[s.cat]}` : '';
-            html += `<option value="${s.id}">[Topup Game] ${s.name} (${s.id}${catLabel})</option>`;
+            html += `<option value="${s.id}">[Topup Game] ${s.name} (${s.id}${catLabel})${stockTagFor(s)}</option>`;
         });
         html += `</optgroup>`;
     }
@@ -23477,7 +23532,7 @@ function populateOwnerServiceSelect(){
         html += `<optgroup label="📣 Pesanan Buzzer (${buzzers.length})">`;
         buzzers.forEach(s => {
             const catLabel = CATEGORY_LABELS[s.cat] ? ` · ${CATEGORY_LABELS[s.cat]}` : '';
-            html += `<option value="${s.id}">[Buzzer] ${s.name} (${s.id}${catLabel})</option>`;
+            html += `<option value="${s.id}">[Buzzer] ${s.name} (${s.id}${catLabel})${stockTagFor(s)}</option>`;
         });
         html += `</optgroup>`;
     }
@@ -23485,7 +23540,7 @@ function populateOwnerServiceSelect(){
         html += `<optgroup label="📱 Pesanan Aplikasi (${apps.length})">`;
         apps.forEach(s => {
             const catLabel = CATEGORY_LABELS[s.cat] ? ` · ${CATEGORY_LABELS[s.cat]}` : '';
-            html += `<option value="${s.id}">${s.name} (${s.id}${catLabel})</option>`;
+            html += `<option value="${s.id}">${s.name} (${s.id}${catLabel})${stockTagFor(s)}</option>`;
         });
         html += `</optgroup>`;
     }
@@ -23497,6 +23552,36 @@ function populateOwnerServiceSelect(){
     if(typeof ownerPopulateVoucherServiceSelect === 'function') ownerPopulateVoucherServiceSelect();
 }
 
+function ownerUpdateServiceStockPreview(){
+    const badge = document.getElementById('ownerServiceStockBadge');
+    const stockInput = document.getElementById('ownerServiceStock');
+    const select = document.getElementById('ownerServiceId');
+    if(!badge || !stockInput) return;
+    const service = select ? findOwnerServiceById(select.value) : null;
+    const raw = String(stockInput.value ?? '').trim();
+    if(raw === ''){
+        const autoVal = typeof getServiceAutoStock === 'function' && service ? getServiceAutoStock(service) : '99–199';
+        badge.className = 'text-[10px] px-2.5 py-0.5 rounded-full font-extrabold bg-emerald-100 text-emerald-700';
+        badge.textContent = `Auto (Stok ${autoVal})`;
+        return;
+    }
+    const n = Number(raw);
+    if(Number.isFinite(n) && n <= 0){
+        badge.className = 'text-[10px] px-2.5 py-0.5 rounded-full font-extrabold bg-rose-100 text-rose-700';
+        badge.textContent = 'Stok 0 · HABIS';
+    } else if(Number.isFinite(n)){
+        badge.className = 'text-[10px] px-2.5 py-0.5 rounded-full font-extrabold bg-sky-100 text-sky-700';
+        badge.textContent = `Manual: Stok ${Math.floor(n)}`;
+    }
+}
+
+function ownerQuickSetServiceStock(value){
+    const stockInput = document.getElementById('ownerServiceStock');
+    if(!stockInput) return;
+    stockInput.value = value === '' || value === null || value === undefined ? '' : String(value);
+    ownerUpdateServiceStockPreview();
+}
+
 function ownerFillServiceFields(){
     const select = document.getElementById('ownerServiceId');
     if(!select) return;
@@ -23505,6 +23590,8 @@ function ownerFillServiceFields(){
     const nameInput = document.getElementById('ownerServiceName');
     const subtitleInput = document.getElementById('ownerServiceSubtitle');
     const statusInput = document.getElementById('ownerServiceStatus');
+    const stockInput = document.getElementById('ownerServiceStock');
+    const soldInput = document.getElementById('ownerServiceSoldCount');
     const sortModeInput = document.getElementById('ownerOptionSortMode');
     const serviceLogoInput = document.getElementById('ownerServiceLogo');
     const optionList = document.getElementById('ownerOptionIds');
@@ -23512,6 +23599,16 @@ function ownerFillServiceFields(){
     if(subtitleInput) subtitleInput.value = service.subtitle || '';
     if(serviceLogoInput) serviceLogoInput.value = service.logo || '';
     if(statusInput) statusInput.value = service.status || (service.hidden ? 'hidden' : service.maintenance ? 'maintenance' : 'available');
+    if(stockInput){
+        const rawSvcStock = service.stock !== undefined ? service.stock : service.stok;
+        const normStock = typeof normalizeOptionStock === 'function' ? normalizeOptionStock(rawSvcStock) : null;
+        stockInput.value = normStock !== null ? String(normStock) : '';
+    }
+    if(soldInput){
+        const explicitSold = Number(service.soldCount || 0);
+        soldInput.value = Number.isFinite(explicitSold) && explicitSold > 0 ? String(Math.floor(explicitSold)) : '';
+    }
+    ownerUpdateServiceStockPreview();
     if(sortModeInput) sortModeInput.value = service.optionSortMode || 'manual';
     if(optionList){
         optionList.innerHTML = orderedOptions(service, true).map(o => `<option value="${o.id}">${o.name || o.id}</option>`).join('');
@@ -24153,18 +24250,46 @@ async function ownerSaveServiceStatus(){
     const subtitle = (document.getElementById('ownerServiceSubtitle')?.value || '').trim();
     const logo = (document.getElementById('ownerServiceLogo')?.value || '').trim();
     const optionSortMode = document.getElementById('ownerOptionSortMode')?.value || 'manual';
+    const stockRaw = (document.getElementById('ownerServiceStock')?.value ?? '').trim();
+    const soldRaw = (document.getElementById('ownerServiceSoldCount')?.value ?? '').trim();
     if(!serviceId){
         showCustomAlert('ID Layanan Kosong', 'Isi ID layanan baru, contoh: disney_hotstar.');
         return;
     }
-    const patch = { status, optionSortMode, hidden: status === 'hidden', maintenance: status === 'maintenance', updatedAt: new Date().toISOString() };
+    let stockValue = -1; // -1 = mode Auto (99-199), menggantikan default stok 0 jika di-restock
+    if(stockRaw !== ''){
+        const numStock = Number(stockRaw);
+        if(!Number.isFinite(numStock) || numStock < 0){
+            showCustomAlert('Stok Tidak Valid', 'Isi stok dengan angka 0 atau lebih, atau kosongkan untuk mode Auto (99–199).');
+            return;
+        }
+        stockValue = Math.floor(numStock);
+    }
+    let soldValue = -1;
+    if(soldRaw !== ''){
+        const numSold = Number(soldRaw);
+        if(!Number.isFinite(numSold) || numSold < 0){
+            showCustomAlert('Jumlah Terjual Tidak Valid', 'Isi jumlah terjual dengan angka 0 atau lebih, atau kosongkan untuk otomatis.');
+            return;
+        }
+        soldValue = Math.floor(numSold);
+    }
+    const patch = {
+        status,
+        optionSortMode,
+        hidden: status === 'hidden',
+        maintenance: status === 'maintenance',
+        stock: stockValue,
+        soldCount: soldValue,
+        updatedAt: new Date().toISOString()
+    };
     if(name) patch.name = name;
     if(subtitle) patch.subtitle = subtitle;
     if(logo) patch.logo = normalizeAssetUrl(logo);
     try {
         await window.AMCFirebaseOwner.saveServiceOverride(serviceId, patch);
         await loadServiceOverrides();
-        if(status === 'available' && typeof broadcastRestockNotificationToAllCustomers === 'function'){
+        if(status === 'available' && stockValue !== 0 && typeof broadcastRestockNotificationToAllCustomers === 'function'){
             const svcObj = findOwnerServiceById(serviceId);
             broadcastRestockNotificationToAllCustomers({
                 serviceId,
@@ -24175,7 +24300,9 @@ async function ownerSaveServiceStatus(){
         }
         const select = document.getElementById('ownerServiceId');
         if(select) select.value = serviceId;
-        showCustomAlert('Layanan Tersimpan', 'Nama/status layanan dan urutan paket berhasil diperbarui.');
+        ownerFillServiceFields();
+        const stockMsg = stockValue === 0 ? 'Stok diset HABIS (0).' : (stockValue > 0 ? `Stok diset ke ${stockValue}.` : 'Stok diset Auto (99–199).');
+        showCustomAlert('Layanan & Stok Tersimpan', `Perubahan berhasil disimpan & langsung aktif untuk semua pelanggan. ${stockMsg}`);
     } catch(err) { showCustomAlert('Gagal Simpan', err.message || 'Layanan gagal disimpan.'); }
 }
 
@@ -35502,7 +35629,7 @@ const LATEST_BUYERS_FALLBACK = [
     { service: 'Prime Video 1 Bulan · 1 Akun', icon: 'tv' },
     { service: 'Alight Motion 1 Tahun · 1 Akun', icon: 'scissors' },
     { service: 'Adobe Creative Cloud 1 Bulan', icon: 'pen-tool' },
-    { service: 'Zoom 14 Hari · 1 Akun', icon: 'shopping-bag' },
+    { service: 'Claude Pro Sharing · 1 Bulan', icon: 'bot' },
     { service: 'Discord Nitro 3 Bulan (Code)', icon: 'shopping-bag' },
     { service: 'GetContact 30 Hari', icon: 'shopping-bag' },
     { service: 'TikTok Followers 1.000 Followers Real Fast', icon: 'trending-up' },
@@ -35820,7 +35947,8 @@ function getLatestBuyerSimCatalog(){
         if(!Array.isArray(list)) return;
         list.forEach(svc => {
             if(!svc || svc.hidden || svc.maintenance) return;
-            const opts = Array.isArray(svc.options) ? svc.options.filter(o => o && !o.hidden && !o.outOfStock && o.available !== false) : [];
+            if(typeof isServiceOutOfStock === 'function' && isServiceOutOfStock(svc)) return;
+            const opts = Array.isArray(svc.options) ? svc.options.filter(o => o && !o.hidden && !o.outOfStock && o.available !== false && !(typeof isOptionOutOfStock === 'function' && isOptionOutOfStock(o))) : [];
             if(!opts.length) return;
             const pickedOpts = opts.slice(0, orderType === 'buzzer' ? 2 : 3);
             pickedOpts.forEach(opt => {
