@@ -14957,6 +14957,7 @@ function renderProducts(){
             const availStock = isOutStock ? 0 : (typeof getServiceAvailableStock === 'function' ? getServiceAvailableStock(s) : 120);
             const stockText = isOutStock ? 'Stok 0' : `Stok ${availStock}`;
             const isBuzzerItem = isBuzzerGrid || s.kind === 'buzzer' || (typeof BUZZER_CAT_SET !== 'undefined' && BUZZER_CAT_SET.includes(s.cat));
+            const isGameItem = !isBuzzerItem && (currentOrderMode === 'game' || s.kind === 'game' || s.cat === 'game' || (typeof GAME_SERVICES !== 'undefined' && GAME_SERVICES.some(g => g.id === s.id)));
             div.innerHTML = `<div class="relative aspect-square bg-slate-100">
                 <img src="${logoSrc}" alt="${escapeHtml(s.name)}" class="prod-img" loading="lazy" onerror="this.onerror=null;this.src='./amc-logo-v2.png'">
                 <button type="button" onclick="toggleFavoriteService('${s.id}', event)" title="${isFav ? 'Hapus dari Favorit' : 'Tambah ke Layanan Favorit'}" class="absolute top-2 left-2 z-10 w-7 h-7 rounded-full ${isFav ? 'bg-amber-400 text-white border-amber-300' : 'bg-white/85 text-slate-400 hover:text-amber-500 border-white/80'} border shadow-sm flex items-center justify-center transition-all active:scale-90">
@@ -14969,7 +14970,7 @@ function renderProducts(){
                 `<div class="prod-meta-row">` +
                 (soldText ? `<span class="prod-sold${isTopSold ? ' is-top' : ''}"><svg xmlns="http://www.w3.org/2000/svg" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>${soldText}</span>` : '') +
                 `<span class="prod-stock${isOutStock ? ' is-empty' : ''}">${stockText}</span>` +
-                (isBuzzerItem ? `<span class="prod-eta">⏱ Est. 5 mnt–2 hari</span>` : '') +
+                (isBuzzerItem ? `<span class="prod-eta">⏱ Est. 5 mnt–2 hari</span>` : (isGameItem ? `<span class="prod-eta is-fast">⚡ Masuk 1–5 menit</span>` : '')) +
                 `</div></div>`;
             fragment.appendChild(div);
         }
@@ -15116,9 +15117,13 @@ function getServiceAvailableStock(service){
 
 function getBuzzerOptionEta(opt, service){
     if(!opt || !service) return null;
-    const isBuzzer = service.kind === 'buzzer' || (typeof BUZZER_CAT_SET !== 'undefined' && BUZZER_CAT_SET.includes(service.cat));
-    if(!isBuzzer) return null;
     if(opt.etaText) return { text: String(opt.etaText), fast: Boolean(opt.etaFast) };
+    const isBuzzer = service.kind === 'buzzer' || (typeof BUZZER_CAT_SET !== 'undefined' && BUZZER_CAT_SET.includes(service.cat));
+    const isGame = !isBuzzer && (currentOrderMode === 'game' || service.kind === 'game' || service.cat === 'game' || (typeof GAME_SERVICES !== 'undefined' && GAME_SERVICES.some(g => g.id === service.id)));
+    if(isGame){
+        return { text: '⚡ Pasti masuk 1–5 menit', fast: true };
+    }
+    if(!isBuzzer) return null;
     // Ambil jumlah paket (abaikan kode #40388 di awal)
     const cleaned = String(opt.name || '').replace(/^#\d+\s*[·•-]\s*/i, '');
     const m = cleaned.match(/(\d{1,3}(?:\.\d{3})+|\d+)/);
