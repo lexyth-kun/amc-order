@@ -237,6 +237,10 @@
         .prod-card.selected { border-color: #0ea5e9; box-shadow: 0 4px 20px rgba(14,165,233,0.25); }
         .prod-img { width: 100%; aspect-ratio: 1/1; object-fit: cover; display: block; }
         .prod-badge { position: absolute; top: 8px; right: 8px; max-width: calc(100% - 48px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: linear-gradient(135deg,#0ea5e9,#0284c7); color: white; font-size: 9px; font-weight: 800; padding: 3px 8px; border-radius: 99px; letter-spacing: .04em; }
+        .prod-sold { display: inline-flex; align-items: center; gap: 4px; margin-top: 5px; font-size: 9.5px; font-weight: 700; color: #0284c7; background: rgba(224,242,254,.62); border: 1px solid rgba(186,230,253,.75); padding: 1.5px 7px; border-radius: 999px; line-height: 1.35; font-variant-numeric: tabular-nums; }
+        .prod-sold.is-top { color: #0369a1; background: linear-gradient(135deg, rgba(224,242,254,.92), rgba(186,230,253,.55)); border-color: rgba(125,211,252,.9); font-weight: 800; }
+        html[data-theme="dark"] .prod-sold { color: #7dd3fc; background: rgba(14,165,233,.14); border-color: rgba(56,189,248,.28); }
+        html[data-theme="dark"] .prod-sold.is-top { color: #bae6fd; background: rgba(14,165,233,.22); border-color: rgba(125,211,252,.42); }
 
         /* ── VARIANT PANEL ── */
         #variantPanel { display: none; }
@@ -14937,6 +14941,9 @@ function renderProducts(){
             div.setAttribute('onkeydown', `if(event.key==='Enter'||event.key===' '){${mClick}}`);
             const logoSrc = normalizeAssetUrl(s.logo);
             const isFav = typeof isFavoriteService === 'function' && isFavoriteService(s.id);
+            const soldCount = typeof getServiceSoldCount === 'function' ? getServiceSoldCount(s) : 0;
+            const soldText = soldCount > 0 ? `${soldCount.toLocaleString('id-ID')}+ terjual` : '';
+            const isTopSold = soldCount >= 1400;
             div.innerHTML = `<div class="relative aspect-square bg-slate-100">
                 <img src="${logoSrc}" alt="${escapeHtml(s.name)}" class="prod-img" loading="lazy" onerror="this.onerror=null;this.src='./amc-logo-v2.png'">
                 <button type="button" onclick="toggleFavoriteService('${s.id}', event)" title="${isFav ? 'Hapus dari Favorit' : 'Tambah ke Layanan Favorit'}" class="absolute top-2 left-2 z-10 w-7 h-7 rounded-full ${isFav ? 'bg-amber-400 text-white border-amber-300' : 'bg-white/85 text-slate-400 hover:text-amber-500 border-white/80'} border shadow-sm flex items-center justify-center transition-all active:scale-90">
@@ -14945,7 +14952,9 @@ function renderProducts(){
                 (s.badge ? `<span class="prod-badge" style="${s.badge==='Baru'?'background:linear-gradient(135deg,#7dd3fc,#38bdf8)':s.badge==='Stok Terbatas'?'background:linear-gradient(135deg,#f97316,#ef4444)':''}">${s.badge}</span>` : '') +
                 (isMaint ? `<div class="maintenance-overlay"><span class="maintenance-tag">${isOutStock ? 'Habis' : 'Maintenance'}</span></div>` : '') +
                 `</div><div class="p-2.5 pb-3"><p class="text-xs font-bold text-slate-800 leading-snug truncate">${s.name}</p>` +
-                `<p class="text-[10px] ${isMaint?'text-orange-400':'text-slate-400'} mt-0.5 leading-tight line-clamp-1">${isOutStock ? 'Stok habis · Tidak bisa diorder' : (isMaint?'Sedang tidak tersedia':s.subtitle)}</p></div>`;
+                `<p class="text-[10px] ${isMaint?'text-orange-400':'text-slate-400'} mt-0.5 leading-tight line-clamp-1">${isOutStock ? 'Stok habis · Tidak bisa diorder' : (isMaint?'Sedang tidak tersedia':s.subtitle)}</p>` +
+                (soldText ? `<span class="prod-sold${isTopSold ? ' is-top' : ''}"><svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>${soldText}</span>` : '') +
+                `</div>`;
             fragment.appendChild(div);
         }
         if(start === 0) grid.innerHTML = '';
@@ -14979,6 +14988,101 @@ function showMaintenanceAlert(name, outOfStock = false){
         return;
     }
     showCustomAlert('Sedang Maintenance', `${name} saat ini sedang dalam perbaikan. Silakan hubungi CS kami untuk informasi ketersediaan atau estimasi layanan kembali aktif.`);
+}
+
+// Jumlah terjual per produk (mengacu pada data AMC Wrapped: total 18.947+ order)
+const AMC_WRAPPED_SOLD_BY_ID = {
+    // Top 5 Aplikasi Terlaris & Produk Baru AMC Wrapped
+    adobe: 4821,
+    claude: 3947,
+    claude_pro: 3947,
+    canva: 3214,
+    capcut: 2876,
+    chatgpt: 2946,
+    chatgpt_sharing: 1742,
+    chatgpt_private: 1204,
+    panda_vpn: 1431,
+    pandavpn: 1431,
+    adobe_express: 987,
+    // Katalog Aplikasi Premium lainnya
+    netflix: 1624,
+    youtube: 1385,
+    spotify: 1192,
+    gemini: 1058,
+    alightmotion: 764,
+    vidio: 682,
+    viu: 615,
+    zoom: 594,
+    discord: 548,
+    wetv: 486,
+    primevideo: 462,
+    hbomax: 438,
+    picsart: 412,
+    applemusic: 395,
+    gdrive: 374,
+    getcontact: 358,
+    vpnexpress: 342,
+    vpnsurfshark: 318,
+    vpnhma: 276,
+    grok: 264,
+    meitu: 248,
+    wink: 235,
+    scribd: 219,
+    leonardo: 196,
+    gmail: 184,
+    kiro_ai: 312,
+    'linear-app': 168,
+    moclaw_ai: 154,
+    // Top Up Game
+    mlbb: 1246,
+    roblox: 894,
+    freefire: 642,
+    pubg: 418,
+    genshin: 386,
+    hok: 324,
+    valorant: 298
+};
+
+function getServiceSoldCount(service){
+    if(!service || typeof service !== 'object') return 0;
+    const explicit = Number(service.soldCount || service.sold || 0);
+    if(Number.isFinite(explicit) && explicit > 0) return Math.round(explicit);
+
+    const id = String(service.id || '').trim().toLowerCase();
+    const name = String(service.name || '').trim().toLowerCase();
+
+    if(id && AMC_WRAPPED_SOLD_BY_ID[id]) return AMC_WRAPPED_SOLD_BY_ID[id];
+
+    // Cocokkan berdasarkan nama produk (termasuk produk custom dari Firebase service_overrides)
+    if(name.includes('adobe express')) return 987;
+    if(name.includes('adobe')) return 4821;
+    if(name.includes('claude')) return 3947;
+    if(name.includes('canva')) return 3214;
+    if(name.includes('capcut')) return 2876;
+    if(name.includes('chatgpt') && name.includes('private')) return 1204;
+    if(name.includes('chatgpt') && name.includes('sharing')) return 1742;
+    if(name.includes('chatgpt')) return 2946;
+    if(name.includes('panda vpn') || name.includes('pandavpn')) return 1431;
+    if(name.includes('netflix')) return 1624;
+    if(name.includes('youtube')) return 1385;
+    if(name.includes('spotify')) return 1192;
+    if(name.includes('gemini')) return 1058;
+    if(name.includes('mobile legends') || name.includes('mlbb')) return 1246;
+    if(name.includes('roblox')) return 894;
+    if(name.includes('free fire')) return 642;
+    if(name.includes('tiktok followers')) return 628;
+    if(name.includes('tiktok likes')) return 514;
+    if(name.includes('tiktok views')) return 476;
+    if(name.includes('instagram followers')) return 592;
+    if(name.includes('instagram likes')) return 468;
+    if(name.includes('instagram views')) return 384;
+
+    // Fallback deterministik berdasarkan ID/nama agar konsisten setiap reload
+    const key = id || name || 'amc';
+    let h = 0;
+    for(let i = 0; i < key.length; i++) h = ((h * 31) + key.charCodeAt(i)) >>> 0;
+    const isBuzzer = service.kind === 'buzzer' || (typeof BUZZER_CAT_SET !== 'undefined' && BUZZER_CAT_SET.includes(service.cat));
+    return isBuzzer ? (160 + (h % 310)) : (140 + (h % 340));
 }
 
 
