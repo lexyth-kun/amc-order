@@ -10,7 +10,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="application-name" content="AMC Order">
     <meta name="msapplication-TileColor" content="#38bdf8">
-    <link rel="manifest" href="./manifest.webmanifest?v=w20261124">
+    <link rel="manifest" href="./manifest.webmanifest?v=m20261211">
     <title>Order - Al Muthi Creative</title>
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/amc-order-favicon-32.png?v=t20261125">
 <link rel="icon" type="image/png" sizes="48x48" href="./icons/amc-order-favicon-48.png?v=t20261125">
@@ -15580,9 +15580,10 @@ function showInteractiveToast(opts = {}) {
 }
 
 // 3. DEVICE WEB NOTIFICATION DISPATCHER (SERVICE WORKER + NATIVE FALLBACK)
-function triggerDeviceNotification({ title, body, icon, url, orderData, target }){
+function triggerDeviceNotification({ title, body, icon, badge, url, orderData, target }){
     if(!('Notification' in window) || Notification.permission !== 'granted') return;
     const notifIcon = icon || new URL('./amc-logo-v2.png', window.location.href).href;
+    const notifBadge = badge || new URL('./icons/amc-order-badge-96.png?v=m20261211', window.location.href).href;
     const notifTag = orderData?.orderId ? `amc-order-${orderData.orderId}-${target || 'user'}` : `amc-${Date.now()}`;
     const notifData = {
         url: url || '',
@@ -15597,7 +15598,7 @@ function triggerDeviceNotification({ title, body, icon, url, orderData, target }
                     reg.showNotification(title || 'Al Muthi Creative', {
                         body: body || '',
                         icon: notifIcon,
-                        badge: notifIcon,
+                        badge: notifBadge,
                         tag: notifTag,
                         renotify: true,
                         vibrate: [200, 100, 200],
@@ -15612,7 +15613,7 @@ function triggerDeviceNotification({ title, body, icon, url, orderData, target }
         const n = new Notification(title || 'Al Muthi Creative', {
             body: body || '',
             icon: notifIcon,
-            badge: notifIcon,
+            badge: notifBadge,
             tag: notifTag,
             data: notifData
         });
@@ -20307,10 +20308,15 @@ async function dispatchAmcBackgroundPush(payload){
             if(token) headers.Authorization = `Bearer ${token}`;
         }
 
+        const pushBody = {
+            ...payload,
+            badge: payload.badge || './icons/amc-order-badge-96.png?v=m20261211'
+        };
+
         const res = await fetch(`${workerUrl.replace(/\/+$/, '')}/push`, {
             method: 'POST',
             headers,
-            body: JSON.stringify(payload),
+            body: JSON.stringify(pushBody),
             keepalive: true
         });
         return await res.json().catch(() => ({ ok: res.ok, status: res.status }));
@@ -20504,11 +20510,12 @@ async function showDeviceNotification(note, target = notificationTarget()){
         if(localStorage.getItem(shownKey)) return;
         localStorage.setItem(shownKey, '1');
         const iconUrl = new URL('./amc-logo-v2.png', window.location.href).href;
+        const badgeUrl = new URL('./icons/amc-order-badge-96.png?v=m20261211', window.location.href).href;
         const notifOptions = {
             body: note.body || '',
             tag: note.id,
             icon: iconUrl,
-            badge: iconUrl,
+            badge: badgeUrl,
             data: { url: note.url || '?tab=notifications', target }
         };
         if('serviceWorker' in navigator){

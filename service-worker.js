@@ -1,6 +1,17 @@
-const CACHE_NAME = 'amc-pwa-v12';
+const CACHE_NAME = 'amc-pwa-v13';
 const PUSH_META_CACHE = 'amc-push-meta-v1';
 const AMC_VAPID_PUBLIC_KEY = 'BLZrf89xLxX3kiUrXgRYKDF18f43O1kBaAtfOc14leBJ4CtkJAlUMdRUj5m6M7sUkarMoXhz3304D7dA6B01480';
+const DEFAULT_NOTIF_ICON = './icons/amc-order-192.png?v=w20261124';
+const DEFAULT_NOTIF_BADGE = './icons/amc-order-badge-96.png?v=m20261211';
+const OPAQUE_BADGE_PATTERN = /(?:^|\/)(?:amc-order-(?:192|512|maskable-\d+)|amc-logo-v2|amc-pwa-\d+(?:-v2)?|logo-amc)\.(?:png|jpe?g)(?:[?#].*)?$/i;
+
+function resolveNotificationBadge(rawBadge) {
+  const value = String(rawBadge || '').trim();
+  if (!value || OPAQUE_BADGE_PATTERN.test(value)) {
+    return DEFAULT_NOTIF_BADGE;
+  }
+  return value;
+}
 
 function urlBase64ToUint8Array(base64String) {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
@@ -50,8 +61,8 @@ self.addEventListener('push', (event) => {
 
   const title = String(payload.title || 'Al Muthi Creative');
   const body = String(payload.body || payload.message || 'Ada pembaruan baru di akun atau pesanan AMC kamu.');
-  const icon = payload.icon || './icons/amc-order-192.png?v=w20261124';
-  const badge = payload.badge || './icons/amc-order-192.png?v=w20261124';
+  const icon = payload.icon || DEFAULT_NOTIF_ICON;
+  const badge = resolveNotificationBadge(payload.badge);
   const target = payload.target || 'user';
   const type = payload.type || 'general';
   const notifTag = payload.tag || ('amc-push-' + (payload.notifId || payload.orderId || payload.depositId || payload.threadKey || Date.now()));
