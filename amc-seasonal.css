@@ -1,0 +1,643 @@
+/* ==========================================================================
+   AMC Seasonal Overlay System — Christmas Edition (Non-Destructive Layer)
+   --------------------------------------------------------------------------
+   Semua aturan di-scope ketat ke html[data-amc-season="christmas"] sehingga
+   tampilan asli website (amc.web.id, order.amc.web.id, tempmail.amc.web.id)
+   tetap 100% utuh dan mudah diganti ke tema Ramadhan atau dimatikan ('none').
+   ========================================================================== */
+
+html[data-amc-season="christmas"] {
+  --amc-snow-crest: #ffffff;
+  --amc-snow-body: #f4faff;
+  --amc-snow-ice: #bde2fe;
+  --amc-snow-rim: rgba(56, 189, 248, 0.78);
+  --amc-snow-icicle: #d8f0fe;
+  --amc-snow-shadow: drop-shadow(0 3px 5px rgba(2, 132, 199, 0.28))
+    drop-shadow(0 1px 1.5px rgba(12, 74, 110, 0.16));
+  --amc-snow-inset-shadow: drop-shadow(0 2px 4px rgba(2, 132, 199, 0.25));
+  --amc-snowman-bubble-bg: rgba(255, 255, 255, 0.97);
+  --amc-snowman-bubble-border: rgba(56, 189, 248, 0.88);
+  --amc-snowman-bubble-ink: #082f49;
+  --amc-snowman-bubble-shadow: 0 12px 28px rgba(2, 132, 199, 0.2), 0 4px 10px rgba(15, 23, 42, 0.08);
+  --amc-snowman-pill-bg: rgba(255, 255, 255, 0.95);
+  --amc-snowman-pill-border: rgba(125, 211, 252, 0.9);
+  --amc-snowman-pill-ink: #0369a1;
+}
+
+html[data-amc-season="christmas"][data-theme="dark"] {
+  --amc-snow-crest: #ffffff;
+  --amc-snow-body: #eef8ff;
+  --amc-snow-ice: #9ad8fb;
+  --amc-snow-rim: rgba(186, 230, 253, 0.78);
+  --amc-snow-icicle: #bae6fd;
+  --amc-snow-shadow: drop-shadow(0 3px 7px rgba(56, 189, 248, 0.34))
+    drop-shadow(0 1px 2px rgba(2, 6, 23, 0.62));
+  --amc-snow-inset-shadow: drop-shadow(0 2px 6px rgba(56, 189, 248, 0.3));
+  --amc-snowman-bubble-bg: rgba(15, 23, 42, 0.96);
+  --amc-snowman-bubble-border: rgba(56, 189, 248, 0.68);
+  --amc-snowman-bubble-ink: #f8fafc;
+  --amc-snowman-bubble-shadow: 0 14px 32px rgba(2, 6, 23, 0.52), 0 0 0 1px rgba(56, 189, 248, 0.16);
+  --amc-snowman-pill-bg: rgba(15, 23, 42, 0.92);
+  --amc-snowman-pill-border: rgba(56, 189, 248, 0.6);
+  --amc-snowman-pill-ink: #7dd3fc;
+}
+
+/* --------------------------------------------------------------------------
+   1. Multi-Depth Snowfall Canvas Overlay (Pointer-Transparent)
+   -------------------------------------------------------------------------- */
+.amc-seasonal-snow-canvas {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  pointer-events: none !important;
+  z-index: 65;
+  opacity: 0.94;
+}
+
+html[data-amc-site="amc"] .amc-seasonal-snow-canvas {
+  z-index: 9985;
+}
+
+html[data-amc-site="amc-order"] .amc-seasonal-snow-canvas {
+  z-index: 75;
+}
+
+html[data-amc-site="amcmail"] .amc-seasonal-snow-canvas {
+  z-index: 75;
+}
+
+/* --------------------------------------------------------------------------
+   2. Accumulated Snowdrifts on Cards, Panels, Banners & Modals
+   -------------------------------------------------------------------------- */
+[data-amc-snow-host="1"] {
+  position: relative !important;
+}
+
+.amc-snow-cap {
+  position: absolute !important;
+  left: 8px;
+  right: 8px;
+  top: -10px;
+  height: 24px;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  pointer-events: none !important;
+  user-select: none !important;
+  z-index: 6;
+  display: block !important;
+  line-height: 0 !important;
+  overflow: visible !important;
+}
+
+.amc-snow-cap > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: var(--amc-snow-shadow);
+}
+
+/* Compact cards (< 240px wide) get a proportionate sleek snowdrift */
+.amc-snow-cap.is-compact {
+  left: 6px;
+  right: 6px;
+  top: -7px;
+  height: 17px;
+}
+
+/* Cards with overflow: hidden/clip/auto hug the inner top rim seamlessly */
+.amc-snow-cap.is-inset {
+  left: 0;
+  right: 0;
+  top: -1px;
+  height: 18px;
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
+  overflow: hidden !important;
+}
+
+.amc-snow-cap.is-inset.is-compact {
+  left: 0;
+  right: 0;
+  top: -1px;
+  height: 14px;
+}
+
+.amc-snow-cap.is-inset > svg {
+  filter: var(--amc-snow-inset-shadow);
+}
+
+/* Subtle extra-crisp frosty shimmer on dark surfaces (e.g. AMC Flash Sale section) */
+.dark-surface .amc-snow-cap > svg,
+#flash-sale .amc-snow-cap > svg {
+  filter: drop-shadow(0 3px 7px rgba(56, 189, 248, 0.34))
+    drop-shadow(0 1px 2px rgba(8, 47, 73, 0.45));
+}
+
+.amc-snow-cap .snow-ice-base {
+  fill: var(--amc-snow-ice);
+  stroke: var(--amc-snow-rim);
+  stroke-width: 0.75;
+  vector-effect: non-scaling-stroke;
+}
+
+.amc-snow-cap .snow-main-body {
+  fill: var(--amc-snow-body);
+}
+
+.amc-snow-cap .snow-crest-top {
+  fill: var(--amc-snow-crest);
+}
+
+.amc-snow-cap .snow-icicle {
+  fill: var(--amc-snow-icicle);
+  stroke: var(--amc-snow-rim);
+  stroke-width: 0.55;
+  vector-effect: non-scaling-stroke;
+}
+
+.amc-snow-cap .snow-glint {
+  fill: #ffffff;
+  opacity: 0.92;
+  animation: amcSnowGlint 4.2s ease-in-out infinite;
+}
+
+.amc-snow-cap .snow-glint.is-delay {
+  animation-delay: 1.9s;
+}
+
+/* --------------------------------------------------------------------------
+   3. Bespoke Animated AMC Christmas Snowman Widget
+   -------------------------------------------------------------------------- */
+.amc-snowman-dock {
+  position: fixed !important;
+  bottom: 16px;
+  left: 18px;
+  z-index: 66;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  pointer-events: none;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+/* Site-specific non-overlapping coordinates */
+html[data-amc-site="amc"] .amc-snowman-dock {
+  z-index: 9980;
+  left: 12px;
+  bottom: 10px;
+  align-items: flex-start;
+}
+
+html[data-amc-site="amc-order"] .amc-snowman-dock {
+  z-index: 46;
+  left: 312px;
+  bottom: 10px;
+  align-items: flex-start;
+}
+
+html[data-amc-site="amcmail"] .amc-snowman-dock {
+  z-index: 46;
+  left: auto;
+  right: 14px;
+  bottom: 12px;
+  align-items: flex-end;
+}
+
+@media (max-width: 1023px) {
+  html[data-amc-site="amc-order"] .amc-snowman-dock {
+    left: 8px;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 72px);
+  }
+
+  html[data-amc-site="amcmail"] body.is-admin-mode .amc-snowman-dock {
+    right: 8px;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 76px);
+  }
+}
+
+@media (max-width: 767px) {
+  html[data-amc-site="amc"] .amc-snowman-dock {
+    left: 8px;
+    bottom: 10px;
+  }
+
+  html[data-amc-site="amcmail"] .amc-snowman-dock {
+    right: 8px;
+    bottom: 10px;
+  }
+}
+
+/* Speech bubble above snowman */
+.amc-snowman-bubble {
+  position: relative;
+  z-index: 6;
+  margin-bottom: 8px;
+  padding: 6px 12px;
+  border-radius: 9999px;
+  background: var(--amc-snowman-bubble-bg);
+  border: 1.5px solid var(--amc-snowman-bubble-border);
+  color: var(--amc-snowman-bubble-ink);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  box-shadow: var(--amc-snowman-bubble-shadow);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  opacity: 0;
+  transform: translateY(6px) scale(0.92);
+  transition: opacity 220ms ease, transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.amc-snowman-bubble::after {
+  content: '';
+  position: absolute;
+  bottom: -6px;
+  left: 22px;
+  width: 10px;
+  height: 10px;
+  background: var(--amc-snowman-bubble-bg);
+  border-right: 1.5px solid var(--amc-snowman-bubble-border);
+  border-bottom: 1.5px solid var(--amc-snowman-bubble-border);
+  transform: rotate(45deg);
+}
+
+html[data-amc-site="amcmail"] .amc-snowman-bubble::after {
+  left: auto;
+  right: 22px;
+}
+
+.amc-snowman-dock.is-speaking .amc-snowman-bubble {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+/* Snowman Stage Container */
+.amc-snowman-stage {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: flex-end;
+  pointer-events: auto;
+}
+
+.amc-snowman-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 88px;
+  height: 102px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  outline: none !important;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.amc-snowman-btn:hover {
+  transform: translateY(-4px) scale(1.04);
+}
+
+.amc-snowman-btn:active {
+  transform: translateY(0) scale(0.96);
+}
+
+.amc-snowman-btn:focus {
+  outline: none !important;
+}
+
+.amc-snowman-btn:focus-visible {
+  outline: none !important;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.45);
+  border-radius: 18px;
+}
+
+.amc-snowman-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 10px 18px rgba(2, 132, 199, 0.24))
+    drop-shadow(0 3px 6px rgba(15, 23, 42, 0.1));
+}
+
+html[data-theme="dark"] .amc-snowman-svg {
+  filter: drop-shadow(0 12px 22px rgba(2, 6, 23, 0.62))
+    drop-shadow(0 0 12px rgba(125, 211, 252, 0.24));
+}
+
+/* Living animations on Snowman SVG parts */
+.amc-snowman-body-group {
+  transform-box: fill-box;
+  transform-origin: 50% 92%;
+  animation: amcSnowmanBreathe 4.4s ease-in-out infinite;
+}
+
+.amc-snowman-dock.is-cheering .amc-snowman-body-group {
+  animation: amcSnowmanHop 680ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.amc-snowman-arm-right {
+  transform-box: fill-box;
+  transform-origin: 12% 82%;
+  animation: amcSnowmanWave 4.6s ease-in-out infinite;
+}
+
+.amc-snowman-dock.is-cheering .amc-snowman-arm-right {
+  animation: amcSnowmanWaveExcited 680ms ease-in-out;
+}
+
+.amc-snowman-scarf-tail {
+  transform-box: fill-box;
+  transform-origin: 25% 10%;
+  animation: amcScarfSway 3.8s ease-in-out infinite;
+}
+
+.amc-snowman-pom {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: amcPomBob 3.8s ease-in-out infinite;
+}
+
+.amc-snowman-eyes {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: amcSnowmanBlink 5.2s ease-in-out infinite;
+}
+
+/* Discreet hide / minimize toggle */
+.amc-snowman-hide-btn {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  right: -2px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 9999px;
+  border: 1px solid var(--amc-snowman-pill-border);
+  background: var(--amc-snowman-pill-bg);
+  color: var(--amc-snowman-pill-ink);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transform: scale(0.82);
+  transition: opacity 180ms ease, transform 180ms ease, background-color 180ms ease;
+  box-shadow: 0 4px 10px rgba(2, 132, 199, 0.16);
+}
+
+html[data-amc-site="amcmail"] .amc-snowman-hide-btn {
+  right: auto;
+  left: -2px;
+}
+
+.amc-snowman-stage:hover .amc-snowman-hide-btn,
+.amc-snowman-stage:focus-within .amc-snowman-hide-btn {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.amc-snowman-hide-btn:hover {
+  background: #e0f2fe;
+}
+
+html[data-theme="dark"] .amc-snowman-hide-btn:hover {
+  background: #1e293b;
+}
+
+@media (hover: none) {
+  .amc-snowman-hide-btn {
+    opacity: 0.72;
+    transform: scale(0.9);
+  }
+}
+
+/* Minimized glowing snowflake/snowman badge */
+.amc-snowman-restore-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 9999px;
+  border: 1.5px solid var(--amc-snowman-pill-border);
+  background: var(--amc-snowman-pill-bg);
+  color: var(--amc-snowman-pill-ink);
+  box-shadow: var(--amc-snowman-bubble-shadow);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  cursor: pointer;
+  pointer-events: auto;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.amc-snowman-restore-btn:hover {
+  transform: translateY(-2px) scale(1.06);
+}
+
+.amc-snowman-dock.is-minimized .amc-snowman-stage,
+.amc-snowman-dock.is-minimized .amc-snowman-bubble {
+  display: none;
+}
+
+.amc-snowman-dock.is-minimized .amc-snowman-restore-btn {
+  display: inline-flex;
+}
+
+/* Click snow-puff burst particles */
+.amc-snow-puff {
+  position: fixed !important;
+  pointer-events: none !important;
+  z-index: 9988;
+  width: 0;
+  height: 0;
+}
+
+.amc-snow-puff i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--sz, 7px);
+  height: var(--sz, 7px);
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 35%, #ffffff 0%, #e0f2fe 65%, #7dd3fc 100%);
+  box-shadow: 0 0 6px rgba(56, 189, 248, 0.55);
+  animation: amcSnowPuffFly 760ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation-delay: var(--d, 0ms);
+  opacity: 0;
+}
+
+/* Responsive Snowman scaling on mobile so it stays cute and unobtrusive */
+@media (max-width: 767px) {
+  .amc-snowman-btn {
+    width: 64px;
+    height: 74px;
+  }
+
+  .amc-snowman-bubble {
+    font-size: 11px;
+    padding: 5px 10px;
+  }
+
+  .amc-snow-cap {
+    height: 18px;
+    top: -7px;
+  }
+
+  .amc-snow-cap.is-inset {
+    height: 14px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   4. Keyframes & Reduced Motion Respect
+   -------------------------------------------------------------------------- */
+@keyframes amcSnowGlint {
+  0%, 100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes amcSnowmanBreathe {
+  0%, 100% {
+    transform: translateY(0) scaleY(1);
+  }
+  50% {
+    transform: translateY(-1.5px) scaleY(1.018);
+  }
+}
+
+@keyframes amcSnowmanHop {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  20% {
+    transform: translateY(2px) scale(1.06, 0.93);
+  }
+  52% {
+    transform: translateY(-12px) scale(0.96, 1.05) rotate(-3deg);
+  }
+  78% {
+    transform: translateY(1px) scale(1.03, 0.97) rotate(2deg);
+  }
+  100% {
+    transform: translateY(0) scale(1, 1) rotate(0deg);
+  }
+}
+
+@keyframes amcSnowmanWave {
+  0%, 62%, 100% {
+    transform: rotate(0deg);
+  }
+  72% {
+    transform: rotate(-16deg);
+  }
+  80% {
+    transform: rotate(7deg);
+  }
+  88% {
+    transform: rotate(-13deg);
+  }
+  95% {
+    transform: rotate(4deg);
+  }
+}
+
+@keyframes amcSnowmanWaveExcited {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  20% {
+    transform: rotate(-24deg);
+  }
+  42% {
+    transform: rotate(10deg);
+  }
+  64% {
+    transform: rotate(-22deg);
+  }
+  84% {
+    transform: rotate(8deg);
+  }
+}
+
+@keyframes amcScarfSway {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(7deg);
+  }
+}
+
+@keyframes amcPomBob {
+  0%, 100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(1.2px, 1.8px);
+  }
+}
+
+@keyframes amcSnowmanBlink {
+  0%, 92%, 100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.12);
+  }
+}
+
+@keyframes amcSnowPuffFly {
+  0% {
+    opacity: 0.95;
+    transform: translate(0, 0) scale(0.6);
+  }
+  65% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--tx, 0px), var(--ty, -36px)) scale(1.15);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .amc-snowman-body-group,
+  .amc-snowman-arm-right,
+  .amc-snowman-scarf-tail,
+  .amc-snowman-pom,
+  .amc-snowman-eyes,
+  .amc-snow-cap .snow-glint {
+    animation: none !important;
+  }
+}
+
+/* Print clean: hide decorative seasonal overlays when printing receipts/invoices */
+@media print {
+  .amc-seasonal-snow-canvas,
+  .amc-snow-cap,
+  .amc-snowman-dock,
+  .amc-snow-puff {
+    display: none !important;
+  }
+}
