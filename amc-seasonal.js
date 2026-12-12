@@ -811,6 +811,193 @@
   }
 
   /* ------------------------------------------------------------------------
+     Module D: Lightweight Periodic Santa & Reindeer Sleigh Carrying Gifts
+     Pure GPU transform animation (zero per-frame JS, zero SVG filters)
+     ------------------------------------------------------------------------ */
+  var SANTA_SLEIGH_SVG =
+    '<svg class="amc-santa-svg" viewBox="0 0 280 86" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+      /* Subtle baked stardust trail (zero extra DOM nodes) */
+      '<circle class="amc-santa-sparkle" cx="12" cy="54" r="3.2" fill="#fbbf24" opacity="0.45"/>' +
+      '<circle class="amc-santa-sparkle" cx="12" cy="54" r="1.4" fill="#fef08a"/>' +
+      '<circle class="amc-santa-sparkle is-b" cx="25" cy="45" r="3.8" fill="#38bdf8" opacity="0.38"/>' +
+      '<circle class="amc-santa-sparkle is-b" cx="25" cy="45" r="1.6" fill="#e0f2fe"/>' +
+      '<path class="amc-santa-sparkle" d="M35 58 L36.3 61.2 L39.5 62.5 L36.3 63.8 L35 67 L33.7 63.8 L30.5 62.5 L33.7 61.2 Z" fill="#f59e0b"/>' +
+      '<path class="amc-santa-sparkle is-b" d="M22 65 L23 67.4 L25.4 68.4 L23 69.4 L22 71.8 L21 69.4 L18.6 68.4 L21 67.4 Z" fill="#38bdf8"/>' +
+      '<circle class="amc-santa-sparkle" cx="41" cy="48" r="1.8" fill="#fbbf24"/>' +
+
+      /* Golden reins connecting Santa to both reindeer */
+      '<path d="M122 39 C144 45 170 43 196 36 C214 31 232 34 252 30" stroke="#f59e0b" stroke-width="1.35" stroke-linecap="round" opacity="0.9"/>' +
+      '<path d="M122 41 C146 50 174 49 200 42" stroke="#fbbf24" stroke-width="1.1" stroke-linecap="round" opacity="0.78"/>' +
+
+      /* Cozy red gift sack peeking behind gift boxes */
+      '<ellipse cx="64" cy="45" rx="15" ry="13" fill="#b91c1c" stroke="#7f1d1d" stroke-width="1"/>' +
+
+      /* Wrapped Christmas Gift Box #3 (Top Gold Box with Red Ribbon) */
+      '<g transform="rotate(-11 66 26)">' +
+        '<rect x="59" y="19" width="14" height="14" rx="2.2" fill="#f59e0b" stroke="#b45309" stroke-width="1"/>' +
+        '<rect x="64.5" y="19" width="3" height="14" fill="#e11d48"/>' +
+        '<rect x="59" y="24.5" width="14" height="3" fill="#e11d48"/>' +
+        '<path d="M66 19 C63 15 60 17 62.5 19 M66 19 C69 15 72 17 69.5 19" stroke="#e11d48" stroke-width="1.5" stroke-linecap="round"/>' +
+      '</g>' +
+
+      /* Wrapped Christmas Gift Box #1 (AMC Sky-Blue Box with White Ribbon) */
+      '<rect x="50" y="34" width="18" height="17" rx="2.4" fill="#38bdf8" stroke="#0284c7" stroke-width="1"/>' +
+      '<rect x="57.4" y="34" width="3.2" height="17" fill="#ffffff"/>' +
+      '<rect x="50" y="40.8" width="18" height="3.2" fill="#ffffff"/>' +
+      '<path d="M59 34 C56 30 53 32 55.5 34 M59 34 C62 30 65 32 62.5 34" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round"/>' +
+
+      /* Wrapped Christmas Gift Box #2 (Festive Emerald Box with Gold Ribbon) */
+      '<rect x="69" y="31" width="19" height="20" rx="2.4" fill="#10b981" stroke="#047857" stroke-width="1"/>' +
+      '<rect x="76.8" y="31" width="3.4" height="20" fill="#fde047"/>' +
+      '<rect x="69" y="39" width="19" height="3.4" fill="#fde047"/>' +
+      '<path d="M78.5 31 C75.2 26.8 72 28.8 74.8 31 M78.5 31 C81.8 26.8 85 28.8 82.2 31" stroke="#f59e0b" stroke-width="1.6" stroke-linecap="round"/>' +
+
+      /* Jolly Santa Claus seated at front of sleigh */
+      '<g>' +
+        /* Santa red coat torso & arm */
+        '<path d="M92 52 C92 38 99 31 110 31 C118 31 122 36 123 43 L118 52 Z" fill="#e11d48" stroke="#9f1239" stroke-width="1"/>' +
+        '<path d="M111 38 L123 39" stroke="#e11d48" stroke-width="5.2" stroke-linecap="round"/>' +
+        '<circle cx="124" cy="39" r="3" fill="#0f172a"/>' +
+        /* White cuff & coat fur trim */
+        '<circle cx="120.5" cy="39" r="2.6" fill="#ffffff"/>' +
+        /* Santa head & rosy face */
+        '<circle cx="109" cy="24.5" r="7.8" fill="#fed7aa" stroke="#ea580c" stroke-width="0.7"/>' +
+        '<circle cx="112.5" cy="23.2" r="1.2" fill="#0f172a"/>' +
+        '<circle cx="114.2" cy="25.6" r="1.8" fill="#fda4af" opacity="0.75"/>' +
+        /* Fluffy snowy white beard */
+        '<path d="M103 27 C103 33 107 38 112.5 37 C116.5 36.2 118.5 31.5 117 27 C114.5 29 107.5 29 103 27 Z" fill="#ffffff" stroke="#bae6fd" stroke-width="0.9"/>' +
+        /* Santa flying hat & pom-pom */
+        '<path d="M101 21 C100 13 94 11 89 15 C94 17 97 19 101 21 Z" fill="#e11d48" stroke="#9f1239" stroke-width="0.9"/>' +
+        '<path d="M101 21 C103 14 111 13 116 19.5 Z" fill="#e11d48" stroke="#9f1239" stroke-width="0.9"/>' +
+        '<rect x="100" y="18.5" width="17" height="4.2" rx="2.1" fill="#ffffff" stroke="#bae6fd" stroke-width="0.8"/>' +
+        '<circle cx="88.5" cy="15.5" r="3.4" fill="#ffffff" stroke="#bae6fd" stroke-width="0.85"/>' +
+      '</g>' +
+
+      /* Ornate Crimson Christmas Sleigh Body & Golden Runners */
+      '<path d="M46 47 C48 61 60 66 84 66 L124 66 C133 66 138 59 138 51 C134 51 130 53 126 53 C121 53 119 47 113 47 L93 47 C89 47 88 51 82 51 L55 51 C50 51 48 48 46 47 Z" fill="#e11d48" stroke="#9f1239" stroke-width="1.2" stroke-linejoin="round"/>' +
+      /* Gold ornamental top rail & sleigh accent swirl */
+      '<path d="M46 47 C48 49 51 51 55 51 L82 51 C88 51 89 47 93 47 L113 47 C119 47 121 53 126 53 C130 53 134 51 138 51" stroke="#fde047" stroke-width="2.1" stroke-linecap="round"/>' +
+      '<path d="M62 59 C76 62 96 62 116 58" stroke="#fcd34d" stroke-width="1.4" stroke-linecap="round" opacity="0.85"/>' +
+      /* Golden sled runners & struts */
+      '<path d="M66 66 L64 73 M114 66 L116 73" stroke="#d97706" stroke-width="2.4" stroke-linecap="round"/>' +
+      '<path d="M45 73 L130 73 C140 73 145 68 144 62 C143.5 59.5 140.5 59 139 61" stroke="#f59e0b" stroke-width="3" stroke-linecap="round" fill="none"/>' +
+      '<path d="M46 73 L130 73 C139 73 143.5 68.5 143 63" stroke="#fef08a" stroke-width="1" stroke-linecap="round" fill="none"/>' +
+
+      /* Rear Galloping Reindeer (x=156..214) */
+      '<g>' +
+        /* Back & front legs in mid-air gallop */
+        '<path d="M167 52 L156 64 L152 67 M173 53 L165 66" stroke="#78350f" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<path d="M192 50 L204 58 L209 55 M188 52 L198 63" stroke="#78350f" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>' +
+        /* Reindeer torso & belly */
+        '<ellipse cx="180" cy="48" rx="15" ry="7.8" fill="#a15524" stroke="#78350f" stroke-width="1" transform="rotate(-7 180 48)"/>' +
+        '<ellipse cx="180" cy="51.5" rx="10" ry="3.2" fill="#e7bc8e" opacity="0.75" transform="rotate(-7 180 51.5)"/>' +
+        /* Tail */
+        '<path d="M165 46 L160 42" stroke="#e7bc8e" stroke-width="2.6" stroke-linecap="round"/>' +
+        /* Neck & head */
+        '<path d="M191 44 L199 31 L209 32 C211.5 32.5 212 35.5 209.5 36.8 L201 38 L196 47 Z" fill="#a15524" stroke="#78350f" stroke-width="0.95" stroke-linejoin="round"/>' +
+        /* Festive red harness & gold bell */
+        '<path d="M190 42 L198 44" stroke="#e11d48" stroke-width="3.2" stroke-linecap="round"/>' +
+        '<circle cx="197.5" cy="45" r="2.1" fill="#fbbf24" stroke="#b45309" stroke-width="0.6"/>' +
+        /* Antlers & eye/nose */
+        '<path d="M198 31 L195 21 M196 25 L191 22 M197 24 L201 21" stroke="#6b3410" stroke-width="1.6" stroke-linecap="round"/>' +
+        '<circle cx="204.2" cy="33.4" r="1.1" fill="#0f172a"/>' +
+        '<circle cx="210.5" cy="34.2" r="1.6" fill="#451a03"/>' +
+      '</g>' +
+
+      /* Lead Galloping Reindeer — Rudolph with glowing red nose! (x=214..274) */
+      '<g>' +
+        /* Legs in dynamic forward leap */
+        '<path d="M225 46 L214 58 L209 60 M231 47 L223 60" stroke="#78350f" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<path d="M250 44 L263 51 L269 47 M246 46 L257 57" stroke="#78350f" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>' +
+        /* Torso & cream belly */
+        '<ellipse cx="238" cy="42" rx="15.5" ry="8" fill="#b45d24" stroke="#78350f" stroke-width="1" transform="rotate(-8 238 42)"/>' +
+        '<ellipse cx="238" cy="45.6" rx="10.2" ry="3.3" fill="#f1cba0" opacity="0.8" transform="rotate(-8 238 45.6)"/>' +
+        /* Tail */
+        '<path d="M223 40 L218 35.5" stroke="#f1cba0" stroke-width="2.7" stroke-linecap="round"/>' +
+        /* Neck & proud head */
+        '<path d="M249 38 L257 24 L268 25 C270.6 25.5 271 28.8 268.4 30 L259.5 31.4 L254 41 Z" fill="#b45d24" stroke="#78350f" stroke-width="0.95" stroke-linejoin="round"/>' +
+        /* Festive red harness & gold bell */
+        '<path d="M248 36 L256 38.2" stroke="#e11d48" stroke-width="3.4" stroke-linecap="round"/>' +
+        '<circle cx="255.8" cy="39.2" r="2.2" fill="#fbbf24" stroke="#b45309" stroke-width="0.6"/>' +
+        /* Branched antlers */
+        '<path d="M256 24 L253 13 M254 18 L248.5 15 M255 17 L260 13.5 M259 23.5 L263 15.5" stroke="#6b3410" stroke-width="1.65" stroke-linecap="round"/>' +
+        '<circle cx="262.6" cy="26.4" r="1.15" fill="#0f172a"/>' +
+        /* Glowing red Rudolph nose with baked soft light halo (zero CSS filter lag) */
+        '<circle cx="270" cy="27.2" r="7.5" fill="#ef4444" opacity="0.22"/>' +
+        '<circle cx="270" cy="27.2" r="4.5" fill="#f87171" opacity="0.42"/>' +
+        '<circle cx="269.6" cy="27.2" r="2.6" fill="#ef4444"/>' +
+        '<circle cx="268.9" cy="26.4" r="0.8" fill="#ffffff" opacity="0.9"/>' +
+      '</g>' +
+    '</svg>';
+
+  function mountSantaFlyby() {
+    if (isReducedMotion()) return;
+
+    var sky = document.createElement('div');
+    sky.id = 'amc-seasonal-santa-sky';
+    sky.className = 'amc-santa-sky';
+    sky.setAttribute('aria-hidden', 'true');
+    sky.setAttribute('data-amc-seasonal', '1');
+
+    var flyer = document.createElement('div');
+    flyer.id = 'amc-seasonal-santa';
+    flyer.className = 'amc-santa-flyer';
+    flyer.innerHTML =
+      '<div class="amc-santa-bob">' +
+        '<div class="amc-santa-flip">' + SANTA_SLEIGH_SVG + '</div>' +
+      '</div>';
+
+    sky.appendChild(flyer);
+    document.body.appendChild(sky);
+    state.santaSky = sky;
+    state.santaFlyer = flyer;
+    state.santaPass = 0;
+
+    function launchPass() {
+      if (state.season !== 'christmas' || !state.santaFlyer) return;
+      if (document.hidden) {
+        scheduleNextPass(5000);
+        return;
+      }
+
+      var isMobile = (window.innerWidth || 1280) < 768;
+      var dirClass = state.santaPass % 2 === 0 ? 'is-flying-ltr' : 'is-flying-rtl';
+      var altitudes = isMobile ? [74, 112, 148] : [86, 132, 178, 108];
+      var topPx = altitudes[state.santaPass % altitudes.length];
+      var durSec = isMobile ? 7.2 : 8.8;
+      state.santaPass += 1;
+
+      flyer.classList.remove('is-flying-ltr', 'is-flying-rtl');
+      flyer.style.setProperty('--santa-top', topPx + 'px');
+      flyer.style.setProperty('--santa-dur', durSec + 's');
+      void flyer.offsetWidth;
+      flyer.classList.add(dirClass);
+
+      window.clearTimeout(state.santaEndTimer);
+      state.santaEndTimer = window.setTimeout(function () {
+        if (!state.santaFlyer) return;
+        flyer.classList.remove('is-flying-ltr', 'is-flying-rtl');
+        /* Rest 13-18 seconds off-screen before the next pass so GPU stays idle */
+        scheduleNextPass(13000 + Math.round(Math.random() * 5000));
+      }, Math.round(durSec * 1000) + 180);
+    }
+
+    function scheduleNextPass(delayMs) {
+      window.clearTimeout(state.santaTimer);
+      state.santaTimer = window.setTimeout(launchPass, delayMs);
+    }
+
+    state.launchSanta = function () {
+      window.clearTimeout(state.santaTimer);
+      window.clearTimeout(state.santaEndTimer);
+      launchPass();
+    };
+
+    /* First graceful flyby starts 3 seconds after load */
+    scheduleNextPass(3000);
+  }
+
+  /* ------------------------------------------------------------------------
      Theme Registry (Christmas active now; Ramadhan slot ready for swap)
      ------------------------------------------------------------------------ */
   var THEMES = {
@@ -821,6 +1008,7 @@
         mountSnowfall();
         setupCardObserver();
         mountSnowman();
+        mountSantaFlyby();
       }
     },
     ramadhan: {
@@ -843,6 +1031,8 @@
     }
     window.clearTimeout(state.speakTimer);
     window.clearTimeout(state.cheerTimer);
+    window.clearTimeout(state.santaTimer);
+    window.clearTimeout(state.santaEndTimer);
 
     if (state.observer) {
       state.observer.disconnect();
@@ -864,6 +1054,9 @@
 
     state.canvas = null;
     state.dock = null;
+    state.santaSky = null;
+    state.santaFlyer = null;
+    state.launchSanta = null;
     state.season = 'none';
     root.removeAttribute('data-amc-season');
   }
@@ -888,6 +1081,7 @@
     getSite: function () { return SITE_ID; },
     setSeason: function (name) { applySeason(name); },
     refresh: function () { scanAndCapCards(); },
+    flySanta: function () { if (state.launchSanta) state.launchSanta(); },
     destroy: destroy
   };
 
@@ -897,3 +1091,4 @@
     boot();
   }
 })();
+
