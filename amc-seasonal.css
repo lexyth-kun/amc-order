@@ -621,14 +621,149 @@ html[data-theme="dark"] .amc-snowman-hide-btn:hover {
   }
 }
 
+/* --------------------------------------------------------------------------
+   5. Lightweight GPU-Composited Flying Santa & Reindeer Sleigh + Gifts
+   -------------------------------------------------------------------------- */
+.amc-santa-sky {
+  position: fixed !important;
+  inset: 0 !important;
+  overflow: hidden !important;
+  pointer-events: none !important;
+  user-select: none !important;
+  z-index: 74;
+  contain: layout style;
+}
+
+html[data-amc-site="amc"] .amc-santa-sky {
+  z-index: 9984;
+}
+
+.amc-santa-flyer {
+  position: absolute;
+  top: var(--santa-top, 13vh);
+  left: 0;
+  width: 236px;
+  height: 72px;
+  pointer-events: none;
+  visibility: hidden;
+  contain: layout style;
+  transform: translate3d(-280px, 0, 0);
+}
+
+.amc-santa-flyer.is-flying-ltr {
+  visibility: visible;
+  will-change: transform;
+  animation: amcSantaFlyLtr var(--santa-dur, 8.6s) linear forwards;
+}
+
+.amc-santa-flyer.is-flying-rtl {
+  visibility: visible;
+  will-change: transform;
+  animation: amcSantaFlyRtl var(--santa-dur, 8.6s) linear forwards;
+}
+
+.amc-santa-bob {
+  width: 100%;
+  height: 100%;
+}
+
+.amc-santa-flyer.is-flying-ltr .amc-santa-bob,
+.amc-santa-flyer.is-flying-rtl .amc-santa-bob {
+  animation: amcSantaBob 1.5s ease-in-out infinite;
+}
+
+.amc-santa-flip {
+  width: 100%;
+  height: 100%;
+}
+
+.amc-santa-flyer.is-flying-rtl .amc-santa-flip {
+  transform: scaleX(-1);
+}
+
+.amc-santa-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.amc-santa-sparkle {
+  animation: amcSantaTwinkle 1.1s ease-in-out infinite alternate;
+}
+
+.amc-santa-sparkle.is-b {
+  animation-delay: 0.45s;
+}
+
+@media (max-width: 767px) {
+  .amc-santa-flyer {
+    width: 162px;
+    height: 50px;
+  }
+}
+
+@keyframes amcSantaFlyLtr {
+  0% {
+    transform: translate3d(-280px, 14px, 0) rotate(-3deg);
+  }
+  28% {
+    transform: translate3d(24vw, -12px, 0) rotate(2deg);
+  }
+  62% {
+    transform: translate3d(64vw, 9px, 0) rotate(-2deg);
+  }
+  100% {
+    transform: translate3d(calc(100vw + 280px), -14px, 0) rotate(2deg);
+  }
+}
+
+@keyframes amcSantaFlyRtl {
+  0% {
+    transform: translate3d(calc(100vw + 280px), 12px, 0) rotate(3deg);
+  }
+  30% {
+    transform: translate3d(68vw, -12px, 0) rotate(-2deg);
+  }
+  66% {
+    transform: translate3d(26vw, 8px, 0) rotate(2deg);
+  }
+  100% {
+    transform: translate3d(-280px, -14px, 0) rotate(-2deg);
+  }
+}
+
+@keyframes amcSantaBob {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+@keyframes amcSantaTwinkle {
+  0% {
+    opacity: 0.35;
+  }
+  100% {
+    opacity: 0.96;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .amc-snowman-body-group,
   .amc-snowman-arm-right,
   .amc-snowman-scarf-tail,
   .amc-snowman-pom,
   .amc-snowman-eyes,
-  .amc-snow-cap .snow-glint {
+  .amc-snow-cap .snow-glint,
+  .amc-santa-sparkle {
     animation: none !important;
+  }
+
+  .amc-santa-sky {
+    display: none !important;
   }
 }
 
@@ -637,7 +772,9 @@ html[data-theme="dark"] .amc-snowman-hide-btn:hover {
   .amc-seasonal-snow-canvas,
   .amc-snow-cap,
   .amc-snowman-dock,
-  .amc-snow-puff {
+  .amc-snow-puff,
+  .amc-santa-sky {
     display: none !important;
   }
 }
+
