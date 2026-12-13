@@ -18,6 +18,8 @@
 <link rel="shortcut icon" type="image/png" href="./favicon.png?v=t20261125">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/amc-order-apple-180.png?v=w20261124">
 
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
     <!-- Fonts: Google Fonts CDN + Local Fallback -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -122,6 +124,7 @@
          */
 
         .banner-track {
+            touch-action: pan-y pinch-zoom;
             display: flex;
             align-items: stretch;
             transition: transform 0.55s cubic-bezier(0.4, 0, 0.2, 1);
@@ -129,6 +132,10 @@
         }
 
         .banner-slide {
+            cursor: pointer;
+            border: 0;
+            min-width: 0;
+            background: transparent;
             flex-shrink: 0;
             padding: 0 8px;
             box-sizing: border-box;
@@ -170,6 +177,12 @@
             opacity: 1;
             transform: scale(1);
         }
+
+        .banner-slide:active .banner-inner {
+            transform: scale(0.965);
+            transition-duration: 100ms;
+        }
+        .banner-slide:focus-visible .banner-inner { outline-color: #0c4a6e; }
 
         /* ── DOTS ── */
         .banner-dots-wrap {
@@ -7708,57 +7721,8 @@ html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {
 <!-- ======= BANNER HERO ======= -->
 <div id="bannerSlider">
     <div class="banner-frame-wrap">
-        <div class="banner-track" id="bannerTrack">
-            <!-- Clone: last slide -->
-            <div class="banner-slide banner-clone">
-                <div class="banner-inner">
-                    <img src="./banner-5.jpg" alt="Banner 5" onerror="this.style.background='#bfdbfe'">
-                </div>
-            </div>
-            <!-- Slide 1 -->
-            <div class="banner-slide is-active">
-                <div class="banner-inner">
-                    <img src="./banner-1.jpg" alt="Banner 1" onerror="this.style.background='#bfdbfe'">
-                </div>
-            </div>
-            <!-- Slide 2 -->
-            <div class="banner-slide">
-                <div class="banner-inner">
-                    <img src="./banner-2.jpg" alt="Banner 2" onerror="this.style.background='#bfdbfe'">
-                </div>
-            </div>
-            <!-- Slide 3 -->
-            <div class="banner-slide">
-                <div class="banner-inner">
-                    <img src="./banner-3.jpg" alt="Banner 3" onerror="this.style.background='#bfdbfe'">
-                </div>
-            </div>
-            <!-- Slide 4 -->
-            <div class="banner-slide">
-                <div class="banner-inner">
-                    <img src="./banner-4.jpg" alt="Banner 4" onerror="this.style.background='#bfdbfe'">
-                </div>
-            </div>
-            <!-- Slide 5 -->
-            <div class="banner-slide">
-                <div class="banner-inner">
-                    <img src="./banner-5.jpg" alt="Banner 5" onerror="this.style.background='#bfdbfe'">
-                </div>
-            </div>
-            <!-- Clone: first slide -->
-            <div class="banner-slide banner-clone">
-                <div class="banner-inner">
-                    <img src="./banner-1.jpg" alt="Banner 1" onerror="this.style.background='#bfdbfe'">
-                </div>
-            </div>
-        </div>
-        <div class="banner-dots-wrap">
-            <div class="banner-dot active" onclick="goBannerDot(0)"></div>
-            <div class="banner-dot" onclick="goBannerDot(1)"></div>
-            <div class="banner-dot" onclick="goBannerDot(2)"></div>
-            <div class="banner-dot" onclick="goBannerDot(3)"></div>
-            <div class="banner-dot" onclick="goBannerDot(4)"></div>
-        </div>
+        <div class="banner-track" id="bannerTrack"></div>
+        <div class="banner-dots-wrap"></div>
     </div>
 </div>
 
@@ -13687,168 +13651,172 @@ function amcApplyRouteFromLocation(options = {}){
 // 4. BANNER SLIDER (peek carousel - infinite loop)
 // ══════════════════════════════════
 (function() {
-    const slider    = document.getElementById('bannerSlider');
-    const track     = document.getElementById('bannerTrack');
-    const dots      = document.querySelectorAll('.banner-dot');
-    const TOTAL     = dots.length;   // 5 real slides
-    const GAP       = 10;            // padding each side of a slide (px) → gap between = 2×GAP = 20px
-    let   SIDE_PAD  = window.innerWidth < 640 ? 36 : 120;  // mobile: kecil agar banner lebih besar
+    const slider = document.getElementById('bannerSlider');
+    const track = document.getElementById('bannerTrack');
+    const dotsWrap = slider.querySelector('.banner-dots-wrap');
 
-    let curReal = 0;   // 0-based real index
-    let timer;
-    let isTransitioning = false;
+    function showDashboardSection(id) {
+        setOrderTab('order', { skipScroll: true });
+        const section = document.getElementById(id);
+        if (section.classList.contains('hidden')) {
+            showCustomAlert('Promo & Flash Sale', 'Belum ada flash sale aktif. Kalau punya kode voucher, masukkan saat checkout.');
+            return;
+        }
+        section.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
 
-    // ── Measure & lay out ──────────────────────────────
-    function setup() {
-        const sliderW = slider.offsetWidth;
-        // Active slide image width = full slider width minus 2 side pads minus 2 gaps on outer edges
-        // But we keep it simple: slide image = sliderW - 2*SIDE_PAD - 2*GAP
-        const imgW = sliderW - 2 * SIDE_PAD - 2 * GAP;
-        const slideW = imgW + 2 * GAP; // slide total = image + left/right padding
+    function openOrderBot(event, url) {
+        const tg = window.Telegram?.WebApp;
+        if (tg?.initData && typeof tg.openTelegramLink === 'function') tg.openTelegramLink(url);
+        else window.open(url, '_blank', 'noopener');
+    }
 
-        // Apply widths to all slides
-        track.querySelectorAll('.banner-slide').forEach(s => {
-            s.style.width = slideW + 'px';
+    const MOBILE_BANNERS = [
+        { src: './banners/amc-01-promo.webp', alt: 'Lihat promo dan Flash Sale AMC', action: () => showDashboardSection('flashSaleSection'), url: null },
+        { src: './banners/amc-02-referral.webp', alt: 'Buka program referral AMC', action: () => openReferralPanel(), url: null },
+        { src: './banners/amc-03-order-bot.webp', alt: 'Pesan lewat bot Telegram @AMC_Bluebot', action: openOrderBot, url: 'https://t.me/AMC_Bluebot' },
+        { src: './banners/amc-04-favorit.webp', alt: 'Lihat daftar layanan favorit', action: () => showDashboardSection('dashboardFavoritServicesSection'), url: null },
+        { src: './banners/amc-05-lacak.webp', alt: 'Lacak pesanan', action: () => setOrderTab('track'), url: null },
+        { src: './banners/amc-06-deposit.webp', alt: 'Isi saldo AMC', action: () => setOrderTab('deposit'), url: null },
+        { src: './banners/amc-07-panduan.webp', alt: 'Mulai belanja di katalog aplikasi', action: () => {
+            if (currentService) closeVariant({ skipRoute: true });
+            setOrderTab('order-aplikasi');
+        }, url: null },
+        { src: './banners/amc-08-notifikasi.webp', alt: 'Lihat notifikasi', action: event => {
+            closeCartPopover();
+            toggleNotificationPopover(event);
+        }, url: null },
+        { src: './banners/amc-09-bantuan.webp', alt: 'Tanya admin melalui Muse', action: () => openAmcMuseChat(), url: null },
+        { src: './banners/amc-10-keranjang.webp', alt: 'Buka keranjang dan checkout', action: event => toggleCartPopover(event, 'mobile'), url: null }
+    ];
+    const total = MOBILE_BANNERS.length;
+    let current = 0, sidePad, slideWidth, timer, transitionTimer;
+    let gesture = null, allowTap = true;
+
+    function addSlide(index, clone = false) {
+        const banner = MOBILE_BANNERS[index];
+        const slide = document.createElement('button');
+        slide.type = 'button';
+        slide.className = clone ? 'banner-slide banner-clone' : 'banner-slide';
+        const inner = document.createElement('span');
+        inner.className = 'banner-inner';
+        const img = document.createElement('img');
+        img.alt = banner.alt;
+        img.width = 1200;
+        img.height = 400;
+        img.draggable = false;
+        if (index === 0 && !clone) img.setAttribute('fetchpriority', 'high');
+        else img.loading = 'lazy';
+        img.src = banner.src;
+        inner.append(img);
+        slide.append(inner);
+        slide.addEventListener('click', event => {
+            if (event.detail && !allowTap) return;
+            banner.action(event, banner.url);
         });
-
-        // Position track so first real slide (index 1 in DOM) is centered
-        // Track starts with 1 clone, so real slide[0] is DOM index 1
-        // Offset = SIDE_PAD (to show prev peek on left)
-        // Each step = slideW
-        positionTo(1, false); // index 1 = real slide 0 (after clone)
+        track.append(slide);
     }
 
-    function getOffset(domIdx) {
-        const sliderW = slider.offsetWidth;
-        const imgW = sliderW - 2 * SIDE_PAD - 2 * GAP;
-        const slideW = imgW + 2 * GAP;
-        // We want the image of slide[domIdx] to start at SIDE_PAD + GAP from left edge
-        return domIdx * slideW - SIDE_PAD;
+    function renderBanners() {
+        addSlide(total - 1, true);
+        MOBILE_BANNERS.forEach((banner, i) => {
+            addSlide(i);
+            const dot = document.createElement('button');
+            dot.type = 'button';
+            dot.className = 'banner-dot';
+            dot.setAttribute('aria-label', banner.alt);
+            dot.addEventListener('click', () => goTo(i));
+            dotsWrap.append(dot);
+        });
+        addSlide(0, true);
     }
 
-    function positionTo(domIdx, animate) {
-        track.style.transition = animate
-            ? 'transform 0.55s cubic-bezier(0.4, 0, 0.2, 1)'
-            : 'none';
-        track.style.transform = `translateX(-${getOffset(domIdx)}px)`;
+    function position(domIndex, animate) {
+        track.style.transition = animate ? '' : 'none';
+        track.style.transform = `translateX(${sidePad - domIndex * slideWidth}px)`;
+        Array.from(track.children).forEach((slide, i) => {
+            slide.classList.toggle('is-active', i === domIndex);
+            slide.tabIndex = i === domIndex ? 0 : -1;
+        });
+        Array.from(dotsWrap.children).forEach((dot, i) => {
+            dot.classList.toggle('active', i === current);
+            dot.setAttribute('aria-current', String(i === current));
+        });
     }
 
-    function updateActive(realIdx) {
-        track.querySelectorAll('.banner-slide').forEach(s => s.classList.remove('is-active'));
-        const slides = track.querySelectorAll('.banner-slide');
-        // DOM: [clone-last][slide0][slide1]...[slide4][clone-first]
-        // real slide[i] is at DOM index i+1
-        if (slides[realIdx + 1]) slides[realIdx + 1].classList.add('is-active');
+    function finishTransition() {
+        clearTimeout(transitionTimer);
+        transitionTimer = null;
+        position(current + 1, false);
     }
-
-    function updateDots(realIdx) {
-        dots.forEach(d => d.classList.remove('active'));
-        dots[realIdx].classList.add('active');
-    }
-
-    function goTo(targetReal, animate = true) {
-        if (isTransitioning && animate) return;
-        isTransitioning = true;
-
-        let domIdx;
-        if (targetReal < 0) {
-            domIdx = 0;
-        } else if (targetReal >= TOTAL) {
-            domIdx = TOTAL + 1;
-        } else {
-            domIdx = targetReal + 1;
-        }
-
-        curReal = ((targetReal % TOTAL) + TOTAL) % TOTAL;
-        updateActive(curReal);
-        updateDots(curReal);
-        positionTo(domIdx, animate);
-
-        const cleanup = () => {
-            track.removeEventListener('transitionend', cleanup);
-            isTransitioning = false;
-            if (domIdx === 0) {
-                // clone-last → jump to real last, reset rawIdx
-                positionTo(TOTAL, false);
-                rawIdx = TOTAL - 1;
-            } else if (domIdx === TOTAL + 1) {
-                // clone-first → jump to real first, reset rawIdx
-                positionTo(1, false);
-                rawIdx = 0;
-            }
-        };
-
-        if (animate) {
-            track.addEventListener('transitionend', cleanup);
-        } else {
-            isTransitioning = false;
-        }
-    }
-
-    let rawIdx = 0; // raw index that can go negative or > TOTAL to trigger clone
-
-    function goToRaw(raw, animate = true) {
-        rawIdx = raw;
-        goTo(raw, animate);
-    }
-
-    function bannerIsVisible() {
-        return slider && slider.offsetParent !== null && window.getComputedStyle(slider).display !== 'none';
-    }
+    track.addEventListener('transitionend', event => {
+        if (event.target === track && event.propertyName === 'transform') finishTransition();
+    });
 
     function startAutoplay() {
-        clearInterval(timer);
-        if (!bannerIsVisible()) return;
-        timer = setInterval(() => {
-            if (!bannerIsVisible() || document.hidden) { clearInterval(timer); return; }
-            rawIdx++;
-            goTo(rawIdx);
-        }, 4200);
+        clearTimeout(timer);
+        if (slider.offsetWidth && !document.hidden && !gesture && total > 1)
+            timer = setTimeout(() => goTo(current + 1), 4200);
     }
 
-    // Dot clicks
-    dots.forEach((dot, i) => {
-        dot.addEventListener('click', () => {
-            isTransitioning = false;
-            rawIdx = i;
-            goTo(i);
-            startAutoplay();
-        });
-    });
-
-    // Touch swipe
-    let touchX = 0;
-    slider.addEventListener('touchstart', e => {
-        touchX = e.touches[0].clientX;
-        clearInterval(timer);
-    }, { passive: true });
-    slider.addEventListener('touchend', e => {
-        const dx = e.changedTouches[0].clientX - touchX;
-        if (Math.abs(dx) > 40) {
-            rawIdx += dx < 0 ? 1 : -1;
-            goTo(rawIdx);
+    function goTo(index) {
+        if (!slider.offsetWidth) return;
+        if (transitionTimer) finishTransition();
+        if (current !== index) {
+            current = (index + total) % total;
+            position(index + 1, true);
+            // Recover if the browser cancels transitionend on resize or tab switch.
+            transitionTimer = setTimeout(finishTransition, 650);
         }
         startAutoplay();
-    });
+    }
 
-    slider.addEventListener('mouseenter', () => clearInterval(timer));
+    function setup() {
+        clearTimeout(timer);
+        if (!slider.offsetWidth || !total) return; // desktop layout
+        if (!track.children.length) renderBanners();
+        sidePad = window.innerWidth < 640 ? 36 : 120;
+        slideWidth = slider.offsetWidth - 2 * sidePad;
+        for (const slide of track.children) slide.style.width = slideWidth + 'px';
+        finishTransition();
+        startAutoplay();
+    }
+
+    // Pointer capture keeps mouse, stylus and touch on the original slide, including clones.
+    track.addEventListener('pointerdown', event => {
+        if (!event.isPrimary || event.button !== 0) return;
+        clearTimeout(timer);
+        allowTap = false;
+        gesture = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
+        event.target.closest('.banner-slide')?.setPointerCapture(event.pointerId);
+    });
+    track.addEventListener('pointermove', event => {
+        if (gesture?.id !== event.pointerId) return;
+        if (Math.abs(event.clientX - gesture.x) >= 12 || Math.abs(event.clientY - gesture.y) >= 12)
+            gesture.moved = true;
+    });
+    track.addEventListener('pointerup', event => {
+        if (gesture?.id !== event.pointerId) return;
+        const dx = event.clientX - gesture.x;
+        const dy = event.clientY - gesture.y;
+        allowTap = !gesture.moved && Math.abs(dx) < 12 && Math.abs(dy) < 12;
+        gesture = null;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) goTo(current + (dx < 0 ? 1 : -1));
+        else startAutoplay();
+    });
+    track.addEventListener('pointercancel', () => {
+        gesture = null;
+        allowTap = false;
+        startAutoplay();
+    });
+    slider.addEventListener('mouseenter', () => clearTimeout(timer));
     slider.addEventListener('mouseleave', startAutoplay);
-    document.addEventListener('visibilitychange', () => {
-        if (document.hidden) clearInterval(timer); else startAutoplay();
-    });
-
-    // Recalc on resize
-    let resizeTimer;
-    window.addEventListener('resize', () => {
-        clearTimeout(resizeTimer);
-        resizeTimer = setTimeout(() => {
-            if(!bannerIsVisible()) { clearInterval(timer); return; }
-            SIDE_PAD = window.innerWidth < 640 ? 36 : 120; // update responsive SIDE_PAD
-            setup();
-            positionTo(curReal + 1, false);
-            startAutoplay();
-        }, 100);
-    });
+    document.addEventListener('visibilitychange', startAutoplay);
+    window.addEventListener('resize', setup);
+    window.goBannerDot = index => {
+        if (Number.isInteger(index) && index >= 0 && index < total) goTo(index);
+    };
+    setup();
 
     // ── Scroll performance: lazy load images on scroll ──
     let lazyScrollTimer;
@@ -13860,30 +13828,6 @@ function amcApplyRouteFromLocation(options = {}){
         }, 60);
     }, { passive: true });
 
-    // Expose for inline onclick
-    window.goBannerDot = function(idx) {
-        isTransitioning = false;
-        rawIdx = idx;
-        goTo(idx);
-        startAutoplay();
-    };
-
-    // Init on DOM ready
-    function init() {
-        if(!bannerIsVisible()) { clearInterval(timer); return; }
-        setup();
-        rawIdx = 0;
-        curReal = 0;
-        updateActive(0);
-        updateDots(0);
-        startAutoplay();
-    }
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init);
-    } else {
-        init();
-    }
 })();
 
 // ══════════════════════════════════
@@ -14754,13 +14698,17 @@ function extractNumberFromText(value){
     return cleaned ? Number(cleaned[0]) : 0;
 }
 
+function gameMetadataForRtdb(data) {
+    if (!data) return null;
+    const { password, backupCode, dataAkunGame2, dataAkunGame3, ...metadata } = data;
+    return metadata;
+}
+
 function buildOwnerGameOrderPayload(payload = {}){
-    const gameData = { ...(payload.gameData || collectGameOrderData(false) || {}) };
+    const gameData = gameMetadataForRtdb(payload.gameData || collectGameOrderData(false)) || {};
     const rawName = document.getElementById('inputName')?.value || payload.customerData?.name || payload.customerName || payload.buyerName || '';
     const rawWa = document.getElementById('inputWa')?.value || payload.customerData?.whatsapp || '';
     const rawEmail = document.getElementById('inputEmail')?.value || payload.customerData?.email || '';
-    const password = gameData.password || gameData.dataAkunGame2 || document.getElementById('inputGameExtra2')?.value || '';
-    const backupCode = gameData.backupCode || gameData.dataAkunGame3 || document.getElementById('inputGameExtra3')?.value || '';
     const packageName = gameData.packageName || payload.package || document.getElementById('inputDurasi')?.value || '';
     const gameId = gameData.gameId || (String(payload.service || '').toLowerCase().includes('mobile') ? 'mobile-legend' : String(payload.service || '').toLowerCase().includes('roblox') ? 'roblox' : '');
     return {
@@ -14774,10 +14722,6 @@ function buildOwnerGameOrderPayload(payload = {}){
         gameId,
         gameData: {
             ...gameData,
-            password,
-            backupCode,
-            dataAkunGame2: gameData.dataAkunGame2 || password,
-            dataAkunGame3: gameData.dataAkunGame3 || backupCode,
             packageName,
             robuxAmount: gameData.robuxAmount || (gameId === 'roblox' ? extractNumberFromText(packageName) : 0)
         }
@@ -18114,7 +18058,7 @@ function processPayment(){
     if((needsName && !name)||!wa||!email){
         showCustomAlert(
             'Data Belum Lengkap',
-            isGameOrder() ? 'Mohon lengkapi Email dan Nomor WhatsApp Anda.' : (usingAccount ? 'Nama dan email sudah terisi otomatis dari akunmu. Mohon lengkapi Nomor WhatsApp terlebih dahulu.' : 'Mohon lengkapi Nama, WhatsApp, dan Email Anda.')
+            isGameOrder() ? 'Mohon lengkapi Email dan Nomor WhatsApp Anda.' : (usingAccount && name && email ? 'Nama dan email sudah terisi otomatis dari akunmu. Mohon lengkapi Nomor WhatsApp terlebih dahulu.' : 'Mohon lengkapi Nama, WhatsApp, dan Email Anda.')
         );
         if(!wa) document.getElementById('inputWa')?.focus();
         return;
@@ -18931,7 +18875,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     loadReviews();
     loadVoucherOverrides();
     restoreLastOrderShortcut();
-    loadProfileDraft();
+    if (!window.Telegram?.WebApp?.initData?.trim()) loadProfileDraft();
     setPaymentMethod('qris');
     const capturedReferralCode = captureReferralFromUrl();
     if(!amcApplyRouteFromLocation({ capturedReferralCode, initial: true })) setOrderTab('order', { replaceRoute: true });
@@ -19202,10 +19146,20 @@ function isTrackedOrderOwnerVerified(order){
     return Boolean(expectedLast4 && verifyDigits.slice(-4) === expectedLast4);
 }
 
+function telegramOrderHint(order) {
+    if (order.telegramStatus === 'EXPIRED') return 'Tagihan Telegram sudah kedaluwarsa.';
+    if (order.telegramStatus === 'CANCELLED') return 'Pesanan Telegram dibatalkan.';
+    if (order.telegramStatus === 'CREDITED') return 'Saldo sudah masuk ke akun @AMC_Bluebot. Cek /saldo di chat bot.';
+    if (order.status === 'selesai') return 'Pesanan selesai. Buka chat @AMC_Bluebot untuk melihat detail akun.';
+    if (order.status === 'pembayaran_diterima') return 'Pembayaran diterima. Pantau proses pesanan di @AMC_Bluebot.';
+    return 'Cek tagihan dan batas waktu pembayaran di chat @AMC_Bluebot.';
+}
+
 function renderTrackResult(order){
     window._lastTrackedOrder = order;
     const status = order.status || 'menunggu_konfirmasi';
-    const info = ORDER_STATUS[status] || ORDER_STATUS.menunggu_konfirmasi;
+    const info = { ...(ORDER_STATUS[status] || ORDER_STATUS.menunggu_konfirmasi) };
+    if (order.source === 'telegram_bot') info.desc = telegramOrderHint(order);
     const steps = [
         ['menunggu_konfirmasi','Konfirmasi'],
         ['pembayaran_diterima','Diterima'],
@@ -19259,26 +19213,26 @@ function renderTrackResult(order){
         <div class="flex items-start justify-between gap-3 mb-5">
             <div>
                 <p class="text-xs text-slate-400 font-bold uppercase tracking-wider mb-1">Kode Order</p>
-                <h3 class="text-xl font-extrabold text-slate-900">${order.orderId}</h3>
+                <h3 class="text-xl font-extrabold text-slate-900">${escapeHtml(order.orderId)}</h3>
             </div>
             ${renderStatusPill(status)}
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5 text-sm">
             <div class="bg-slate-50 rounded-2xl p-3 border border-slate-100">
                 <p class="text-xs text-slate-400 font-semibold mb-1">Layanan</p>
-                <p class="font-bold text-slate-900">${order.service || '-'}</p>
+                <p class="font-bold text-slate-900">${escapeHtml(order.service || '-')}</p>
             </div>
             <div class="bg-slate-50 rounded-2xl p-3 border border-slate-100">
                 <p class="text-xs text-slate-400 font-semibold mb-1">Paket</p>
-                <p class="font-bold text-slate-900">${order.package || '-'}</p>
+                <p class="font-bold text-slate-900">${escapeHtml(order.package || '-')}</p>
             </div>
             <div class="bg-slate-50 rounded-2xl p-3 border border-slate-100">
                 <p class="text-xs text-slate-400 font-semibold mb-1">Total</p>
-                <p class="font-bold text-sky-600">${order.total || '-'}</p>
+                <p class="font-bold text-sky-600">${escapeHtml(order.total || '-')}</p>
             </div>
             <div class="bg-slate-50 rounded-2xl p-3 border border-slate-100">
                 <p class="text-xs text-slate-400 font-semibold mb-1">Pembeli</p>
-                <p class="font-bold text-slate-900">${order.buyerName || '-'}</p>
+                <p class="font-bold text-slate-900">${escapeHtml(order.buyerName || '-')}</p>
             </div>
         </div>
         ${accountBoxHtml}
@@ -19682,13 +19636,13 @@ function renderUserOrderList(data){
                     <p class="text-[11px] text-slate-400 mt-1">${order.createdAt ? new Date(order.createdAt).toLocaleString('id-ID') : '-'}</p>
                     <p class="text-[11px] font-extrabold text-sky-600 mt-1.5 flex items-center gap-1">
                         <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
-                        ${hasAccountData ? 'Ketuk untuk melihat Email & Password Akun yang dikirim Owner' : 'Ketuk kartu pesanan untuk melihat detail & data akun'}
+                        ${order.source === 'telegram_bot' ? telegramOrderHint(order) : hasAccountData ? 'Ketuk untuk melihat Email & Password Akun yang dikirim Owner' : 'Ketuk kartu pesanan untuk melihat detail & data akun'}
                     </p>
                 </div>
                 <div class="grid grid-cols-2 sm:grid-cols-1 gap-2 sm:w-40 flex-shrink-0">
                     <button onclick="event.stopPropagation(); openUserOrderDetailModal('${orderIdEsc}')" class="interactable py-2 px-3 rounded-xl bg-sky-500 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 col-span-2 sm:col-span-1 shadow-sm">
                         <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
-                        ${hasAccountData ? 'Lihat Data Akun' : 'Detail & Akun'}
+                        ${order.source === 'telegram_bot' ? 'Detail Telegram' : hasAccountData ? 'Lihat Data Akun' : 'Detail & Akun'}
                     </button>
                     <button onclick="event.stopPropagation(); trackSavedOrder('${orderIdEsc}')" class="interactable py-2 px-3 rounded-xl bg-sky-50 border border-sky-100 text-sky-700 font-extrabold text-xs flex items-center justify-center gap-1.5">
                         <i data-lucide="package-search" class="w-3.5 h-3.5"></i>
@@ -19807,7 +19761,12 @@ async function openUserOrderDetailModal(orderId, event){
         acc.status ? `Status Akun: ${acc.status}` : ''
     ].filter(Boolean).join('\n');
 
-    const accountHtml = hasAcc ? `
+    const accountHtml = order.source === 'telegram_bot' ? `
+        <div class="rounded-2xl border border-sky-200 bg-sky-50 p-4 text-xs text-sky-900">
+            <p class="font-extrabold mb-1">Telegram · ${escapeHtml(order.quantity || 1)}× ${escapeHtml(order.service)}</p>
+            <p>${telegramOrderHint(order)}</p>
+        </div>
+    ` : hasAcc ? `
         <div class="rounded-2xl border-2 border-sky-200 bg-gradient-to-br from-sky-50 to-white p-4 space-y-3">
             <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
@@ -20933,7 +20892,7 @@ async function saveOrderTracking(orderId, overrides = {}){
         buyerNote: buyerNoteVal,
         ownerNote: overrides.ownerNote || '',
         orderType: document.getElementById('inputOrderType')?.value || (isGameOrder() ? 'topup_game' : (currentOrderMode === 'buzzer' ? 'buzzer' : 'aplikasi')),
-        gameData: collectGameOrderData(false),
+        gameData: gameMetadataForRtdb(collectGameOrderData(false)),
         buzzerData: currentOrderMode === 'buzzer' ? {
             target: document.getElementById('inputBuzzerTarget')?.value || '',
             serviceId: currentService?.id || '',
@@ -24122,6 +24081,9 @@ async function saveAccountCredentialsToOrderHistory(){
         ? await resolveOwnerOrderRecord(rawOrderId).catch(() => null)
         : null;
     const orderId = resolvedOrder?.orderId || rawOrderId;
+    if (resolvedOrder?.source === 'telegram_bot' || orderId.startsWith('TG-')) {
+        return { saved: false, reason: 'telegram_bot' };
+    }
 
     const cleanNama = isPlaceholderOrderText(nama) ? '' : nama;
     const cleanResolvedNama = isPlaceholderOrderText(resolvedOrder?.customerName) ? '' : resolvedOrder?.customerName;
@@ -24189,6 +24151,10 @@ async function ownerSaveAccountDataOnly(){
         return;
     }
     const result = await saveAccountCredentialsToOrderHistory();
+    if (result.reason === 'telegram_bot') {
+        showCustomAlert('Pesanan Telegram', 'Kirim detail akun melalui perintah /kirim di @AMC_Bluebot.');
+        return;
+    }
     if(result.saved){
         if(result.uid && !result.userOrderSaved){
             showCustomAlert('Tersimpan Sebagian', `Data akun untuk order #${orderId} tersimpan ke server, tetapi node user_orders customer belum mengizinkan tulis. Customer tetap dapat membukanya lewat Detail Pesanan / Lacak Order.`);
@@ -30487,7 +30453,7 @@ window.ownerClearUsedInventory = ownerClearUsedInventory;
 
 async function tryAutoDeliverFromInventory(orderId, serviceId, packageName){
     const code = normalizeOrderId(orderId);
-    if(!code || !serviceId) return false;
+    if(!code || !serviceId || code.startsWith('TG-')) return false;
     try {
         const res = await fetch(`${FB_URL}/service_overrides/__account_inventory.json?ts=${Date.now()}`);
         const raw = res && res.ok ? await res.json() : null;
@@ -33181,6 +33147,13 @@ async function loadReviews(){
 </script>
 
 <script type="module">
+const tg = window.Telegram?.WebApp;
+const initData = tg?.initData?.trim() || '';
+if (initData) {
+    tg.ready();
+    tg.expand();
+}
+
 const defaultCfg = {
     apiKey: 'AIzaSyA_005O3cG0V9iRVGAb53ETfM31CtTR-ls',
     authDomain: 'amcreative-283ad.firebaseapp.com',
@@ -33507,7 +33480,8 @@ function syncUserAccess(user){
     syncAuthSessionButtons(loggedIn);
     if(loginBtn) loginBtn.classList.toggle('hidden', loggedIn);
     if(logoutBtn) logoutBtn.classList.toggle('hidden', !loggedIn);
-    if(buyerDataSection) buyerDataSection.classList.toggle('hidden', loggedIn);
+    // Telegram does not provide the email and WhatsApp number required at checkout.
+    if(buyerDataSection) buyerDataSection.classList.toggle('hidden', loggedIn && !/^tg_\d+$/.test(user.uid));
     if(depositState) depositState.textContent = loggedIn ? 'Pilih nominal, scan QRIS, lalu klik Saya Sudah Membayar.' : 'Daftar atau masuk akun terlebih dahulu untuk membuat deposit saldo.';
     if(!loggedIn){
         window._amcCurrentUsername = '';
@@ -33608,7 +33582,7 @@ if (!configured) {
             import('https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js'),
             import('https://www.gstatic.com/firebasejs/10.12.5/firebase-storage.js')
         ]);
-    const { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, updateProfile, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail } = authMod;
+    const { getAuth, GoogleAuthProvider, signInWithPopup, signInWithCustomToken, signOut, onAuthStateChanged, updateProfile, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail } = authMod;
     const { getDatabase, ref, get, update, remove, push, onValue, runTransaction, query, orderByChild, limitToLast } = dbMod;
     const { getStorage, ref: storageRef, uploadBytes, getDownloadURL } = storageMod;
     const pendingRegistrationMeta = new Map();
@@ -33665,9 +33639,62 @@ if (!configured) {
         if(code === 'auth/operation-not-allowed') return 'Metode daftar Email/Password belum diaktifkan di Firebase Console (Authentication -> Sign-in method -> Email/Password -> Enable).';
         return err?.message || 'Terjadi kendala saat autentikasi. Coba lagi.';
     }
-    const app = initializeApp(cfg);
+    // Use a separate Firebase app so a Mini App session never replaces a browser login.
+    const app = initData ? initializeApp(cfg, 'amc-telegram') : initializeApp(cfg);
     const auth = getAuth(app);
     const db = getDatabase(app);
+    let telegramProfile = null;
+
+    async function signInFromTelegram() {
+        await auth.authStateReady();
+        // This local ID only helps reuse an existing session. Only the Worker authenticates it.
+        let id = tg.initDataUnsafe?.user?.id;
+        try { id = JSON.parse(new URLSearchParams(initData).get('user'))?.id ?? id; } catch {}
+        const expectedUid = Number.isSafeInteger(id) && id > 0 ? 'tg_' + id : '';
+        if (expectedUid && auth.currentUser?.uid === expectedUid) return;
+        if (auth.currentUser) await signOut(auth);
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 12000);
+        try {
+            const res = await fetch('https://amc-telegram-bot.almuthicreative.workers.dev/api/auth/telegram', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ initData }),
+                signal: controller.signal,
+                redirect: 'error',
+                cache: 'no-store'
+            });
+            if (!res.ok) throw new Error('Telegram login failed');
+            const data = await res.json();
+            const profile = data.profile;
+            if (!data.customToken || !Number.isSafeInteger(profile?.telegramId) ||
+                data.uid !== 'tg_' + profile.telegramId || (expectedUid && expectedUid !== data.uid)) {
+                throw new Error('Invalid Telegram identity');
+            }
+            const { user } = await signInWithCustomToken(auth, data.customToken);
+            if (user.uid !== data.uid) {
+                await signOut(auth);
+                throw new Error('Unexpected Firebase UID');
+            }
+            telegramProfile = {
+                name: profile.name,
+                username: profile.username || '',
+                telegramId: profile.telegramId,
+                authMethod: 'telegram'
+            };
+        } finally {
+            clearTimeout(timeout);
+        }
+    }
+
+    // Restore or exchange the token before attaching any account listeners.
+    if (initData) {
+        try {
+            await signInFromTelegram();
+        } catch {
+            showCustomAlert('Login Telegram gagal', 'Tutup halaman ini lalu buka kembali dari @AMC_Bluebot untuk mencoba lagi.');
+        }
+    }
     let storage = null;
     try { if(cfg.storageBucket) storage = getStorage(app); } catch(err) { console.warn('Firebase Storage belum siap:', err); }
     let currentUser = null;
@@ -33709,7 +33736,8 @@ if (!configured) {
     }
 
     async function syncUserToPublicDirectory(user, extra = {}){
-        if(!user?.uid) return;
+        // Telegram usernames are not email-login aliases. Keep this profile private.
+        if(!user?.uid || /^tg_\d+$/.test(user.uid)) return;
         const now = new Date().toISOString();
         const profile = currentProfileData(user);
         const emailLower = String(extra.email || profile.email || user.email || '').trim().toLowerCase();
@@ -33814,9 +33842,11 @@ if (!configured) {
             const isPasswordUser = user.providerData?.[0]?.providerId === 'password';
             const profileRef = ref(db, `users/${user.uid}/profile`);
             const snap = await get(profileRef).catch(() => null);
+            if (currentUser?.uid !== user.uid) return;
             const now = new Date().toISOString();
-            if(snap && snap.exists()){
-                const profile = snap.val() || {};
+            const telegram = telegramProfile && user.uid === 'tg_' + telegramProfile.telegramId ? telegramProfile : null;
+            if (telegram || snap?.exists()){
+                const profile = { ...snap?.val(), ...telegram };
                 const resolvedUsername = String(profile.username || pendingMeta?.username || (isPasswordUser ? user.displayName : '') || '').trim();
                 const resolvedMethod = profile.authMethod || pendingMeta?.authMethod || (isPasswordUser ? 'email_password' : 'google');
                 window._amcCurrentUsername = resolvedUsername;
@@ -33841,6 +33871,7 @@ if (!configured) {
                 }
                 const authCreatedAt = profile.createdAt || pendingMeta?.createdAt || (user.metadata?.creationTime ? new Date(user.metadata.creationTime).toISOString() : '') || now;
                 const mergedProfile = {
+                    ...(telegram ? { telegramId: telegram.telegramId } : {}),
                     name: displayName,
                     username: resolvedUsername,
                     usernameLower: resolvedUsername ? resolvedUsername.toLowerCase() : '',
@@ -33856,7 +33887,7 @@ if (!configured) {
             } else {
                 const resolvedUsername = String(pendingMeta?.username || (isPasswordUser ? user.displayName : '') || '').trim();
                 const resolvedName = String(pendingMeta?.name || user.displayName || resolvedUsername || '').trim();
-                const resolvedMethod = pendingMeta?.authMethod || (isPasswordUser ? 'email_password' : 'google');
+                const resolvedMethod = /^tg_\d+$/.test(user.uid) ? 'telegram' : pendingMeta?.authMethod || (isPasswordUser ? 'email_password' : 'google');
                 const authCreatedAt = pendingMeta?.createdAt || (user.metadata?.creationTime ? new Date(user.metadata.creationTime).toISOString() : '') || now;
                 window._amcCurrentUsername = resolvedUsername;
                 const newProfile = {
@@ -33915,7 +33946,7 @@ if (!configured) {
     function listenUserOrders(uid){
         if(unsubUserOrders) unsubUserOrders();
         unsubUserOrders = onValue(ref(db, `user_orders/${uid}`), snap => {
-            renderUserOrderList(snap.val());
+            if (currentUser?.uid === uid) renderUserOrderList(snap.val() || {});
         }, err => {
             console.warn('Riwayat order gagal dimuat:', err);
             const wrap = document.getElementById('userOrderList');
@@ -34247,6 +34278,10 @@ if (!configured) {
     onAuthStateChanged(auth, user => {
         const prevAuthUid = window._amcLastObservedAuthUid || null;
         const nextUid = user ? user.uid : null;
+        if (prevAuthUid !== nextUid) {
+            window.AMCUserOrders = [];
+            window._userOrderPage = 1;
+        }
         window._amcLastObservedAuthUid = nextUid;
         currentUser = user || null;
         ownerUser = user && ownerUids.includes(user.uid) ? user : null;
@@ -34973,7 +35008,7 @@ if (!configured) {
         refreshUserOrders: async () => {
             const user = requireUser();
             const snap = await get(ref(db, `user_orders/${user.uid}`));
-            renderUserOrderList(snap.val());
+            if (currentUser?.uid === user.uid) renderUserOrderList(snap.val() || {});
         },
         loadMutasiSaldo: async () => {
             const user = requireUser();

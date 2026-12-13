@@ -1,4 +1,4 @@
-const CACHE_NAME = 'amc-pwa-v13';
+const CACHE_NAME = 'amc-pwa-v14';
 const PUSH_META_CACHE = 'amc-push-meta-v1';
 const AMC_VAPID_PUBLIC_KEY = 'BLZrf89xLxX3kiUrXgRYKDF18f43O1kBaAtfOc14leBJ4CtkJAlUMdRUj5m6M7sUkarMoXhz3304D7dA6B01480';
 const DEFAULT_NOTIF_ICON = './icons/amc-order-192.png?v=w20261124';
