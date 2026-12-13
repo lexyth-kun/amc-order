@@ -7100,6 +7100,10 @@ html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {
 }
 </style>
 <link rel="stylesheet" href="./amc-seasonal.css?v=20261212b">
+<!-- AMC-PAY:v2 -->
+<link rel="stylesheet" href="./amc-pay-modal.css?v=20261213">
+<script src="./amc-pay-sdk.js?v=20261213" data-base-url="https://pay.amc.web.id"></script>
+<!-- /AMC-PAY:v2 -->
 </head>
 <body class="min-h-screen text-slate-800 pb-28 selection:bg-sky-200">
 
@@ -15740,9 +15744,10 @@ function showInvoice(orderData){
     const harga = typeof rawHarga === 'number' ? formatRp(rawHarga) : (String(rawHarga).startsWith('Rp') ? rawHarga : formatRp(Number(rawHarga) || 0));
     const rawMethod = String(orderData.paymentMethod || orderData.metode || '').toLowerCase();
     const isFreeVoucher = rawMethod === 'voucher_gratis' || (rawMethod !== 'saldo' && numHarga === 0 && (Boolean(orderData.voucher) || rawMethod.includes('gratis')));
+    const isAmcPayAuto = rawMethod === 'amc_pay' || Boolean(orderData.autoVerified) || Boolean(orderData.amcPayRef);
     const paymentMethod = isFreeVoucher
         ? 'Voucher 100% (Gratis · Rp 0)'
-        : ((rawMethod === 'saldo') ? 'Saldo AMC (Otomatis Lunas)' : 'QRIS (Menunggu Verifikasi)');
+        : (rawMethod === 'saldo' ? 'Saldo AMC (Otomatis Lunas)' : (isAmcPayAuto ? 'QRIS AMC Pay (Otomatis Lunas)' : 'QRIS (Menunggu Verifikasi)'));
     const statusText = (orderData.status === 'selesai')
         ? 'Selesai (Aktif)'
         : ((orderData.status === 'pembayaran_diterima' || isFreeVoucher || rawMethod === 'saldo') ? 'Pembayaran Diterima' : 'Menunggu Konfirmasi');
@@ -18329,62 +18334,126 @@ function redirectToThanks(orderId){
 }
 
 async function confirmPayment(){
-    const orderId = ensureOrderId();
+    let orderId = ensureOrderId();
     const selectedOpt = currentService && currentOptionId
         ? currentService.options.find(o => o.id === currentOptionId)
         : null;
     const isFlashCheckout = Boolean(selectedOpt && isFlashOption(selectedOpt));
     try {
-        await submitOrderFormOptional(orderId);
-        if(activeVoucher) {
-            try { recordVoucherUsage(activeVoucher.code); } catch(e){}
+        // AMC-PAY:ORDER
+        if (!window.AMCPay) throw new Error('AMC Pay belum termuat. Muat ulang halaman.');
+        const amcUser = window.AMCFirebaseAccount?.currentUser;
+        if (!amcUser) {
+            if (typeof openAmcAuthGate === 'function') openAmcAuthGate('register');
+            throw new Error('Masuk atau daftar akun AMC terlebih dahulu untuk membayar via QRIS.');
         }
-        if(window._lastCheckoutCoinDiscAmt > 0 && typeof consumeAmcCoinsForOrder === 'function'){
-            try {
-                consumeAmcCoinsForOrder(window._lastCheckoutCoinDiscAmt);
-                window._lastCheckoutCoinDiscAmt = 0;
-            } catch(e){}
+        const amcServiceName = document.getElementById('inputPaket')?.value || '';
+        const amcPackageName = document.getElementById('inputDurasi')?.value || '';
+        const amcNominal = parseCurrencyNumber(document.getElementById('inputHarga')?.value || '0');
+        const amcFp = [amcUser.uid, amcServiceName, amcPackageName, amcNominal].join('|');
+        const amcPrep = window.AMCPay.prepareOrderId(
+            amcUser.uid,
+            amcFp,
+            orderId,
+            typeof generateOrderId === 'function' ? generateOrderId : null
+        );
+        orderId = amcPrep.orderId;
+        if (!amcPrep.alreadyTracked) {
+            await saveOrderTracking(orderId, { paymentMethod: 'qris', isFlashSale: isFlashCheckout });
+            window.AMCPay.markOrderTracked(orderId, amcFp);
         }
-        if(isFlashCheckout && currentService){
-            try {
-                if(typeof incrementFlashSaleSold === 'function'){
-                    incrementFlashSaleSold(currentService.id, selectedOpt.baseOptionId || selectedOpt.id);
-                } else if(typeof recordFlashSaleSold === 'function' && selectedOpt.flashItemId){
-                    recordFlashSaleSold(selectedOpt.flashItemId);
+        let amcDeliveredAccount = null;
+        const amcRunPostPaid = async () => {
+            await submitOrderFormOptional(orderId);
+            if (activeVoucher) {
+                try { recordVoucherUsage(activeVoucher.code); } catch (e) {}
+            }
+            if (window._lastCheckoutCoinDiscAmt > 0 && typeof consumeAmcCoinsForOrder === 'function') {
+                try {
+                    consumeAmcCoinsForOrder(window._lastCheckoutCoinDiscAmt);
+                    window._lastCheckoutCoinDiscAmt = 0;
+                } catch (e) {}
+            }
+            if (isFlashCheckout && currentService) {
+                try {
+                    if (typeof incrementFlashSaleSold === 'function') {
+                        incrementFlashSaleSold(currentService.id, selectedOpt.baseOptionId || selectedOpt.id);
+                    } else if (typeof recordFlashSaleSold === 'function' && selectedOpt.flashItemId) {
+                        recordFlashSaleSold(selectedOpt.flashItemId);
+                    }
+                } catch (fsErr) {
+                    console.warn('Update stok Flash Sale dilewati:', fsErr);
                 }
-            } catch(fsErr) {
-                console.warn('Update stok Flash Sale dilewati:', fsErr);
             }
-        }
-        await saveOrderTracking(orderId, { paymentMethod: 'qris', isFlashSale: isFlashCheckout });
-        try {
-            if(typeof tryAutoDeliverFromInventory === 'function' && currentService){
-                tryAutoDeliverFromInventory(orderId, currentService.id, document.getElementById('inputDurasi')?.value || '').catch(() => null);
+            try {
+                if (typeof tryAutoDeliverFromInventory === 'function' && currentService) {
+                    const delRes = await tryAutoDeliverFromInventory(orderId, currentService.id, amcPackageName).catch(() => null);
+                    if (delRes && delRes.delivered && delRes.accountData) amcDeliveredAccount = delRes.accountData;
+                }
+                if (typeof clearCartDraft === 'function') clearCartDraft(false);
+                if (typeof saveMultiCartItems === 'function') saveMultiCartItems([]);
+                if (typeof updateMobileBuyBar === 'function') updateMobileBuyBar();
+                const noteEl = document.getElementById('inputOrderNote');
+                const buyerNoteVal = (noteEl?.value || '').trim();
+                pushOwnerNotificationGuest({
+                    orderId,
+                    buyerName: document.getElementById('inputName')?.value || '',
+                    customerPhone: normalizePhone(document.getElementById('inputWa')?.value || ''),
+                    customerEmail: document.getElementById('inputEmail')?.value || '',
+                    service: amcServiceName,
+                    pkg: amcPackageName,
+                    total: amcNominal,
+                    buyerNote: buyerNoteVal,
+                    paymentMethod: 'QRIS AMC Pay (Otomatis Lunas)'
+                }).catch((err) => console.warn('Notif owner gagal:', err));
+                if (noteEl) {
+                    noteEl.value = '';
+                    if (typeof updateOrderBuyerNoteSummary === 'function') updateOrderBuyerNoteSummary();
+                }
+                const codeInput = document.getElementById('inputOrderCode');
+                if (codeInput) codeInput.value = '';
+                window.AMCPay.clearOrderTracked(orderId);
+                window.AMCFirebaseAccount?.refreshUserOrders?.().catch(() => null);
+                if (typeof triggerOrderSuccessNotification === 'function') {
+                    triggerOrderSuccessNotification({
+                        orderId,
+                        nama: document.getElementById('inputName')?.value || '',
+                        layanan: amcServiceName,
+                        paket: amcPackageName,
+                        harga: formatRp(amcNominal),
+                        paymentMethod: 'amc_pay',
+                        status: amcDeliveredAccount ? 'selesai' : 'pembayaran_diterima',
+                        autoVerified: true
+                    });
+                }
+            } catch (postErr) {
+                console.warn('Post-order hook dilewati:', postErr);
             }
-            if(typeof clearCartDraft === 'function') clearCartDraft(false);
-            const noteEl = document.getElementById('inputOrderNote');
-            const buyerNoteVal = (noteEl?.value || '').trim();
-            // Push notifikasi owner (nama & nomor WA asli tanpa sensor untuk owner)
-            pushOwnerNotificationGuest({
+        };
+        const amcResult = await window.AMCPay.pay({
+            merchant_order_id: orderId,
+            tx_type: 'ORDER',
+            base_amount: amcNominal,
+            channel_code: 'QRIS',
+            onPaidLive: amcRunPostPaid
+        });
+        if (amcResult.status !== 'PAID' || amcResult.simulator) return;
+        if (amcDeliveredAccount && typeof showInvoice === 'function') {
+            showInvoice({
                 orderId,
-                buyerName: document.getElementById('inputName')?.value || '',
-                customerPhone: normalizePhone(document.getElementById('inputWa')?.value || ''),
-                customerEmail: document.getElementById('inputEmail')?.value || '',
-                service: document.getElementById('inputPaket')?.value || '',
-                pkg: document.getElementById('inputDurasi')?.value || '',
-                total: parseCurrencyNumber(document.getElementById('inputHarga')?.value || '0'),
-                buyerNote: buyerNoteVal,
-                paymentMethod: 'QRIS'
-            }).catch(err => console.warn('Notif owner gagal:', err));
-            if(noteEl) {
-                noteEl.value = '';
-                if(typeof updateOrderBuyerNoteSummary === 'function') updateOrderBuyerNoteSummary();
-            }
-        } catch(postErr) {
-            console.warn('Post-order hook dilewati:', postErr);
+                nama: document.getElementById('inputName')?.value || '',
+                layanan: amcServiceName,
+                paket: amcPackageName,
+                harga: formatRp(amcNominal),
+                jenis_order: document.getElementById('inputOrderType')?.value || '',
+                game_username: document.getElementById('inputGameUsername')?.value || '',
+                paymentMethod: 'amc_pay',
+                status: 'selesai',
+                autoVerified: true,
+                accountData: amcDeliveredAccount
+            });
         }
-        console.log('Order QRIS tersimpan di Firebase.');
-        redirectToThanks(orderId);
+        return;
     } catch(e) {
         console.error(e);
         showCustomAlert('Koneksi Bermasalah', e.message || 'Gagal menyimpan order. Cek koneksi internet kamu.');
@@ -18691,6 +18760,12 @@ function resolveQrisForCheckout(opt){
 }
 
 function showModal(opt){
+    // AMC-PAY:MODAL
+    if (window.AMCPay) {
+        confirmPayment();
+        return;
+    }
+
     const price = opt.price || 0;
     const formattedPrice = formatRp(price);
     const modalPriceEl = document.getElementById('modalPrice');
@@ -24951,8 +25026,7 @@ async function checkoutMultiCart(payMethod = 'saldo'){
     } else {
         setPaymentMethod('qris');
         showModal({ id: 'multi_cart', name: combinedPackages, price: finalTotal });
-        saveMultiCartItems([]);
-        updateMobileBuyBar();
+        if (!window.AMCPay) { saveMultiCartItems([]); updateMobileBuyBar(); }
     }
 }
 window.checkoutMultiCart = checkoutMultiCart;
@@ -31367,6 +31441,12 @@ function generateDepositCode(){
 window.generateDepositCode = generateDepositCode;
 
 function renderDepositQris(amount){
+    // AMC-PAY:DEPUI
+    if (window.AMCPay && typeof window.AMCPay.renderDepositBanner === 'function') {
+        window.AMCPay.renderDepositBanner(amount);
+        return;
+    }
+
     const card = document.getElementById('depositQrisCard');
     const img = document.getElementById('depositQrisImage');
     const fallback = document.getElementById('depositQrisFallback');
@@ -31417,6 +31497,62 @@ async function requestDeposit(){
     if(!window.AMCFirebaseAccount.currentUser){
         showCustomAlert('Login Diperlukan', 'Daftar atau masuk akun terlebih dahulu sebelum melakukan deposit.');
         openAmcAuthGate('register');
+        return;
+    }
+    // AMC-PAY:DEPOSIT
+    if (window.AMCPay) {
+        const btn = document.getElementById('btnSubmitDeposit');
+        const prevHtml = btn ? btn.innerHTML : '';
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<span class="animate-spin inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full"></span> Membuka AMC Pay...';
+        }
+        try {
+            const depUid = window.AMCFirebaseAccount.currentUser.uid;
+            let depositId = window.AMCPay.getPendingDeposit(depUid, amount);
+            if (depositId) {
+                try {
+                    const prevRef = sessionStorage.getItem('amcpay:DEPOSIT:' + depUid + ':' + depositId);
+                    if (prevRef) {
+                        const prevTx = await window.AMCPay.status(prevRef);
+                        if (prevTx.status !== 'PENDING') {
+                            window.AMCPay.clearPendingDeposit(depUid, amount);
+                            depositId = '';
+                        }
+                    }
+                } catch (_) {
+                    depositId = '';
+                }
+            }
+            if (!depositId) {
+                depositId = await window.AMCFirebaseAccount.createDeposit(amount);
+                window.AMCPay.savePendingDeposit(depUid, amount, depositId);
+            }
+            const amcDeposit = await window.AMCPay.pay({
+                merchant_order_id: depositId,
+                tx_type: 'DEPOSIT',
+                base_amount: Number(amount),
+                channel_code: 'QRIS',
+                onPaidLive: async () => {
+                    window.AMCPay.clearPendingDeposit(depUid, amount);
+                    await window.AMCFirebaseAccount.refreshMyDeposits?.().catch(() => null);
+                    await window.AMCFirebaseAccount.loadMutasiSaldo?.().catch(() => null);
+                }
+            });
+            if (amcDeposit.status === 'PAID' && !amcDeposit.simulator) {
+                window.AMCPay.clearPendingDeposit(depUid, amount);
+                await window.AMCFirebaseAccount.refreshMyDeposits?.().catch(() => null);
+                showCustomAlert('Deposit Berhasil!', 'Pembayaran ' + depositId + ' telah terverifikasi otomatis dan saldo AMC kamu langsung bertambah.');
+            }
+        } catch (err) {
+            showCustomAlert('Deposit Gagal', err.message || 'Tidak bisa membuka pembayaran deposit AMC Pay.');
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = prevHtml;
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            }
+        }
         return;
     }
     if(window._depositQrLoaded === false){
