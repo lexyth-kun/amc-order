@@ -1,0 +1,26 @@
+button[data-amc-fx] {
+  --fx-bg: #e0f2fe;
+  color: #075985;
+  cursor: pointer;
+  touch-action: manipulation;
+  flex: none;
+}
+button[data-amc-fx][aria-checked="false"] { color: #475569; --fx-bg: #f1f5f9 }
+[data-theme="dark"] button[data-amc-fx] { color: #7dd3fc; --fx-bg: #0c3956 }
+[data-theme="dark"] button[data-amc-fx][aria-checked="false"] { color: #b6c7d9; --fx-bg: #1e293b }
+button[data-amc-fx]:not([data-amc-fx="row"]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid currentColor;
+  border-color: color-mix(in srgb, currentColor 28%, transparent);
+  border-radius: 50%;
+  background: var(--fx-bg);
+}
+button[data-amc-fx] svg { flex: none; width: 21px; height: 21px }
+button[data-amc-fx] .fx-cut { stroke: var(--fx-bg); stroke-width: 5 }
+button[data-amc-fx]:focus-visible { outline: 3px solid currentColor; outline-offset: 2px }
+button[data-amc-fx]:hover { border-color: currentColor }

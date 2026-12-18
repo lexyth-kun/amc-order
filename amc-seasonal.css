@@ -12,9 +12,6 @@ html[data-amc-season="christmas"] {
   --amc-snow-ice: #bde2fe;
   --amc-snow-rim: rgba(56, 189, 248, 0.78);
   --amc-snow-icicle: #d8f0fe;
-  --amc-snow-shadow: drop-shadow(0 3px 5px rgba(2, 132, 199, 0.28))
-    drop-shadow(0 1px 1.5px rgba(12, 74, 110, 0.16));
-  --amc-snow-inset-shadow: drop-shadow(0 2px 4px rgba(2, 132, 199, 0.25));
   --amc-snowman-bubble-bg: rgba(255, 255, 255, 0.97);
   --amc-snowman-bubble-border: rgba(56, 189, 248, 0.88);
   --amc-snowman-bubble-ink: #082f49;
@@ -30,9 +27,6 @@ html[data-amc-season="christmas"][data-theme="dark"] {
   --amc-snow-ice: #9ad8fb;
   --amc-snow-rim: rgba(186, 230, 253, 0.78);
   --amc-snow-icicle: #bae6fd;
-  --amc-snow-shadow: drop-shadow(0 3px 7px rgba(56, 189, 248, 0.34))
-    drop-shadow(0 1px 2px rgba(2, 6, 23, 0.62));
-  --amc-snow-inset-shadow: drop-shadow(0 2px 6px rgba(56, 189, 248, 0.3));
   --amc-snowman-bubble-bg: rgba(15, 23, 42, 0.96);
   --amc-snowman-bubble-border: rgba(56, 189, 248, 0.68);
   --amc-snowman-bubble-ink: #f8fafc;
@@ -98,7 +92,6 @@ html[data-amc-site="amcmail"] .amc-seasonal-snow-canvas {
   width: 100%;
   height: 100%;
   overflow: visible;
-  filter: var(--amc-snow-shadow);
 }
 
 /* Compact cards (< 240px wide) get a proportionate sleek snowdrift */
@@ -127,17 +120,6 @@ html[data-amc-site="amcmail"] .amc-seasonal-snow-canvas {
   height: 14px;
 }
 
-.amc-snow-cap.is-inset > svg {
-  filter: var(--amc-snow-inset-shadow);
-}
-
-/* Subtle extra-crisp frosty shimmer on dark surfaces (e.g. AMC Flash Sale section) */
-.dark-surface .amc-snow-cap > svg,
-#flash-sale .amc-snow-cap > svg {
-  filter: drop-shadow(0 3px 7px rgba(56, 189, 248, 0.34))
-    drop-shadow(0 1px 2px rgba(8, 47, 73, 0.45));
-}
-
 .amc-snow-cap .snow-ice-base {
   fill: var(--amc-snow-ice);
   stroke: var(--amc-snow-rim);
@@ -163,11 +145,6 @@ html[data-amc-site="amcmail"] .amc-seasonal-snow-canvas {
 .amc-snow-cap .snow-glint {
   fill: #ffffff;
   opacity: 0.92;
-  animation: amcSnowGlint 4.2s ease-in-out infinite;
-}
-
-.amc-snow-cap .snow-glint.is-delay {
-  animation-delay: 1.9s;
 }
 
 /* --------------------------------------------------------------------------
@@ -508,14 +485,6 @@ html[data-theme="dark"] .amc-snowman-hide-btn:hover {
 /* --------------------------------------------------------------------------
    4. Keyframes & Reduced Motion Respect
    -------------------------------------------------------------------------- */
-@keyframes amcSnowGlint {
-  0%, 100% {
-    opacity: 0.45;
-  }
-  50% {
-    opacity: 1;
-  }
-}
 
 @keyframes amcSnowmanBreathe {
   0%, 100% {
@@ -778,3 +747,24 @@ html[data-amc-site="amc"] .amc-santa-sky {
   }
 }
 
+
+html[data-amc-fx-paused] :is(.amc-seasonal-snow-canvas,.amc-santa-sky,.amc-snowman-dock) {
+  display: none !important;
+}
+.amc-snowman-off {
+  position: absolute;
+  bottom: 0;
+  right: -28px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--amc-snowman-pill-border);
+  border-radius: 50%;
+  background: var(--amc-snowman-pill-bg);
+  color: var(--amc-snowman-pill-ink);
+  cursor: pointer;
+}
+[data-amc-site="amcmail"] .amc-snowman-off { right: auto; left: -28px }
+.amc-snowman-off:focus-visible { outline: 3px solid currentColor; outline-offset: 2px }

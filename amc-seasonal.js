@@ -338,7 +338,9 @@
     greetingIdx: 0,
     speakTimer: 0,
     cheerTimer: 0,
-    scanRaf: 0
+    scanRaf: 0,
+    puffTimers: new Set(),
+    paused: false
   };
 
   function resolveSeason() {
@@ -382,14 +384,10 @@
     var clock = 0;
     var lastTs = 0;
 
+    var constrained = false;
     function computeCount() {
-      var w = window.innerWidth || 1280;
-      var lowMem = navigator.deviceMemory && navigator.deviceMemory <= 2;
-      if (isReducedMotion()) return w < 640 ? 18 : 30;
-      if (lowMem) return w < 640 ? 22 : 36;
-      if (w < 640) return 38;
-      if (w < 1024) return 52;
-      return 70;
+      constrained = width < 768 || navigator.hardwareConcurrency <= 4 || navigator.deviceMemory <= 2;
+      return constrained ? 22 : (width < 1024 ? 34 : 48);
     }
 
     function makeFlake(randomY) {
@@ -421,7 +419,7 @@
     function resize() {
       width = window.innerWidth || 1280;
       height = window.innerHeight || 800;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -494,34 +492,64 @@
           /* Soft glacial rim + snowy white core for legibility on both white and dark themes */
           ctx.beginPath();
           ctx.arc(f.x, f.y, f.r + (dark ? 0.7 : 1.0), 0, Math.PI * 2);
-          ctx.fillStyle = dark
-            ? 'rgba(186, 230, 253, ' + (f.alpha * 0.28).toFixed(2) + ')'
-            : 'rgba(14, 165, 233, ' + (f.alpha * 0.46).toFixed(2) + ')';
+          ctx.globalAlpha = f.alpha * (dark ? 0.28 : 0.46);
+          ctx.fillStyle = dark ? '#bae6fd' : '#0ea5e9';
           ctx.fill();
 
           ctx.beginPath();
           ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-          ctx.fillStyle = dark
-            ? 'rgba(255, 255, 255, ' + f.alpha.toFixed(2) + ')'
-            : 'rgba(255, 255, 255, ' + Math.min(1, f.alpha + 0.14).toFixed(2) + ')';
+          ctx.globalAlpha = dark ? f.alpha : Math.min(1, f.alpha + 0.14);
+          ctx.fillStyle = '#fff';
           ctx.fill();
         }
       }
     }
 
     function tick(ts) {
-      if (state.season !== 'christmas') return;
-      if (document.hidden) {
+      state.rafId = 0;
+      if (state.season !== 'christmas' || state.paused || document.hidden) return;
+      if (!lastTs || ts - lastTs >= (constrained ? 32 : 16)) {
+        var dt = lastTs ? Math.min(0.06, (ts - lastTs) / 1000) : 0.016;
         lastTs = ts;
-        state.rafId = window.requestAnimationFrame(tick);
-        return;
+        clock += dt;
+        drawFrame(dt);
       }
-      var dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
-      lastTs = ts;
-      clock += dt;
-      drawFrame(dt);
       state.rafId = window.requestAnimationFrame(tick);
     }
+
+    // Watch only actual panels. Never measure the catalog on each animation frame.
+    var panels = '#trackingPane,#historyPane,#invoicePane,#paymentModal,#paymentPinModal,' +
+      '#userOrderDetailModal,#admin-view-compose,#co-stage-payment,.modal-backdrop,[aria-modal="true"]';
+    function syncPause() {
+      var paused = document.hidden || !!document.querySelector('dialog[open]') ||
+        Array.from(document.querySelectorAll(panels)).some(function (el) {
+          return !el.hidden && !el.classList.contains('hidden') && el.getClientRects().length > 0;
+        });
+      state.paused = paused;
+      root.toggleAttribute('data-amc-fx-paused', paused);
+      if (paused || isReducedMotion()) {
+        window.cancelAnimationFrame(state.rafId);
+        state.rafId = lastTs = 0;
+        if (!paused) drawFrame(0);
+      } else if (!state.rafId) {
+        state.rafId = window.requestAnimationFrame(tick);
+      }
+    }
+    var panelObserver = new MutationObserver(syncPause);
+    document.querySelectorAll(panels + ',dialog').forEach(function (node) {
+      panelObserver.observe(node, { attributes: true, attributeFilter: ['class', 'hidden', 'open'] });
+    });
+    document.addEventListener('visibilitychange', syncPause);
+    document.addEventListener('toggle', syncPause, true);
+    document.addEventListener('close', syncPause, true);
+    state.syncPause = syncPause;
+    state.cleanups.push(function () {
+      panelObserver.disconnect();
+      document.removeEventListener('visibilitychange', syncPause);
+      document.removeEventListener('toggle', syncPause, true);
+      document.removeEventListener('close', syncPause, true);
+      state.syncPause = null;
+    });
 
     function onPointerMove(e) {
       if (e.pointerType === 'touch') return;
@@ -543,11 +571,7 @@
       window.removeEventListener('pointermove', onPointerMove);
     });
 
-    if (isReducedMotion()) {
-      drawFrame(0);
-    } else {
-      state.rafId = window.requestAnimationFrame(tick);
-    }
+    syncPause();
   }
 
   /* ------------------------------------------------------------------------
@@ -616,73 +640,75 @@
     el.appendChild(cap);
   }
 
-  function scanAndCapCards() {
-    if (state.season !== 'christmas') return;
-    var selector = SITE_CARD_SELECTORS[SITE_ID] || SITE_CARD_SELECTORS.amc;
-    var nodes;
-    try {
-      nodes = document.querySelectorAll(selector);
-    } catch (e) {
-      return;
-    }
-    for (var i = 0; i < nodes.length; i++) {
-      applyCapToCard(nodes[i], i);
-    }
-  }
-
-  function scheduleScan() {
-    if (state.scanRaf || state.season !== 'christmas') return;
-    state.scanRaf = window.requestAnimationFrame(function () {
-      state.scanRaf = 0;
-      scanAndCapCards();
-    });
-  }
-
+  // Observe newly inserted subtrees only. Cap near-viewport cards in small batches.
   function setupCardObserver() {
-    scanAndCapCards();
-    /* Re-scan shortly after boot for JS-hydrated sections/tabs */
-    var t1 = window.setTimeout(scanAndCapCards, 450);
-    var t2 = window.setTimeout(scanAndCapCards, 1400);
-    state.cleanups.push(function () {
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
-    });
-
-    if (window.MutationObserver && document.body) {
-      var obs = new MutationObserver(function (mutations) {
-        for (var i = 0; i < mutations.length; i++) {
-          var m = mutations[i];
-          var tgt = m.target;
-          if (tgt && tgt.nodeType === 1 && tgt.closest && tgt.closest('[data-amc-seasonal]')) {
-            continue;
-          }
-          if (m.type === 'childList' && m.addedNodes && m.addedNodes.length) {
-            var onlySeasonal = true;
-            for (var k = 0; k < m.addedNodes.length; k++) {
-              var n = m.addedNodes[k];
-              if (n.nodeType === 1 && !n.hasAttribute('data-amc-seasonal')) {
-                onlySeasonal = false;
-                break;
-              }
-            }
-            if (onlySeasonal) continue;
-          }
-          scheduleScan();
-          break;
-        }
-      });
-      obs.observe(document.body, {
-        childList: true,
-        subtree: true,
-        attributes: true,
-        attributeFilter: ['class', 'hidden']
-      });
-      state.observer = obs;
+    var selector = SITE_CARD_SELECTORS[SITE_ID] || SITE_CARD_SELECTORS.amc;
+    var pending = new Set();
+    var visible = new Set();
+    var scanTimer = 0;
+    var limit = window.innerWidth < 768 ? 18 : 36;
+    function flush() {
+      state.scanRaf = 0;
+      var capacity = limit - document.getElementsByClassName('amc-snow-cap').length;
+      var budget = Math.min(4, capacity);
+      for (var card of visible) {
+        if (budget <= 0) break;
+        visible.delete(card);
+        if (card.isConnected) applyCapToCard(card, --budget);
+      }
+      if (capacity <= 0) visible.clear();
+      if (visible.size) state.scanRaf = requestAnimationFrame(flush);
     }
-
-    window.addEventListener('resize', scheduleScan, { passive: true });
+    var near = new IntersectionObserver(function (entries) {
+      if (state.observer !== observer) return;
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return visible.delete(entry.target);
+        near.unobserve(entry.target);
+        visible.add(entry.target);
+      });
+      if (visible.size && !state.scanRaf) state.scanRaf = requestAnimationFrame(flush);
+    }, {rootMargin: '120px'});
+    function observe(card) {
+      if (card.dataset.amcSnowCapped !== '1') near.observe(card);
+    }
+    function scan(scope) {
+      if (!scope.isConnected || scope.closest('[data-amc-seasonal]')) return;
+      if (scope.matches(selector)) observe(scope);
+      if (scope.childElementCount) scope.querySelectorAll(selector).forEach(observe);
+    }
+    function discover() {
+      pending.forEach(scan);
+      pending.clear();
+    }
+    var observer = new MutationObserver(function (records) {
+      var added = false, dialogs = false;
+      for (var record of records) {
+        for (var node of record.addedNodes) {
+          if (node.nodeType !== 1 || node.hasAttribute('data-amc-seasonal')) continue;
+          if (node.nodeName === 'DIALOG') dialogs = true;
+          if (pending.size < 96) pending.add(node);
+          added = true;
+        }
+        for (var old of record.removedNodes) {
+          if (old.nodeName === 'DIALOG') dialogs = true;
+        }
+      }
+      if (dialogs && state.syncPause) state.syncPause();
+      if (added) {
+        clearTimeout(scanTimer);
+        scanTimer = setTimeout(discover, 340);
+      }
+    });
+    state.observer = observer;
+    observer.observe(document.body, {childList: true, subtree: true});
+    state.refresh = function () { scan(document.body); };
+    state.refresh();
     state.cleanups.push(function () {
-      window.removeEventListener('resize', scheduleScan);
+      clearTimeout(scanTimer);
+      near.disconnect();
+      pending.clear();
+      visible.clear();
+      state.refresh = null;
     });
   }
 
@@ -713,9 +739,11 @@
     }
 
     document.body.appendChild(puff);
-    window.setTimeout(function () {
+    var timer = window.setTimeout(function () {
+      state.puffTimers.delete(timer);
       if (puff.parentNode) puff.parentNode.removeChild(puff);
     }, 920);
+    state.puffTimers.add(timer);
   }
 
   function mountSnowman() {
@@ -755,7 +783,7 @@
       hideBtn.className = 'amc-snowman-hide-btn';
       hideBtn.setAttribute('aria-label', 'Kecilkan snowman');
       hideBtn.setAttribute('title', 'Kecilkan snowman');
-      hideBtn.textContent = '×';
+      hideBtn.textContent = '−';
       hideBtn.addEventListener('click', function (e) {
         e.stopPropagation();
         dock.classList.add('is-minimized');
@@ -766,6 +794,21 @@
       });
       stage.appendChild(hideBtn);
     }
+
+    var off = document.createElement('button');
+    off.type = 'button';
+    off.className = 'amc-snowman-off';
+    off.title = 'Matikan semua efek musiman';
+    off.setAttribute('aria-label', off.title);
+    off.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2v10 M6 5a9 9 0 1 0 12 0"/></svg>';
+    off.addEventListener('click', function () {
+      window.AMCSeasonal.setEnabled(false);
+      var button = Array.from(document.querySelectorAll('[data-amc-fx]')).find(function (el) {
+        return el.getClientRects().length;
+      });
+      if (button) button.focus({preventScroll: true});
+    });
+    stage.appendChild(off);
 
     var restoreBtn = document.createElement('button');
     restoreBtn.type = 'button';
@@ -955,7 +998,7 @@
 
     function launchPass() {
       if (state.season !== 'christmas' || !state.santaFlyer) return;
-      if (document.hidden) {
+      if (document.hidden || state.paused) {
         scheduleNextPass(5000);
         return;
       }
@@ -1034,6 +1077,11 @@
     window.clearTimeout(state.santaTimer);
     window.clearTimeout(state.santaEndTimer);
 
+    state.puffTimers.forEach(function (timer) { window.clearTimeout(timer); });
+    state.puffTimers.clear();
+    state.paused = false;
+    root.removeAttribute('data-amc-fx-paused');
+    root.removeAttribute('data-amc-site');
     if (state.observer) {
       state.observer.disconnect();
       state.observer = null;
@@ -1062,6 +1110,7 @@
   }
 
   function applySeason(name) {
+    if (state.season === name) return;
     destroy();
     var normalized = String(name || 'none').toLowerCase();
     if (normalized === 'none' || !THEMES[normalized]) {
@@ -1072,18 +1121,12 @@
   }
 
   function boot() {
-    applySeason(resolveSeason());
+    var api = window.AMCSeasonal;
+    api.getSite = function () { return SITE_ID; };
+    api.refresh = function () { if (state.refresh) state.refresh(); };
+    api.flySanta = function () { if (state.launchSanta) state.launchSanta(); };
+    api.attach(resolveSeason(), applySeason);
   }
-
-  /* Public API for instant seasonal switching or future Ramadhan rollout */
-  window.AMCSeasonal = {
-    getSeason: function () { return state.season; },
-    getSite: function () { return SITE_ID; },
-    setSeason: function (name) { applySeason(name); },
-    refresh: function () { scanAndCapCards(); },
-    flySanta: function () { if (state.launchSanta) state.launchSanta(); },
-    destroy: destroy
-  };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', boot, { once: true });

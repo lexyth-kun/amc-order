@@ -6,7 +6,7 @@
   var KEY = 'amc_order_theme';
   var root = document.documentElement;
   var reduceMotionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-  function isReducedMotion() { return Boolean(reduceMotionQuery && reduceMotionQuery.matches); }
+  function isReducedMotion() { return root.dataset.amcSeasonalFx === 'off' || Boolean(reduceMotionQuery && reduceMotionQuery.matches); }
 
   /* ---------------- Theme ---------------- */
   function isDark() { return root.getAttribute('data-theme') === 'dark'; }
@@ -95,7 +95,7 @@
     if (dark) root.setAttribute('data-theme', 'dark');
     else root.removeAttribute('data-theme');
     try { localStorage.setItem(KEY, dark ? 'dark' : 'light'); } catch (e) { /* storage blocked */ }
-    if (btn) {
+    if (btn && !isReducedMotion()) {
       triggerBlobRoll(btn);
       spawnSwitchSparkles(btn);
     }
@@ -133,12 +133,10 @@
     '<span class="blob-zzz" aria-hidden="true"><i>z</i><i>z</i><i>Z</i></span>' +
     '</button>';
 
-  /* Priority order: mobile header -> desktop dashboard top bar -> desktop sidebar brand (fallback on non-dashboard desktop pages) */
-  var HOST_PRIORITY = [
-    'header .header-actions',
-    '.desktop-dashboard-top > .desktop-dashboard-actions',
-    '.desktop-sidebar-brand'
-  ];
+  var HOST_PRIORITY = ['.desktop-sidebar-brand', 'header .header-actions'];
+  var fx = document.createElement('button');
+  fx.type = 'button';
+  fx.dataset.amcFx = 'icon';
 
   function dedupeSwitches() {
     var all = document.querySelectorAll('.amc-theme-switch');
@@ -176,6 +174,8 @@
     if (sw.parentNode !== picked.el) {
       if (isSidebar) picked.el.appendChild(sw);
       else picked.el.insertBefore(sw, picked.el.firstChild);
+      sw.after(fx);
+      window.AMCSeasonal?.syncButtons();
     }
   }
 
@@ -239,6 +239,7 @@
   }
 
   function track(e) {
+    if (isReducedMotion()) return;
     var el = e.target && e.target.closest ? e.target.closest('.amc-blob') : null;
     if (!el) return;
     var r = el.getBoundingClientRect();
@@ -247,6 +248,7 @@
   }
 
   function pop(e) {
+    if (isReducedMotion()) return;
     var el = e.target && e.target.closest ? e.target.closest(BLOB_SEL) : null;
     if (!el || el.disabled || el.classList.contains('unavailable')) return;
     decorate(el);
@@ -263,28 +265,15 @@
 
   document.addEventListener('pointerover', function (e) {
     var el = e.target && e.target.closest ? e.target.closest(BLOB_SEL) : null;
-    if (el) decorate(el);
+    if (el && !isReducedMotion()) decorate(el);
   }, true);
   document.addEventListener('pointermove', track, { passive: true });
   document.addEventListener('pointerdown', pop, true);
 
-  var raf = 0;
-  function schedule() {
-    if (raf) return;
-    raf = requestAnimationFrame(function () { raf = 0; decorateAll(); bindSwitches(); });
-  }
-
   function init() {
-    decorateAll();
     bindSwitches();
-    if (window.MutationObserver) {
-      new MutationObserver(schedule).observe(document.body, {
-        childList: true,
-        subtree: true,
-        attributes: true,
-        attributeFilter: ['class']
-      });
-    }
+    // Later buttons are decorated on demand by the delegated pointer handlers.
+    if (!isReducedMotion()) decorateAll();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
