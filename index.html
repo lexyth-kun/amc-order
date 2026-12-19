@@ -10499,8 +10499,20 @@ html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {
                                     <option value="middle">Posisi paket: Tengah</option>
                                     <option value="bottom">Posisi paket: Paling bawah</option>
                                 </select>
-                                <input id="ownerOptionLabel" type="text" class="clean-input interactable w-full p-3 rounded-xl text-sm" placeholder="Badge paket, contoh: Populer (opsional)">
-                                <input id="ownerOptionPrice" type="number" min="0" class="clean-input interactable w-full p-3 rounded-xl text-sm" placeholder="Harga paket (wajib)">
+                                <input id="ownerOptionLabel" type="text" class="clean-input interactable w-full p-3 rounded-xl text-sm" style="grid-column:1/-1" placeholder="Badge paket, contoh: Populer (opsional)">
+                                <div class="min-w-0" style="grid-column:1/-1">
+                                    <div class="admin-grid">
+                                        <div class="min-w-0">
+                                            <label for="ownerOptionPrice" class="block text-xs font-extrabold text-slate-700 mb-1.5">Harga paket (Rp)</label>
+                                            <input id="ownerOptionPrice" type="number" min="0" inputmode="numeric" class="clean-input interactable w-full p-3 rounded-xl text-sm" placeholder="Harga paket (wajib)">
+                                        </div>
+                                        <div class="min-w-0">
+                                            <label for="ownerOptionResellerPrice" class="block text-xs font-extrabold text-slate-700 mb-1.5">Harga reseller (Rp, opsional)</label>
+                                            <input id="ownerOptionResellerPrice" name="resellerPrice" type="number" min="0" step="1000" inputmode="numeric" aria-describedby="ownerResellerHint" class="clean-input interactable w-full p-3 rounded-xl text-sm" placeholder="Harga reseller khusus (opsional, kosong = rumus otomatis)">
+                                        </div>
+                                    </div>
+                                    <p id="ownerResellerHint" class="text-xs text-slate-600 mt-2 leading-relaxed">Isi harga akhir minimal Rp1.000 dan di bawah harga paket. Kosongkan untuk memakai rumus otomatis. Setelah disimpan, ketik <b>.sync</b> di WhatsApp atau <b>/sync</b> di Telegram.</p>
+                                </div>
                                 <input id="ownerOptionStock" type="number" min="0" step="1" class="clean-input interactable w-full p-3 rounded-xl text-sm" placeholder="Stok paket (kosong = tanpa batas, 0 = Habis)">
                                 <input id="ownerOptionLogo" type="text" class="clean-input interactable w-full p-3 rounded-xl text-sm" placeholder="Link logo paket / Google Drive (opsional, boleh dikosongkan)">
                                 <input id="ownerOptionQris" type="text" oninput="ownerPreviewQris()" class="clean-input interactable w-full p-3 rounded-xl text-sm sm:col-span-2" placeholder="URL QRIS / Link Google Drive (opsional jika QR default sudah diset)">
@@ -14049,7 +14061,8 @@ function getQrisForOption(opt){
     const gameDefault = window.AMCGameDefaultQris || localStorage.getItem('amc_game_qris') || '';
 
     // Check specific option QR (only if not generic logo-qris.jpg placeholder, OR if default is not set)
-    const specific = opt.qris || opt.qrisUrl || QRIS_DB[opt.id] || '';
+    // The owner form must not save legacy QR filenames as explicit overrides.
+    const specific = opt.qris || opt.qrisUrl || '';
     const isGenericPlaceholder = specific === 'logo-qris.jpg' || specific === './logo-qris.jpg';
 
     // 1. If it's a Buzzer order:
@@ -14252,6 +14265,9 @@ function applyServiceOverrides(overrides){
                     if(opt.status === 'hidden' || opt.status === 'unavailable') opt.status = 'available';
                 }
                 if(optionCfg.price !== undefined && optionCfg.price !== '') opt.price = Number(optionCfg.price);
+                // Firebase removes a key set to null. Clear stale values on a second load.
+                if(validResellerPrice(optionCfg.resellerPrice, opt.price)) opt.resellerPrice = optionCfg.resellerPrice;
+                else delete opt.resellerPrice;
             });
             service.options = service.options.filter(o => o && o.deleted !== true);
         }
@@ -17624,7 +17640,7 @@ function renderVariants(){
                             ${optDesc ? `<p class="text-[11px] text-slate-500 font-medium mt-0.5 leading-snug">${escapeHtml(optDesc)}</p>` : ''}
                         </div>
                     </div>
-                    <span class="font-bold text-sm flex-shrink-0 ml-2 ${sel?'text-sky-600':'text-slate-700'}">${formatRp(opt.price)}</span>
+                    <span class="font-bold text-sm flex-shrink-0 ml-2 ${sel?'text-sky-600':'text-slate-700'}">${formatRp(opt.price - getResellerDiscountForPrice(opt.price, opt))}</span>
                 </div>
             </button>
             ${unavailable ? `<button type="button" onclick="subscribeBackInStock('${currentService.id}','${opt.id}',event)" class="mt-1 mb-1.5 ml-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold border transition-all ${subscribed ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-sky-50 text-sky-700 border-sky-200 hover:bg-sky-100'}">${subscribed ? '✓ Pengingat Aktif (Dikabari Saat Ready)' : '🔔 Kabari Saya Saat Ready'}</button>` : ''}
@@ -17729,7 +17745,7 @@ function updateSummary(){
         flashInfoEl.classList.add('hidden');
     }
     let workingPrice = Number(opt.price || 0);
-    const resellerDisc = typeof getResellerDiscountForPrice === 'function' ? getResellerDiscountForPrice(workingPrice) : 0;
+    const resellerDisc = typeof getResellerDiscountForPrice === 'function' ? getResellerDiscountForPrice(workingPrice, opt) : 0;
     const resellerLevel = typeof getCurrentUserLevelName === 'function' ? getCurrentUserLevelName() : 'Sahabat';
     if(resellerRow){
         if(resellerDisc > 0){
@@ -17738,11 +17754,11 @@ function updateSummary(){
             const val = document.getElementById('summaryResellerDiscount');
             if(lbl) lbl.textContent = `Harga Khusus Reseller (${resellerLevel})`;
             if(val) val.textContent = `-${formatRp(resellerDisc)}`;
-            workingPrice = Math.max(1000, workingPrice - resellerDisc);
         } else {
             resellerRow.classList.add('hidden');
         }
     }
+    if(resellerDisc > 0) workingPrice = Math.max(1000, workingPrice - resellerDisc);
     const discountNotes = [];
     if(resellerDisc > 0) discountNotes.push(`Reseller ${resellerLevel} -${formatRp(resellerDisc)}`);
 
@@ -18195,7 +18211,7 @@ function processPayment(){
         }
     }
     if(!isFlashOption(opt)){
-        resellerDiscAmt = typeof getResellerDiscountForPrice === 'function' ? getResellerDiscountForPrice(computedPrice) : 0;
+        resellerDiscAmt = typeof getResellerDiscountForPrice === 'function' ? getResellerDiscountForPrice(computedPrice, opt) : 0;
         if(resellerDiscAmt > 0) computedPrice = Math.max(1000, computedPrice - resellerDiscAmt);
         if(activeVoucher){
             const vDisc = Math.round(computedPrice * Number(activeVoucher.pct || 0) / 100);
@@ -18683,17 +18699,17 @@ async function confirmSaldoPayment(finalPrice){
 }
 
 
-function isCurrentUserReseller(optPrice){
+function isCurrentUserReseller(optPrice, opt){
     const level = typeof getCurrentUserLevelName === 'function' ? getCurrentUserLevelName() : 'Sahabat';
     if(level === 'Mitra' || level === 'Keluarga') return true;
     const price = Number(optPrice || 0);
-    if(typeof getResellerDiscountForPrice === 'function' && getResellerDiscountForPrice(price) > 0) return true;
+    if(typeof getResellerDiscountForPrice === 'function' && getResellerDiscountForPrice(price, opt) > 0) return true;
     return false;
 }
 
 function resolveQrisForCheckout(opt){
     const price = Number(opt?.price || 0);
-    const isReseller = isCurrentUserReseller(price);
+    const isReseller = isCurrentUserReseller(price, opt);
 
     // 1. Sesuai instruksi Owner: SEMUA QR untuk Reseller WAJIB menggunakan qris.png agar bisa membayar dengan harga diskon
     if(isReseller){
@@ -23593,22 +23609,23 @@ function ownerRenderOptionTable(service){
             : '';
 
         html += `
-            <div class="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-sky-50/50 transition-colors gap-2">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-sky-50/50 transition-colors gap-2">
                 <div class="min-w-0 flex-1 pr-1">
                     <div class="flex items-center gap-1.5 flex-wrap">
                         <span class="font-bold text-xs text-slate-900">${escapeHtml(opt.name || opt.id)}</span>
                         ${opt.label ? `<span class="text-[9px] font-bold bg-amber-100 text-amber-800 px-1.5 py-0.2 rounded-full">${escapeHtml(opt.label)}</span>` : ''}
                         ${statusBadge}
                         ${stockBadge}
+                        ${validResellerPrice(opt.resellerPrice, opt.price) ? `<span class="text-[10px] font-bold text-sky-800 bg-sky-50 border border-sky-200 px-1.5 py-0.5 rounded">Reseller: ${formatRp(opt.resellerPrice)}</span>` : ''}
                         ${qrisBadge}
                     </div>
                     ${optDesc ? `<p class="text-[11px] text-slate-500 mt-0.5 truncate">${escapeHtml(optDesc)}</p>` : ''}
-                    <div class="text-[11px] text-slate-500 mt-0.5 flex items-center gap-2">
+                    <div class="text-[11px] text-slate-500 mt-0.5 flex flex-wrap items-center gap-2">
                         <span class="font-extrabold text-sky-600">${formatRp(opt.price)}</span>
-                        <span class="text-slate-400 font-mono text-[10px]">ID: ${escapeHtml(opt.id)}</span>
+                        <span class="text-slate-500 font-mono text-[10px]" style="overflow-wrap:anywhere">ID: ${escapeHtml(opt.id)}</span>
                     </div>
                 </div>
-                <div class="flex items-center gap-1.5 flex-shrink-0">
+                <div class="flex items-center gap-1.5 flex-shrink-0 self-end sm:self-center">
                     <button type="button" onclick="ownerSelectOptionForEdit('${escapeHtml(opt.id)}')" class="interactable text-xs font-bold text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200 px-2.5 py-1 rounded-lg">
                         Edit
                     </button>
@@ -23632,6 +23649,7 @@ function clearOwnerOptionForm(){
         ['ownerOptionLabel', ''],
         ['ownerOptionPosition', 'normal'],
         ['ownerOptionPrice', ''],
+        ['ownerOptionResellerPrice', ''],
         ['ownerOptionStock', ''],
         ['ownerOptionDesc', ''],
         ['ownerOptionLogo', ''],
@@ -23778,9 +23796,10 @@ function ownerFillServiceFields(){
 function ownerFillOptionFields(){
     const serviceId = document.getElementById('ownerServiceId')?.value;
     const optionId = document.getElementById('ownerOptionId')?.value.trim();
-    if(!serviceId || !optionId) return;
     const service = findOwnerServiceById(serviceId);
     const opt = service && (service.options || []).find(o => o.id === optionId);
+    const resellerInput = document.getElementById('ownerOptionResellerPrice');
+    if(resellerInput) resellerInput.value = opt?.resellerPrice ?? '';
     if(!opt) return;
     const nameInput = document.getElementById('ownerOptionName');
     const availableInput = document.getElementById('ownerOptionAvailable');
@@ -24496,6 +24515,17 @@ async function ownerSaveOptionStatus(){
         showCustomAlert('Harga Paket Kosong', 'Harga wajib diisi sebelum menyimpan paket.');
         return;
     }
+    const resellerInput = document.getElementById('ownerOptionResellerPrice');
+    const parsedResellerPrice = resellerInput.value === '' ? null : resellerInput.valueAsNumber;
+    if(parsedResellerPrice !== null && (!Number.isSafeInteger(Number(price)) || Number(price) > 1e9)){
+        showCustomAlert('Harga Paket Tidak Valid', 'Untuk sinkronisasi harga reseller, isi harga paket dengan bilangan bulat hingga Rp1.000.000.000.');
+        return;
+    }
+    if(resellerInput.validity.badInput || (parsedResellerPrice !== null && !validResellerPrice(parsedResellerPrice, Number(price)))){
+        resellerInput.focus();
+        showCustomAlert('Harga Reseller Tidak Valid', 'Masukkan bilangan bulat minimal Rp1.000 dan lebih kecil dari harga paket. Kosongkan untuk memakai rumus otomatis.');
+        return;
+    }
     let parsedStock = null;
     if(stockRaw !== ''){
         const numStock = Number(stockRaw);
@@ -24527,6 +24557,9 @@ async function ownerSaveOptionStatus(){
         patch.highlight = false;
     }
     patch.price = Number(price);
+    patch.resellerPrice = parsedResellerPrice;
+    // A built-in service can have only option overrides in Firebase.
+    if(!existingOption && service?.name) patch.serviceName = service.name;
     patch.sortPosition = position === 'normal' ? null : position;
     if(optionLogo) patch.logo = normalizeAssetUrl(optionLogo);
 
@@ -24540,7 +24573,8 @@ async function ownerSaveOptionStatus(){
 
         await window.AMCFirebaseOwner.saveOptionOverride(serviceId, optionId, patch);
         const isEffectivelyAvailable = available && (parsedStock === null || parsedStock > 0);
-        if(isEffectivelyAvailable && typeof broadcastRestockNotificationToAllCustomers === 'function'){
+        const wasAvailable = existingOption && !isOptionHidden(existingOption) && !isOptionUnavailable(existingOption);
+        if(!wasAvailable && isEffectivelyAvailable && typeof broadcastRestockNotificationToAllCustomers === 'function'){
             broadcastRestockNotificationToAllCustomers({
                 serviceId,
                 serviceName: (service && service.name) || serviceId,
@@ -24915,7 +24949,12 @@ function getEffectiveCartList(draft){
     if(draft && !list.some(it => it.serviceId === draft.serviceId && it.optionId === draft.optionId)){
         list.push({ ...draft, isDraftOnly: true });
     }
-    return list;
+    // Rehydrate even old drafts and bundles from the current catalog, never a cached override.
+    return list.map(item => {
+        if(item.isFlashSale) return item;
+        const opt = getSelectedOptionForService(findOwnerServiceById(item.serviceId), item.optionId);
+        return { ...item, price: opt?.price ?? item.price, resellerPrice: opt?.resellerPrice ?? null };
+    });
 }
 
 function getMultiCartAutomaticDiscount(items){
@@ -24939,7 +24978,7 @@ function renderCartPopoverMarkup(draft){
     }
     const subtotal = list.reduce((s, it) => s + Number(it.price || 0), 0);
     const multiDisc = getMultiCartAutomaticDiscount(list);
-    const resellerDisc = list.reduce((s, it) => s + (it.isFlashSale ? 0 : getResellerDiscountForPrice(Number(it.price || 0))), 0);
+    const resellerDisc = list.reduce((s, it) => s + (it.isFlashSale ? 0 : getResellerDiscountForPrice(Number(it.price || 0), it)), 0);
     const finalTotal = Math.max(1000, subtotal - multiDisc - resellerDisc);
     const multiItems = getMultiCartItems();
 
@@ -25027,7 +25066,7 @@ async function checkoutMultiCart(payMethod = 'saldo'){
 
     const subtotal = list.reduce((s, it) => s + Number(it.price || 0), 0);
     const multiDisc = getMultiCartAutomaticDiscount(list);
-    const resellerDisc = list.reduce((s, it) => s + (it.isFlashSale ? 0 : getResellerDiscountForPrice(Number(it.price || 0))), 0);
+    const resellerDisc = list.reduce((s, it) => s + (it.isFlashSale ? 0 : getResellerDiscountForPrice(Number(it.price || 0), it)), 0);
     const finalTotal = Math.max(1000, subtotal - multiDisc - resellerDisc);
     const combinedServices = list.map(it => it.serviceName).join(' + ');
     const combinedPackages = list.map(it => `${it.serviceName} (${it.optionName})`).join(', ');
@@ -25179,7 +25218,7 @@ function renderFavoriteServicesDashboard(){
         const isOutStockSvc = isServiceOutOfStock(s);
         const firstOpt = opts[0] || allVisibleOpts[0] || { name: 'Paket Reguler', price: 0 };
         const basePrice = Number(firstOpt.price || 0);
-        const resDisc = basePrice > 0 ? getResellerDiscountForPrice(basePrice) : 0;
+        const resDisc = basePrice > 0 ? getResellerDiscountForPrice(basePrice, firstOpt) : 0;
         const finalPrice = basePrice > 0 ? (resDisc > 0 ? Math.max(1000, basePrice - resDisc) : basePrice) : 0;
         const logoSrc = normalizeAssetUrl(s.logo);
         return `<div class="p-3 rounded-2xl bg-white border ${isUnavailableSvc ? 'border-slate-200 opacity-85' : 'border-sky-100 hover:border-sky-300'} shadow-sm transition-all flex items-center justify-between gap-3 amc-saas-item-pop" style="--amc-stagger:${favIdx};">
@@ -25434,11 +25473,17 @@ function getCurrentUserLevelName(){
 }
 window.getCurrentUserLevelName = getCurrentUserLevelName;
 
-function getResellerDiscountForPrice(basePrice){
+function validResellerPrice(amount, basePrice){
+    return Number.isSafeInteger(amount) && amount >= 1000 && amount < basePrice;
+}
+
+function getResellerDiscountForPrice(basePrice, opt){
     const price = Number(basePrice || 0);
-    if(price <= 5000) return 0;
+    if(opt?.isFlashSale || !Number.isFinite(price)) return 0;
     const level = getCurrentUserLevelName();
     if(level !== 'Mitra' && level !== 'Keluarga') return 0;
+    if(validResellerPrice(opt?.resellerPrice, price)) return price - opt.resellerPrice;
+    if(price <= 5000) return 0;
     // Sesuai instruksi Owner: untuk reseller (Mitra / Keluarga), diskon 5.000 untuk layanan < 100.000, dan diskon 10.000 untuk >= 100.000
     if(price >= 100000) return 10000;
     return Math.min(5000, Math.max(0, price - 2000));
@@ -35908,7 +35953,7 @@ async function applyVoucher() {
             btn.disabled = false; btn.textContent = 'Pakai';
             return;
         }
-        const resellerDisc = typeof getResellerDiscountForPrice === 'function' ? getResellerDiscountForPrice(originalPrice) : 0;
+        const resellerDisc = typeof getResellerDiscountForPrice === 'function' ? getResellerDiscountForPrice(originalPrice, opt) : 0;
         const workingBase  = resellerDisc > 0 ? Math.max(1000, originalPrice - resellerDisc) : originalPrice;
         const pct          = calcDiscount(voucher, workingBase);
         const discAmt      = Math.round(workingBase * pct / 100);
@@ -35951,7 +35996,7 @@ function resetDiskon() {
     }
     if (currentService && currentOptionId) {
         const opt = getSelectedOptionForService(currentService, currentOptionId);
-        if(opt) document.getElementById('summaryPrice').innerText = formatRp(opt.price);
+        if(opt) document.getElementById('summaryPrice').innerText = formatRp(opt.price - getResellerDiscountForPrice(opt.price, opt));
     }
     const defaultLabel = currentPaymentMethod === 'saldo' ? 'Saldo AMC' : 'QRIS';
     const summaryMethodEl = document.getElementById('summaryMethod');
