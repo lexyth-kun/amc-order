@@ -20,14 +20,15 @@
 <link rel="shortcut icon" type="image/png" href="./favicon.png?v=t20261125">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/amc-order-apple-180.png?v=w20261124">
 
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <link rel="preload" as="image" media="(max-width: 1023px)" href="./banners/amc-01-promo.webp" fetchpriority="high">
+    <link rel="preconnect" href="https://amcreative-283ad-default-rtdb.asia-southeast1.firebasedatabase.app" crossorigin>
+    <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
 
     <!-- Local copies avoid render-blocking CDN retries on slow connections. -->
     <link rel="preload" href="./fonts/jakarta.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="./fonts.css?v=20261218fx1">
-    <script src="./tailwind.js"></script>
-    <script src="./lucide.js"></script>
-    <script src="./confetti.browser.min.js"></script>
+    <script defer src="./lucide.js"></script>
+    <script defer fetchpriority="low" src="./confetti.browser.min.js"></script>
     <script src="./pwa-features.js" defer=""></script>
     <style>
         .hidden { display: none !important; }
@@ -4553,7 +4554,7 @@
             animation: amcToastTimerSweep 8.5s linear forwards;
         }
 </style>
-<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.container{width:100%}@media (min-width: 640px){.container{max-width:640px}}@media (min-width: 768px){.container{max-width:768px}}@media (min-width: 1024px){.container{max-width:1024px}}@media (min-width: 1280px){.container{max-width:1280px}}@media (min-width: 1536px){.container{max-width:1536px}}.pointer-events-none{pointer-events:none}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0px}.inset-y-0{top:0px;bottom:0px}.bottom-0{bottom:0px}.left-0{left:0px}.left-3{left:0.75rem}.right-0{right:0px}.right-2{right:0.5rem}.top-0{top:0px}.top-2{top:0.5rem}.top-20{top:5rem}.top-3{top:0.75rem}.top-3\.5{top:0.875rem}.bottom-6{bottom:1.5rem}.right-6{right:1.5rem}.z-40{z-index:40}.z-50{z-index:50}.z-\[60\]{z-index:60}.z-\[70\]{z-index:70}.z-\[90\]{z-index:90}.z-\[80\]{z-index:80}.z-\[85\]{z-index:85}.col-span-2{grid-column:span 2 / span 2}.col-span-full{grid-column:1 / -1}.mx-2{margin-left:0.5rem;margin-right:0.5rem}.mx-5{margin-left:1.25rem;margin-right:1.25rem}.mx-auto{margin-left:auto;margin-right:auto}.my-5{margin-top:1.25rem;margin-bottom:1.25rem}.my-1\.5{margin-top:0.375rem;margin-bottom:0.375rem}.mb-0\.5{margin-bottom:0.125rem}.mb-1{margin-bottom:0.25rem}.mb-1\.5{margin-bottom:0.375rem}.mb-2{margin-bottom:0.5rem}.mb-3{margin-bottom:0.75rem}.mb-4{margin-bottom:1rem}.mb-5{margin-bottom:1.25rem}.mb-6{margin-bottom:1.5rem}.mb-8{margin-bottom:2rem}.ml-auto{margin-left:auto}.mt-0\.5{margin-top:0.125rem}.mt-1{margin-top:0.25rem}.mt-1\.5{margin-top:0.375rem}.mt-2{margin-top:0.5rem}.mt-3{margin-top:0.75rem}.mt-4{margin-top:1rem}.mt-5{margin-top:1.25rem}.mt-6{margin-top:1.5rem}.line-clamp-1{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1}.line-clamp-4{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4}.block{display:block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.aspect-square{aspect-ratio:1 / 1}.h-10{height:2.5rem}.h-11{height:2.75rem}.h-12{height:3rem}.h-14{height:3.5rem}.h-2{height:0.5rem}.h-3{height:0.75rem}.h-3\.5{height:0.875rem}.h-4{height:1rem}.h-40{height:10rem}.h-5{height:1.25rem}.h-7{height:1.75rem}.h-8{height:2rem}.h-9{height:2.25rem}.h-full{height:100%}.h-px{height:1px}.h-36{height:9rem}.h-1\.5{height:0.375rem}.max-h-72{max-height:18rem}.max-h-80{max-height:20rem}.min-h-screen{min-height:100vh}.min-h-\[84px\]{min-height:84px}.min-h-\[86px\]{min-height:86px}.min-h-\[110px\]{min-height:110px}.w-10{width:2.5rem}.w-11{width:2.75rem}.w-12{width:3rem}.w-14{width:3.5rem}.w-2{width:0.5rem}.w-3{width:0.75rem}.w-3\.5{width:0.875rem}.w-4{width:1rem}.w-40{width:10rem}.w-5{width:1.25rem}.w-7{width:1.75rem}.w-8{width:2rem}.w-9{width:2.25rem}.w-full{width:100%}.w-36{width:9rem}.w-44{width:11rem}.min-w-0{min-width:0px}.max-w-3xl{max-width:48rem}.max-w-4xl{max-width:56rem}.max-w-5xl{max-width:64rem}.max-w-\[60\%\]{max-width:60%}.max-w-lg{max-width:32rem}.max-w-6xl{max-width:72rem}.max-w-7xl{max-width:80rem}.max-w-sm{max-width:24rem}.max-w-\[180px\]{max-width:180px}.flex-1{flex:1 1 0%}.flex-shrink-0{flex-shrink:0}.cursor-not-allowed{cursor:not-allowed}.cursor-pointer{cursor:pointer}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr))}.grid-cols-5{grid-template-columns:repeat(5, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-end{align-items:flex-end}.items-center{align-items:center}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.gap-4{gap:1rem}.gap-6{gap:1.5rem}.gap-8{gap:2rem}.space-y-1 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.25rem * var(--tw-space-y-reverse))}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse))}.space-y-3\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.875rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.875rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.space-y-6 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.5rem * var(--tw-space-y-reverse))}.space-y-8 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(2rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(2rem * var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.whitespace-nowrap{white-space:nowrap}.rounded-2xl{border-radius:1rem}.rounded-3xl{border-radius:1.5rem}.rounded-\[26px\]{border-radius:26px}.rounded-full{border-radius:9999px}.rounded-xl{border-radius:0.75rem}.rounded-lg{border-radius:0.5rem}.border{border-width:1px}.border-2{border-width:2px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-rose-100{--tw-border-opacity:1;border-color:rgb(255 228 230 / var(--tw-border-opacity, 1))}.border-sky-100{--tw-border-opacity:1;border-color:rgb(224 242 254 / var(--tw-border-opacity, 1))}.border-sky-300{--tw-border-opacity:1;border-color:rgb(125 211 252 / var(--tw-border-opacity, 1))}.border-sky-400{--tw-border-opacity:1;border-color:rgb(56 189 248 / var(--tw-border-opacity, 1))}.border-slate-100{--tw-border-opacity:1;border-color:rgb(241 245 249 / var(--tw-border-opacity, 1))}.border-slate-200{--tw-border-opacity:1;border-color:rgb(226 232 240 / var(--tw-border-opacity, 1))}.border-amber-100{--tw-border-opacity:1;border-color:rgb(254 243 199 / var(--tw-border-opacity, 1))}.border-emerald-100{--tw-border-opacity:1;border-color:rgb(209 250 229 / var(--tw-border-opacity, 1))}.border-emerald-200{--tw-border-opacity:1;border-color:rgb(167 243 208 / var(--tw-border-opacity, 1))}.border-rose-200{--tw-border-opacity:1;border-color:rgb(254 205 211 / var(--tw-border-opacity, 1))}.border-sky-200{--tw-border-opacity:1;border-color:rgb(186 230 253 / var(--tw-border-opacity, 1))}.border-teal-100{--tw-border-opacity:1;border-color:rgb(204 251 241 / var(--tw-border-opacity, 1))}.border-violet-100{--tw-border-opacity:1;border-color:rgb(237 233 254 / var(--tw-border-opacity, 1))}.border-white\/20{border-color:rgb(255 255 255 / 0.2)}.border-white\/70{border-color:rgb(255 255 255 / 0.7)}.bg-sky-400{--tw-bg-opacity:1;background-color:rgb(56 189 248 / var(--tw-bg-opacity, 1))}.bg-sky-50{--tw-bg-opacity:1;background-color:rgb(240 249 255 / var(--tw-bg-opacity, 1))}.bg-sky-50\/50{background-color:rgb(240 249 255 / 0.5)}.bg-sky-50\/80{background-color:rgb(240 249 255 / 0.8)}.bg-slate-100{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.bg-slate-200{--tw-bg-opacity:1;background-color:rgb(226 232 240 / var(--tw-bg-opacity, 1))}.bg-slate-200\/80{background-color:rgb(226 232 240 / 0.8)}.bg-slate-50{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.bg-slate-900\/10{background-color:rgb(15 23 42 / 0.1)}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-white\/70{background-color:rgb(255 255 255 / 0.7)}.bg-white\/75{background-color:rgb(255 255 255 / 0.75)}.bg-white\/80{background-color:rgb(255 255 255 / 0.8)}.bg-white\/95{background-color:rgb(255 255 255 / 0.95)}.bg-amber-50{--tw-bg-opacity:1;background-color:rgb(255 251 235 / var(--tw-bg-opacity, 1))}.bg-emerald-100{--tw-bg-opacity:1;background-color:rgb(209 250 229 / var(--tw-bg-opacity, 1))}.bg-emerald-50{--tw-bg-opacity:1;background-color:rgb(236 253 245 / var(--tw-bg-opacity, 1))}.bg-sky-100{--tw-bg-opacity:1;background-color:rgb(224 242 254 / var(--tw-bg-opacity, 1))}.bg-sky-50\/60{background-color:rgb(240 249 255 / 0.6)}.bg-sky-50\/70{background-color:rgb(240 249 255 / 0.7)}.bg-sky-500{--tw-bg-opacity:1;background-color:rgb(14 165 233 / var(--tw-bg-opacity, 1))}.bg-teal-50{--tw-bg-opacity:1;background-color:rgb(240 253 250 / var(--tw-bg-opacity, 1))}.bg-violet-50{--tw-bg-opacity:1;background-color:rgb(245 243 255 / var(--tw-bg-opacity, 1))}.bg-white\/20{background-color:rgb(255 255 255 / 0.2)}.bg-slate-900\/65{background-color:rgb(15 23 42 / 0.65)}.bg-slate-900\/70{background-color:rgb(15 23 42 / 0.7)}.bg-white\/10{background-color:rgb(255 255 255 / 0.1)}.bg-sky-50\/45{background-color:rgb(240 249 255 / 0.45)}.bg-white\/30{background-color:rgb(255 255 255 / 0.3)}.bg-gradient-to-br{background-image:linear-gradient(to bottom right, var(--tw-gradient-stops))}.bg-gradient-to-r{background-image:linear-gradient(to right, var(--tw-gradient-stops))}.from-sky-300{--tw-gradient-from:#7dd3fc var(--tw-gradient-from-position);--tw-gradient-to:rgb(125 211 252 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-sky-400{--tw-gradient-from:#38bdf8 var(--tw-gradient-from-position);--tw-gradient-to:rgb(56 189 248 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.via-blue-500{--tw-gradient-to:rgb(59 130 246 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #3b82f6 var(--tw-gradient-via-position), var(--tw-gradient-to)}.to-sky-400{--tw-gradient-to:#38bdf8 var(--tw-gradient-to-position)}.to-indigo-500{--tw-gradient-to:#6366f1 var(--tw-gradient-to-position)}.fill-current{fill:currentColor}.object-contain{object-fit:contain}.object-cover{object-fit:cover}.p-2{padding:0.5rem}.p-2\.5{padding:0.625rem}.p-3{padding:0.75rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.p-1\.5{padding:0.375rem}.p-3\.5{padding:0.875rem}.px-1{padding-left:0.25rem;padding-right:0.25rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.px-6{padding-left:1.5rem;padding-right:1.5rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.py-3\.5{padding-top:0.875rem;padding-bottom:0.875rem}.py-4{padding-top:1rem;padding-bottom:1rem}.py-8{padding-top:2rem;padding-bottom:2rem}.py-10{padding-top:2.5rem;padding-bottom:2.5rem}.py-5{padding-top:1.25rem;padding-bottom:1.25rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.pb-28{padding-bottom:7rem}.pb-2{padding-bottom:0.5rem}.pb-3{padding-bottom:0.75rem}.pl-10{padding-left:2.5rem}.pl-9{padding-left:2.25rem}.pt-5{padding-top:1.25rem}.pt-6{padding-top:1.5rem}.pt-3{padding-top:0.75rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.font-mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}.text-2xl{font-size:1.5rem;line-height:2rem}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:0.75rem;line-height:1rem}.text-4xl{font-size:2.25rem;line-height:2.5rem}.text-5xl{font-size:3rem;line-height:1}.text-\[9px\]{font-size:9px}.font-black{font-weight:900}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-medium{font-weight:500}.font-normal{font-weight:400}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.lowercase{text-transform:lowercase}.leading-none{line-height:1}.leading-relaxed{line-height:1.625}.leading-tight{line-height:1.25}.leading-snug{line-height:1.375}.tracking-\[\.12em\]{letter-spacing:.12em}.tracking-\[\.28em\]{letter-spacing:.28em}.tracking-tight{letter-spacing:-0.025em}.tracking-wider{letter-spacing:0.05em}.tracking-widest{letter-spacing:0.1em}.tracking-\[0\.35em\]{letter-spacing:0.35em}.tracking-\[0\.45em\]{letter-spacing:0.45em}.text-slate-800{--tw-text-opacity:1;color:rgb(30 41 59 / var(--tw-text-opacity, 1))}.text-rose-600{--tw-text-opacity:1;color:rgb(225 29 72 / var(--tw-text-opacity, 1))}.text-sky-100{--tw-text-opacity:1;color:rgb(224 242 254 / var(--tw-text-opacity, 1))}.text-sky-400{--tw-text-opacity:1;color:rgb(56 189 248 / var(--tw-text-opacity, 1))}.text-sky-500{--tw-text-opacity:1;color:rgb(14 165 233 / var(--tw-text-opacity, 1))}.text-sky-600{--tw-text-opacity:1;color:rgb(2 132 199 / var(--tw-text-opacity, 1))}.text-sky-700{--tw-text-opacity:1;color:rgb(3 105 161 / var(--tw-text-opacity, 1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139 / var(--tw-text-opacity, 1))}.text-slate-700{--tw-text-opacity:1;color:rgb(51 65 85 / var(--tw-text-opacity, 1))}.text-slate-900{--tw-text-opacity:1;color:rgb(15 23 42 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-amber-500{--tw-text-opacity:1;color:rgb(245 158 11 / var(--tw-text-opacity, 1))}.text-amber-600{--tw-text-opacity:1;color:rgb(217 119 6 / var(--tw-text-opacity, 1))}.text-emerald-500{--tw-text-opacity:1;color:rgb(16 185 129 / var(--tw-text-opacity, 1))}.text-emerald-600{--tw-text-opacity:1;color:rgb(5 150 105 / var(--tw-text-opacity, 1))}.text-emerald-700{--tw-text-opacity:1;color:rgb(4 120 87 / var(--tw-text-opacity, 1))}.text-indigo-500{--tw-text-opacity:1;color:rgb(99 102 241 / var(--tw-text-opacity, 1))}.text-sky-200{--tw-text-opacity:1;color:rgb(186 230 253 / var(--tw-text-opacity, 1))}.text-sky-300{--tw-text-opacity:1;color:rgb(125 211 252 / var(--tw-text-opacity, 1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105 / var(--tw-text-opacity, 1))}.text-teal-600{--tw-text-opacity:1;color:rgb(13 148 136 / var(--tw-text-opacity, 1))}.text-teal-700{--tw-text-opacity:1;color:rgb(15 118 110 / var(--tw-text-opacity, 1))}.text-violet-500{--tw-text-opacity:1;color:rgb(139 92 246 / var(--tw-text-opacity, 1))}.text-violet-600{--tw-text-opacity:1;color:rgb(124 58 237 / var(--tw-text-opacity, 1))}.text-amber-200{--tw-text-opacity:1;color:rgb(253 230 138 / var(--tw-text-opacity, 1))}.text-rose-400{--tw-text-opacity:1;color:rgb(251 113 133 / var(--tw-text-opacity, 1))}.text-rose-500{--tw-text-opacity:1;color:rgb(244 63 94 / var(--tw-text-opacity, 1))}.text-sky-50{--tw-text-opacity:1;color:rgb(240 249 255 / var(--tw-text-opacity, 1))}.text-sky-50\/90{color:rgb(240 249 255 / 0.9)}.text-amber-400{--tw-text-opacity:1;color:rgb(251 191 36 / var(--tw-text-opacity, 1))}.text-orange-400{--tw-text-opacity:1;color:rgb(251 146 60 / var(--tw-text-opacity, 1))}.opacity-90{opacity:0.9}.shadow{--tw-shadow:0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 1px 3px 0 var(--tw-shadow-color), 0 1px 2px -1px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sky-200{--tw-shadow-color:#bae6fd;--tw-shadow:var(--tw-shadow-colored)}.shadow-sky-200\/60{--tw-shadow-color:rgb(186 230 253 / 0.6);--tw-shadow:var(--tw-shadow-colored)}.shadow-sky-300\/30{--tw-shadow-color:rgb(125 211 252 / 0.3);--tw-shadow:var(--tw-shadow-colored)}.shadow-sky-300\/40{--tw-shadow-color:rgb(125 211 252 / 0.4);--tw-shadow:var(--tw-shadow-colored)}.ring-2{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.ring-sky-100{--tw-ring-opacity:1;--tw-ring-color:rgb(224 242 254 / var(--tw-ring-opacity, 1))}.ring-white{--tw-ring-opacity:1;--tw-ring-color:rgb(255 255 255 / var(--tw-ring-opacity, 1))}.backdrop-blur-md{--tw-backdrop-blur:blur(12px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-colors{transition-property:color, background-color, border-color, fill, stroke, -webkit-text-decoration-color;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, -webkit-text-decoration-color;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-transform{transition-property:transform;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-200{transition-duration:200ms}.duration-300{transition-duration:300ms}.duration-500{transition-duration:500ms}.duration-700{transition-duration:700ms}.selection\:bg-sky-200 *::selection{--tw-bg-opacity:1;background-color:rgb(186 230 253 / var(--tw-bg-opacity, 1))}.selection\:bg-sky-200::selection{--tw-bg-opacity:1;background-color:rgb(186 230 253 / var(--tw-bg-opacity, 1))}.placeholder\:text-slate-400::placeholder{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.hover\:-translate-y-1:hover{--tw-translate-y:-0.25rem;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.hover\:border-sky-200:hover{--tw-border-opacity:1;border-color:rgb(186 230 253 / var(--tw-border-opacity, 1))}.hover\:bg-sky-100:hover{--tw-bg-opacity:1;background-color:rgb(224 242 254 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-50:hover{--tw-bg-opacity:1;background-color:rgb(255 241 242 / var(--tw-bg-opacity, 1))}.hover\:bg-sky-50:hover{--tw-bg-opacity:1;background-color:rgb(240 249 255 / var(--tw-bg-opacity, 1))}.hover\:bg-sky-50\/55:hover{background-color:rgb(240 249 255 / 0.55)}.hover\:from-sky-400:hover{--tw-gradient-from:#38bdf8 var(--tw-gradient-from-position);--tw-gradient-to:rgb(56 189 248 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.hover\:to-sky-500:hover{--tw-gradient-to:#0ea5e9 var(--tw-gradient-to-position)}.hover\:text-sky-800:hover{--tw-text-opacity:1;color:rgb(7 89 133 / var(--tw-text-opacity, 1))}.hover\:text-sky-700:hover{--tw-text-opacity:1;color:rgb(3 105 161 / var(--tw-text-opacity, 1))}.hover\:text-slate-600:hover{--tw-text-opacity:1;color:rgb(71 85 105 / var(--tw-text-opacity, 1))}.active\:scale-95:active{--tw-scale-x:.95;--tw-scale-y:.95;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.active\:scale-\[0\.98\]:active{--tw-scale-x:0.98;--tw-scale-y:0.98;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@media (min-width: 640px){.sm\:col-span-2{grid-column:span 2 / span 2}.sm\:mx-0{margin-left:0px;margin-right:0px}.sm\:grid{display:grid}.sm\:w-auto{width:auto}.sm\:w-72{width:18rem}.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.sm\:grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.sm\:flex-row{flex-direction:row}.sm\:items-start{align-items:flex-start}.sm\:items-center{align-items:center}.sm\:justify-between{justify-content:space-between}}@media (min-width: 768px){.md\:flex{display:flex}.md\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}}@media (min-width: 1024px){.lg\:col-span-4{grid-column:span 4 / span 4}.lg\:col-span-5{grid-column:span 5 / span 5}.lg\:col-span-7{grid-column:span 7 / span 7}.lg\:col-span-8{grid-column:span 8 / span 8}.lg\:col-span-2{grid-column:span 2 / span 2}.lg\:col-span-3{grid-column:span 3 / span 3}.lg\:col-span-9{grid-column:span 9 / span 9}.lg\:block{display:block}.lg\:hidden{display:none}.lg\:grid-cols-12{grid-template-columns:repeat(12, minmax(0, 1fr))}.lg\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.lg\:grid-cols-5{grid-template-columns:repeat(5, minmax(0, 1fr))}.lg\:flex-row{flex-direction:row}.lg\:items-start{align-items:flex-start}.lg\:justify-between{justify-content:space-between}.lg\:gap-10{gap:2.5rem}}</style><script>try{if(localStorage.getItem('amc_order_theme')==='dark')document.documentElement.setAttribute('data-theme','dark')}catch(e){}</script>
+<script>try{if(localStorage.getItem('amc_order_theme')==='dark')document.documentElement.setAttribute('data-theme','dark')}catch(e){}</script>
 <style id="amc-theme">
 /* AUTO-GENERATED dark overrides from original custom CSS (gen_dark.py) */
 html[data-theme="dark"] body {
@@ -7128,6 +7129,8 @@ html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {
 <link rel="stylesheet" href="./amc-pay-modal.css?v=20261213">
 <script src="./amc-pay-sdk.js?v=20261213" data-base-url="https://pay.amc.web.id"></script>
 <!-- /AMC-PAY:v2 -->
+<link rel="stylesheet" href="./order-utilities.css?v=20261219">
+<link rel="stylesheet" href="./order-mobile.css?v=20261219">
 </head>
 <body class="min-h-screen text-slate-800 pb-28 selection:bg-sky-200">
 
@@ -7137,7 +7140,7 @@ html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {
         <div id="amcAuthStage" class="amc-auth-stage amc-stage-animate" aria-hidden="true">
             <div class="amc-auth-stage-top">
                 <div class="amc-auth-brand-pill">
-                    <img src="./amc-logo-v2.png" alt="Logo Al Muthi Creative">
+                    <img decoding="async" loading="lazy" src="./icons/order-amc.webp" alt="Logo Al Muthi Creative">
                     <div>
                         <strong>Al Muthi Creative</strong>
                         <span>Member Portal · Gratis</span>
@@ -7443,7 +7446,7 @@ html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {
         <div class="px-5 flex items-center justify-between gap-3">
             <div class="flex items-center gap-3">
                 <div class="w-11 h-11 rounded-2xl overflow-hidden ring-2 ring-sky-100 shadow-md shadow-sky-200/60">
-                    <img src="./amc-logo-v2.png" alt="Logo Al Muthi" class="w-full h-full object-cover">
+                    <img decoding="async" loading="lazy" src="./icons/order-amc.webp" alt="Logo Al Muthi" class="w-full h-full object-cover">
                 </div>
                 <div>
                     <p class="text-sm font-extrabold text-slate-900 leading-tight">AL MUTHI</p>
@@ -7584,7 +7587,7 @@ html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {
 <aside id="desktopSidebar" class="desktop-app-sidebar" aria-label="Navigasi desktop">
     <div class="desktop-sidebar-brand">
         <div class="desktop-sidebar-logo">
-            <img src="./amc-logo-v2.png" alt="Logo Al Muthi Creative" class="w-full h-full object-cover">
+            <img decoding="async" src="./icons/order-amc.webp" alt="Logo Al Muthi Creative" class="w-full h-full object-cover">
         </div>
         <div class="min-w-0">
             <p class="text-lg font-black text-slate-900 leading-tight tracking-tight">AL MUTHI</p>
@@ -7645,7 +7648,7 @@ html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {
             </button>
             <div class="logo-sweep-wrap flex items-center gap-2.5">
                 <div class="w-9 h-9 rounded-xl overflow-hidden shadow-md shadow-sky-200/60 ring-2 ring-sky-100">
-                    <img src="./amc-logo-v2.png" alt="Logo Al Muthi" class="w-full h-full object-cover">
+                    <img decoding="async" src="./icons/order-amc.webp" alt="Logo Al Muthi" class="w-full h-full object-cover">
                 </div>
                 <div>
                     <h1 class="text-base font-bold tracking-tight text-slate-900 leading-none">AL MUTHI</h1>
@@ -7692,7 +7695,7 @@ html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {
                     <div class="flex items-center justify-between gap-3 mb-3">
                         <div class="flex items-center gap-2.5">
                             <div class="w-8 h-8 rounded-xl bg-white border border-sky-100 shadow-sm flex items-center justify-center flex-shrink-0 p-1">
-                                <img src="./amc-logo-v2.png" alt="AMC" class="w-full h-full object-contain">
+                                <img decoding="async" loading="lazy" src="./icons/order-amc.webp" alt="AMC" class="w-full h-full object-contain">
                             </div>
                             <div>
                                 <p class="font-extrabold text-slate-900 text-sm">Notifikasi AMC</p>
@@ -7710,7 +7713,7 @@ html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {
                     <div id="notificationPopoverList" class="space-y-3">
         <div class="rounded-2xl border border-sky-100 bg-white/75 p-3.5 flex items-start gap-3">
             <div class="w-10 h-10 rounded-2xl border border-sky-100 bg-white shadow-sm flex items-center justify-center flex-shrink-0 p-1.5 overflow-hidden">
-                <img src="./amc-logo-v2.png" alt="AMC" class="w-full h-full object-contain">
+                <img decoding="async" loading="lazy" src="./icons/order-amc.webp" alt="AMC" class="w-full h-full object-contain">
             </div>
             <div class="min-w-0">
                 <p class="font-extrabold text-slate-900 text-sm flex items-center gap-2">Belum ada promo baru</p>
@@ -7763,6 +7766,61 @@ html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {
 <main id="orderPane" class="container mx-auto px-4 py-8 max-w-5xl">
 
 <div id="dashboardView" class="">
+    <nav id="popularApps" aria-label="Aplikasi pilihan">
+        <div class="picks-heading">
+            <h2>Pilihan populer</h2>
+            <a href="https://amc.web.id/prompts/" target="_blank" rel="noopener noreferrer">
+                Prompt &amp; Skill AI Gratis
+                <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg>
+            </a>
+        </div>
+        <div class="picks-list">
+            <button type="button" data-pick="gemini">
+                <img src="./icons/order-gemini.webp" alt="" width="46" height="46" decoding="async">
+                <span>Gemini <span>AI Pro</span></span>
+            </button>
+            <button type="button" data-pick="chatgpt">
+                <img src="./icons/order-chatgpt.webp" alt="" width="46" height="46" decoding="async">
+                <span>ChatGPT <span>Plus</span></span>
+            </button>
+            <button type="button" data-pick="claude">
+                <img src="./icons/order-claude.webp" alt="" width="46" height="46" decoding="async">
+                <span>Claude <span>Pro</span></span>
+            </button>
+            <button type="button" data-pick="canva">
+                <img src="./icons/order-canva.webp" alt="" width="46" height="46" decoding="async">
+                <span>Canva <span>Pro</span></span>
+            </button>
+            <button type="button" data-pick="capcut">
+                <img src="./icons/order-capcut.webp" alt="" width="46" height="46" decoding="async">
+                <span>CapCut <span>Pro</span></span>
+            </button>
+        </div>
+    </nav>
+    <script>
+    // Capture taps even while the rest of the page and deferred scripts are loading.
+    const finishPopularApps = (() => {
+        const nav = document.getElementById('popularApps');
+        let ready = false;
+        let pending;
+        nav.addEventListener('click', event => {
+            const button = event.target.closest('[data-pick]');
+            if(!button || button.disabled) return;
+            if(ready) return openPopularApp(button);
+            pending?.removeAttribute('aria-busy');
+            pending = button;
+            pending.setAttribute('aria-busy', 'true');
+        });
+        return () => {
+            ready = true;
+            updatePopularApps();
+            if(!pending) return;
+            pending.removeAttribute('aria-busy');
+            if(!nav.closest('.hidden')) openPopularApp(pending);
+            pending = null;
+        };
+    })();
+    </script>
     <div id="dashboardMemberOverlay" class="amc-member-overlay-wrap" role="region" aria-label="Gabung jadi Member Gratis">
         <div class="amc-member-overlay-card">
             <button type="button" class="amc-member-overlay-close" onclick="dismissDashboardMemberOverlay()" aria-label="Tutup banner member" title="Tutup">
@@ -7778,7 +7836,7 @@ html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {
                     <span>Member AMC · Gratis</span>
                 </div>
                 <h2 class="amc-member-overlay-title">Gabung jadi Member Gratis</h2>
-                <p class="amc-member-overlay-desc">Daftar cepat pakai Username, Email &amp; Password tanpa harus Gmail. Akses Saldo, Koin Reward &amp; Riwayat Order otomatis tercatat di Firebase.</p>
+                <p class="amc-member-overlay-desc">Simpan riwayat pesanan, cek saldo, dan kumpulkan koin dengan akun AMC.</p>
             </div>
             <div class="amc-member-overlay-actions">
                 <button type="button" id="dashboardMemberRegisterBtn" class="amc-member-gmail-btn" onclick="openAmcAuthGate('register')">
@@ -7850,7 +7908,7 @@ html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {
                         <div class="flex items-center justify-between gap-3 mb-3">
                             <div class="flex items-center gap-2.5">
                                 <div class="w-8 h-8 rounded-xl bg-white border border-sky-100 shadow-sm flex items-center justify-center flex-shrink-0 p-1">
-                                    <img src="./amc-logo-v2.png" alt="AMC" class="w-full h-full object-contain">
+                                    <img decoding="async" loading="lazy" src="./icons/order-amc.webp" alt="AMC" class="w-full h-full object-contain">
                                 </div>
                                 <div>
                                     <p class="font-extrabold text-slate-900 text-sm">Notifikasi AMC</p>
@@ -7868,7 +7926,7 @@ html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {
                         <div id="dashboardNotificationPopoverList" class="space-y-3">
         <div class="rounded-2xl border border-sky-100 bg-white/75 p-3.5 flex items-start gap-3">
             <div class="w-10 h-10 rounded-2xl border border-sky-100 bg-white shadow-sm flex items-center justify-center flex-shrink-0 p-1.5 overflow-hidden">
-                <img src="./amc-logo-v2.png" alt="AMC" class="w-full h-full object-contain">
+                <img decoding="async" loading="lazy" src="./icons/order-amc.webp" alt="AMC" class="w-full h-full object-contain">
             </div>
             <div class="min-w-0">
                 <p class="font-extrabold text-slate-900 text-sm flex items-center gap-2">Belum ada promo baru</p>
@@ -8056,7 +8114,7 @@ html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {
                 <button onclick="setOrderTab('order-aplikasi')" class="interactable text-xs font-extrabold text-sky-600 bg-sky-50 border border-sky-100 px-3 py-1.5 rounded-full">Lihat Semua</button>
             </div>
             <div id="dashboardRekomendasiList" class="space-y-1"><div class="layanan-favorit-item">
-        <img src="./logo-netflix.jpg" alt="Netflix" class="w-10 h-10 rounded-2xl object-cover bg-sky-50 border border-sky-100 flex-shrink-0" onerror="this.onerror=null;this.src='./amc-logo-v2.png'">
+        <img decoding="async" loading="lazy" src="./logo-netflix.jpg" alt="Netflix" class="w-10 h-10 rounded-2xl object-cover bg-sky-50 border border-sky-100 flex-shrink-0" onerror="this.onerror=null;this.src='./amc-logo-v2.png'">
         <div class="flex-1 min-w-0">
             <div class="flex items-center gap-2 mb-0.5 flex-wrap">
                 <span class="layanan-id-badge">NETFLIX</span>
@@ -8071,7 +8129,7 @@ html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {
             <button onclick="quickOrderService('netflix')" class="interactable mt-1 px-3 py-1.5 bg-sky-50 border border-sky-200 text-sky-600 rounded-lg font-extrabold text-[11px]">Order</button>
         </div>
     </div><div class="layanan-favorit-item">
-        <img src="./logo-canva.jpg" alt="Canva Pro / Edu" class="w-10 h-10 rounded-2xl object-cover bg-sky-50 border border-sky-100 flex-shrink-0" onerror="this.onerror=null;this.src='./amc-logo-v2.png'">
+        <img decoding="async" loading="lazy" src="./icons/order-canva.webp" alt="Canva Pro / Edu" class="w-10 h-10 rounded-2xl object-cover bg-sky-50 border border-sky-100 flex-shrink-0" onerror="this.onerror=null;this.src='./amc-logo-v2.png'">
         <div class="flex-1 min-w-0">
             <div class="flex items-center gap-2 mb-0.5 flex-wrap">
                 <span class="layanan-id-badge">CANVA</span>
@@ -8086,7 +8144,7 @@ html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {
             <button onclick="quickOrderService('canva')" class="interactable mt-1 px-3 py-1.5 bg-sky-50 border border-sky-200 text-sky-600 rounded-lg font-extrabold text-[11px]">Order</button>
         </div>
     </div><div class="layanan-favorit-item">
-        <img src="./logo-capcut.jpg" alt="CapCut Pro" class="w-10 h-10 rounded-2xl object-cover bg-sky-50 border border-sky-100 flex-shrink-0" onerror="this.onerror=null;this.src='./amc-logo-v2.png'">
+        <img decoding="async" loading="lazy" src="./icons/order-capcut.webp" alt="CapCut Pro" class="w-10 h-10 rounded-2xl object-cover bg-sky-50 border border-sky-100 flex-shrink-0" onerror="this.onerror=null;this.src='./amc-logo-v2.png'">
         <div class="flex-1 min-w-0">
             <div class="flex items-center gap-2 mb-0.5 flex-wrap">
                 <span class="layanan-id-badge">CAPCUT</span>
@@ -8101,7 +8159,7 @@ html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {
             <button onclick="quickOrderService('capcut')" class="interactable mt-1 px-3 py-1.5 bg-sky-50 border border-sky-200 text-sky-600 rounded-lg font-extrabold text-[11px]">Order</button>
         </div>
     </div><div class="layanan-favorit-item">
-        <img src="./logo-youtube.jpg" alt="YouTube Premium" class="w-10 h-10 rounded-2xl object-cover bg-sky-50 border border-sky-100 flex-shrink-0" onerror="this.onerror=null;this.src='./amc-logo-v2.png'">
+        <img decoding="async" loading="lazy" src="./logo-youtube.jpg" alt="YouTube Premium" class="w-10 h-10 rounded-2xl object-cover bg-sky-50 border border-sky-100 flex-shrink-0" onerror="this.onerror=null;this.src='./amc-logo-v2.png'">
         <div class="flex-1 min-w-0">
             <div class="flex items-center gap-2 mb-0.5 flex-wrap">
                 <span class="layanan-id-badge">YOUTUBE</span>
@@ -8280,34 +8338,7 @@ html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {
                 </button>
 
                 <!-- Product Grid -->
-                <div id="productGrid" class="products-grid"><div class="prod-card interactable" role="button" tabindex="0" onclick="openService('adobe')" onkeydown="if(event.key==='Enter'||event.key===' '){openService('adobe')}"><div class="relative aspect-square bg-slate-100">
-                <img src="./logo-adobe.jpg" alt="Adobe Creative Cloud" class="prod-img" loading="lazy" onerror="this.style.background='#e2e8f0'"><span class="prod-badge" style="">Populer</span></div><div class="p-2.5 pb-3"><p class="text-xs font-bold text-slate-800 leading-snug truncate">Adobe Creative Cloud</p><p class="text-[10px] text-slate-400 mt-0.5 leading-tight line-clamp-1">All Apps 20+ · Stok sedikit</p></div></div><div class="prod-card interactable" role="button" tabindex="0" onclick="openService('alight')" onkeydown="if(event.key==='Enter'||event.key===' '){openService('alight')}"><div class="relative aspect-square bg-slate-100">
-                <img src="./logo-alightmotion.jpg" alt="Alight Motion" class="prod-img" loading="lazy" onerror="this.style.background='#e2e8f0'"><span class="prod-badge" style="">Populer</span></div><div class="p-2.5 pb-3"><p class="text-xs font-bold text-slate-800 leading-snug truncate">Alight Motion</p><p class="text-[10px] text-slate-400 mt-0.5 leading-tight line-clamp-1">Edit video profesional di genggaman</p></div></div><div class="prod-card interactable" role="button" tabindex="0" onclick="openService('capcut')" onkeydown="if(event.key==='Enter'||event.key===' '){openService('capcut')}"><div class="relative aspect-square bg-slate-100">
-                <img src="./logo-capcut.jpg" alt="CapCut Pro" class="prod-img" loading="lazy" onerror="this.style.background='#e2e8f0'"><span class="prod-badge" style="background:linear-gradient(135deg,#f97316,#ef4444)">Stok Terbatas</span></div><div class="p-2.5 pb-3"><p class="text-xs font-bold text-slate-800 leading-snug truncate">CapCut Pro</p><p class="text-[10px] text-slate-400 mt-0.5 leading-tight line-clamp-1">Private · Full Garansi · No Rush</p></div></div><div class="prod-card interactable" role="button" tabindex="0" onclick="openService('canva')" onkeydown="if(event.key==='Enter'||event.key===' '){openService('canva')}"><div class="relative aspect-square bg-slate-100">
-                <img src="./logo-canva.jpg" alt="Canva Pro / Edu" class="prod-img" loading="lazy" onerror="this.style.background='#e2e8f0'"><span class="prod-badge" style="">Populer</span></div><div class="p-2.5 pb-3"><p class="text-xs font-bold text-slate-800 leading-snug truncate">Canva Pro / Edu</p><p class="text-[10px] text-slate-400 mt-0.5 leading-tight line-clamp-1">Akses 1000+ Template dan Font</p></div></div><div class="prod-card interactable" role="button" tabindex="0" onclick="openService('meitu')" onkeydown="if(event.key==='Enter'||event.key===' '){openService('meitu')}"><div class="relative aspect-square bg-slate-100">
-                <img src="./logo-meitu.jpg" alt="Meitu" class="prod-img" loading="lazy" onerror="this.style.background='#e2e8f0'"><span class="prod-badge" style="background:linear-gradient(135deg,#f97316,#ef4444)">Stok Terbatas</span></div><div class="p-2.5 pb-3"><p class="text-xs font-bold text-slate-800 leading-snug truncate">Meitu</p><p class="text-[10px] text-slate-400 mt-0.5 leading-tight line-clamp-1">Edit foto AI premium</p></div></div><div class="prod-card interactable" role="button" tabindex="0" onclick="openService('picsart')" onkeydown="if(event.key==='Enter'||event.key===' '){openService('picsart')}"><div class="relative aspect-square bg-slate-100">
-                <img src="./logo-picsart.jpg" alt="Picsart" class="prod-img" loading="lazy" onerror="this.style.background='#e2e8f0'"><span class="prod-badge" style="background:linear-gradient(135deg,#7dd3fc,#38bdf8)">Baru</span></div><div class="p-2.5 pb-3"><p class="text-xs font-bold text-slate-800 leading-snug truncate">Picsart</p><p class="text-[10px] text-slate-400 mt-0.5 leading-tight line-clamp-1">Edit foto &amp; video kreatif</p></div></div><div class="prod-card interactable maintenance" role="button" tabindex="0" onclick="showMaintenanceAlert('ChatGPT')" onkeydown="if(event.key==='Enter'||event.key===' '){showMaintenanceAlert('ChatGPT')}"><div class="relative aspect-square bg-slate-100">
-                <img src="./logo-chatgpt.jpg" alt="ChatGPT" class="prod-img" loading="lazy" onerror="this.style.background='#e2e8f0'"><div class="maintenance-overlay"><span class="maintenance-tag">Maintenance</span></div></div><div class="p-2.5 pb-3"><p class="text-xs font-bold text-slate-800 leading-snug truncate">ChatGPT</p><p class="text-[10px] text-orange-400 mt-0.5 leading-tight line-clamp-1">Sedang tidak tersedia</p></div></div><div class="prod-card interactable" role="button" tabindex="0" onclick="openService('gemini')" onkeydown="if(event.key==='Enter'||event.key===' '){openService('gemini')}"><div class="relative aspect-square bg-slate-100">
-                <img src="./logo-gemini.jpg" alt="Gemini AI Pro" class="prod-img" loading="lazy" onerror="this.style.background='#e2e8f0'"><span class="prod-badge" style="background:linear-gradient(135deg,#7dd3fc,#38bdf8)">Baru</span></div><div class="p-2.5 pb-3"><p class="text-xs font-bold text-slate-800 leading-snug truncate">Gemini AI Pro</p><p class="text-[10px] text-slate-400 mt-0.5 leading-tight line-clamp-1">Veo 3 · Google Drive 2TB ·</p></div></div><div class="prod-card interactable maintenance" role="button" tabindex="0" onclick="showMaintenanceAlert('Grok AI')" onkeydown="if(event.key==='Enter'||event.key===' '){showMaintenanceAlert('Grok AI')}"><div class="relative aspect-square bg-slate-100">
-                <img src="./logo-supergrok.jpg" alt="Grok AI" class="prod-img" loading="lazy" onerror="this.style.background='#e2e8f0'"><span class="prod-badge" style="">Promo</span><div class="maintenance-overlay"><span class="maintenance-tag">Maintenance</span></div></div><div class="p-2.5 pb-3"><p class="text-xs font-bold text-slate-800 leading-snug truncate">Grok AI</p><p class="text-[10px] text-orange-400 mt-0.5 leading-tight line-clamp-1">Sedang tidak tersedia</p></div></div><div class="prod-card interactable" role="button" tabindex="0" onclick="openService('netflix')" onkeydown="if(event.key==='Enter'||event.key===' '){openService('netflix')}"><div class="relative aspect-square bg-slate-100">
-                <img src="./logo-netflix.jpg" alt="Netflix" class="prod-img" loading="lazy" onerror="this.style.background='#e2e8f0'"><span class="prod-badge" style="">Populer</span></div><div class="p-2.5 pb-3"><p class="text-xs font-bold text-slate-800 leading-snug truncate">Netflix</p><p class="text-[10px] text-slate-400 mt-0.5 leading-tight line-clamp-1">Premium· Full Garansi · No Rush</p></div></div><div class="prod-card interactable" role="button" tabindex="0" onclick="openService('hbomax')" onkeydown="if(event.key==='Enter'||event.key===' '){openService('hbomax')}"><div class="relative aspect-square bg-slate-100">
-                <img src="./logo-hbomax.jpg" alt="HBO Max" class="prod-img" loading="lazy" onerror="this.style.background='#e2e8f0'"><span class="prod-badge" style="background:linear-gradient(135deg,#f97316,#ef4444)">Stok Terbatas</span></div><div class="p-2.5 pb-3"><p class="text-xs font-bold text-slate-800 leading-snug truncate">HBO Max</p><p class="text-[10px] text-slate-400 mt-0.5 leading-tight line-clamp-1">Premium &amp; Standar · 30 Hari</p></div></div><div class="prod-card interactable" role="button" tabindex="0" onclick="openService('youtube')" onkeydown="if(event.key==='Enter'||event.key===' '){openService('youtube')}"><div class="relative aspect-square bg-slate-100">
-                <img src="./logo-youtube.jpg" alt="YouTube Premium" class="prod-img" loading="lazy" onerror="this.style.background='#e2e8f0'"><span class="prod-badge" style="">Populer</span></div><div class="p-2.5 pb-3"><p class="text-xs font-bold text-slate-800 leading-snug truncate">YouTube Premium</p><p class="text-[10px] text-slate-400 mt-0.5 leading-tight line-clamp-1">Sudah termasuk YouTube Music</p></div></div><div class="prod-card interactable" role="button" tabindex="0" onclick="openService('viu')" onkeydown="if(event.key==='Enter'||event.key===' '){openService('viu')}"><div class="relative aspect-square bg-slate-100">
-                <img src="./logo-viu.jpg" alt="Viu" class="prod-img" loading="lazy" onerror="this.style.background='#e2e8f0'"><span class="prod-badge" style="background:linear-gradient(135deg,#f97316,#ef4444)">Stok Terbatas</span></div><div class="p-2.5 pb-3"><p class="text-xs font-bold text-slate-800 leading-snug truncate">Viu</p><p class="text-[10px] text-slate-400 mt-0.5 leading-tight line-clamp-1">Drama Asia &amp; konten premium</p></div></div><div class="prod-card interactable" role="button" tabindex="0" onclick="openService('wetv')" onkeydown="if(event.key==='Enter'||event.key===' '){openService('wetv')}"><div class="relative aspect-square bg-slate-100">
-                <img src="./logo-wetv.jpg" alt="WeTV" class="prod-img" loading="lazy" onerror="this.style.background='#e2e8f0'"><span class="prod-badge" style="">Populer</span></div><div class="p-2.5 pb-3"><p class="text-xs font-bold text-slate-800 leading-snug truncate">WeTV</p><p class="text-[10px] text-slate-400 mt-0.5 leading-tight line-clamp-1">Drama Asia &amp; konten VIP</p></div></div><div class="prod-card interactable" role="button" tabindex="0" onclick="openService('wink')" onkeydown="if(event.key==='Enter'||event.key===' '){openService('wink')}"><div class="relative aspect-square bg-slate-100">
-                <img src="./logo-wink.jpg" alt="Wink" class="prod-img" loading="lazy" onerror="this.style.background='#e2e8f0'"><span class="prod-badge" style="background:linear-gradient(135deg,#7dd3fc,#38bdf8)">Baru</span></div><div class="p-2.5 pb-3"><p class="text-xs font-bold text-slate-800 leading-snug truncate">Wink</p><p class="text-[10px] text-slate-400 mt-0.5 leading-tight line-clamp-1">Peningkatan Kualitas Gambar &amp; Video</p></div></div><div class="prod-card interactable" role="button" tabindex="0" onclick="openService('vidio')" onkeydown="if(event.key==='Enter'||event.key===' '){openService('vidio')}"><div class="relative aspect-square bg-slate-100">
-                <img src="./logo-vidio.jpg" alt="Vidio Platinum" class="prod-img" loading="lazy" onerror="this.style.background='#e2e8f0'"></div><div class="p-2.5 pb-3"><p class="text-xs font-bold text-slate-800 leading-snug truncate">Vidio Platinum</p><p class="text-[10px] text-slate-400 mt-0.5 leading-tight line-clamp-1">Akun Seller · Full Garansi</p></div></div><div class="prod-card interactable" role="button" tabindex="0" onclick="openService('spotify')" onkeydown="if(event.key==='Enter'||event.key===' '){openService('spotify')}"><div class="relative aspect-square bg-slate-100">
-                <img src="./logo-spotify.jpg" alt="Spotify" class="prod-img" loading="lazy" onerror="this.style.background='#e2e8f0'"><span class="prod-badge" style="">Populer</span></div><div class="p-2.5 pb-3"><p class="text-xs font-bold text-slate-800 leading-snug truncate">Spotify</p><p class="text-[10px] text-slate-400 mt-0.5 leading-tight line-clamp-1">Nikmati musik tanpa batas</p></div></div><div class="prod-card interactable" role="button" tabindex="0" onclick="openService('applemusic')" onkeydown="if(event.key==='Enter'||event.key===' '){openService('applemusic')}"><div class="relative aspect-square bg-slate-100">
-                <img src="./logo-applemusic.jpg" alt="Apple Music" class="prod-img" loading="lazy" onerror="this.style.background='#e2e8f0'"><span class="prod-badge" style="background:linear-gradient(135deg,#7dd3fc,#38bdf8)">Baru</span></div><div class="p-2.5 pb-3"><p class="text-xs font-bold text-slate-800 leading-snug truncate">Apple Music</p><p class="text-[10px] text-slate-400 mt-0.5 leading-tight line-clamp-1">Streaming musik premium Apple</p></div></div><div class="prod-card interactable" role="button" tabindex="0" onclick="openService('discord')" onkeydown="if(event.key==='Enter'||event.key===' '){openService('discord')}"><div class="relative aspect-square bg-slate-100">
-                <img src="./logo-discord.jpg" alt="Discord Nitro" class="prod-img" loading="lazy" onerror="this.style.background='#e2e8f0'"><span class="prod-badge" style="">Populer</span></div><div class="p-2.5 pb-3"><p class="text-xs font-bold text-slate-800 leading-snug truncate">Discord Nitro</p><p class="text-[10px] text-slate-400 mt-0.5 leading-tight line-clamp-1">Server boost &amp; fitur premium</p></div></div><div class="prod-card interactable" role="button" tabindex="0" onclick="openService('getcontact')" onkeydown="if(event.key==='Enter'||event.key===' '){openService('getcontact')}"><div class="relative aspect-square bg-slate-100">
-                <img src="./logo-getcontact.jpg" alt="GetContact" class="prod-img" loading="lazy" onerror="this.style.background='#e2e8f0'"><span class="prod-badge" style="background:linear-gradient(135deg,#7dd3fc,#38bdf8)">Baru</span></div><div class="p-2.5 pb-3"><p class="text-xs font-bold text-slate-800 leading-snug truncate">GetContact</p><p class="text-[10px] text-slate-400 mt-0.5 leading-tight line-clamp-1">Identifikasi nomor &amp; spam</p></div></div><div class="prod-card interactable" role="button" tabindex="0" onclick="openService('zoom')" onkeydown="if(event.key==='Enter'||event.key===' '){openService('zoom')}"><div class="relative aspect-square bg-slate-100">
-                <img src="./logo-zoom.jpg" alt="Zoom" class="prod-img" loading="lazy" onerror="this.style.background='#e2e8f0'"><span class="prod-badge" style="">Populer</span></div><div class="p-2.5 pb-3"><p class="text-xs font-bold text-slate-800 leading-snug truncate">Zoom</p><p class="text-[10px] text-slate-400 mt-0.5 leading-tight line-clamp-1">Meeting profesional tanpa batas waktu</p></div></div><div class="prod-card interactable" role="button" tabindex="0" onclick="openService('vpnexpress')" onkeydown="if(event.key==='Enter'||event.key===' '){openService('vpnexpress')}"><div class="relative aspect-square bg-slate-100">
-                <img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2222%22%20fill%3D%22%23dbeafe%22/%3E%3Cpath%20d%3D%22M50%2C14%20L76%2C26%20L76%2C56%20Q76%2C74%2050%2C84%20Q24%2C74%2024%2C56%20L24%2C26%20Z%22%20fill%3D%22none%22%20stroke%3D%22%230369a1%22%20stroke-width%3D%224.5%22/%3E%3Cpath%20d%3D%22M50%2C14%20L76%2C26%20L76%2C56%20Q76%2C74%2050%2C84%20Q24%2C74%2024%2C56%20L24%2C26%20Z%22%20fill%3D%22%230369a1%22%20opacity%3D%220.1%22/%3E%3Cpath%20d%3D%22M37%2C50%20L46%2C60%20L64%2C40%22%20stroke%3D%22%230369a1%22%20stroke-width%3D%225.5%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E" alt="VPN Express" class="prod-img" loading="lazy" onerror="this.style.background='#e2e8f0'"><span class="prod-badge" style="">Populer</span></div><div class="p-2.5 pb-3"><p class="text-xs font-bold text-slate-800 leading-snug truncate">VPN Express</p><p class="text-[10px] text-slate-400 mt-0.5 leading-tight line-clamp-1">Cepat &amp; aman di semua device</p></div></div><div class="prod-card interactable" role="button" tabindex="0" onclick="openService('vpnhma')" onkeydown="if(event.key==='Enter'||event.key===' '){openService('vpnhma')}"><div class="relative aspect-square bg-slate-100">
-                <img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2222%22%20fill%3D%22%23e0f2fe%22/%3E%3Cpath%20d%3D%22M50%2C14%20L76%2C26%20L76%2C56%20Q76%2C74%2050%2C84%20Q24%2C74%2024%2C56%20L24%2C26%20Z%22%20fill%3D%22none%22%20stroke%3D%22%230369a1%22%20stroke-width%3D%224.5%22/%3E%3Cpath%20d%3D%22M50%2C14%20L76%2C26%20L76%2C56%20Q76%2C74%2050%2C84%20Q24%2C74%2024%2C56%20L24%2C26%20Z%22%20fill%3D%22%230369a1%22%20opacity%3D%220.1%22/%3E%3Ctext%20x%3D%2250%22%20y%3D%2257%22%20font-family%3D%22Arial%2Csans-serif%22%20font-size%3D%2214%22%20font-weight%3D%22900%22%20fill%3D%22%230c4a6e%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22middle%22%20letter-spacing%3D%221%22%3EHMA%3C/text%3E%3C/svg%3E" alt="VPN Hide My Ass" class="prod-img" loading="lazy" onerror="this.style.background='#e2e8f0'"><span class="prod-badge" style="background:linear-gradient(135deg,#7dd3fc,#38bdf8)">Baru</span></div><div class="p-2.5 pb-3"><p class="text-xs font-bold text-slate-800 leading-snug truncate">VPN Hide My Ass</p><p class="text-[10px] text-slate-400 mt-0.5 leading-tight line-clamp-1">Privasi &amp; keamanan terjamin</p></div></div><div class="prod-card interactable" role="button" tabindex="0" onclick="openService('vpnsurfshark')" onkeydown="if(event.key==='Enter'||event.key===' '){openService('vpnsurfshark')}"><div class="relative aspect-square bg-slate-100">
-                <img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2222%22%20fill%3D%22%23dbeafe%22/%3E%3Cpath%20d%3D%22M50%2C14%20L76%2C26%20L76%2C56%20Q76%2C74%2050%2C84%20Q24%2C74%2024%2C56%20L24%2C26%20Z%22%20fill%3D%22none%22%20stroke%3D%22%230369a1%22%20stroke-width%3D%224.5%22/%3E%3Cpath%20d%3D%22M50%2C14%20L76%2C26%20L76%2C56%20Q76%2C74%2050%2C84%20Q24%2C74%2024%2C56%20L24%2C26%20Z%22%20fill%3D%22%230369a1%22%20opacity%3D%220.1%22/%3E%3Cpath%20d%3D%22M32%2C56%20Q42%2C40%2050%2C48%20Q58%2C56%2062%2C42%20L68%2C56%22%20stroke%3D%22%230369a1%22%20stroke-width%3D%225%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E" alt="VPN Surfshark" class="prod-img" loading="lazy" onerror="this.style.background='#e2e8f0'"><span class="prod-badge" style="background:linear-gradient(135deg,#f97316,#ef4444)">Stok Terbatas</span></div><div class="p-2.5 pb-3"><p class="text-xs font-bold text-slate-800 leading-snug truncate">VPN Surfshark</p><p class="text-[10px] text-slate-400 mt-0.5 leading-tight line-clamp-1">Multi-device · No logs policy</p></div></div><div class="prod-card interactable" role="button" tabindex="0" onclick="openService('kiro_ai')" onkeydown="if(event.key==='Enter'||event.key===' '){openService('kiro_ai')}"><div class="relative aspect-square bg-slate-100">
-                <img src="./logo.jpg" alt="Kiro AI" class="prod-img" loading="lazy" onerror="this.style.background='#e2e8f0'"></div><div class="p-2.5 pb-3"><p class="text-xs font-bold text-slate-800 leading-snug truncate">Kiro AI</p><p class="text-[10px] text-slate-400 mt-0.5 leading-tight line-clamp-1">Paket Pro memberikan akses lebih luas ke ekosistem Agentic IDE milik Amazon (AWS). Kiro Pro, 1000 Credit</p></div></div><div class="prod-card interactable" role="button" tabindex="0" onclick="openService('linear-app')" onkeydown="if(event.key==='Enter'||event.key===' '){openService('linear-app')}"><div class="relative aspect-square bg-slate-100">
-                <img src="./images.jpeg" alt="Linear App" class="prod-img" loading="lazy" onerror="this.style.background='#e2e8f0'"></div><div class="p-2.5 pb-3"><p class="text-xs font-bold text-slate-800 leading-snug truncate">Linear App</p><p class="text-[10px] text-slate-400 mt-0.5 leading-tight line-clamp-1">Linear adalah perangkat lunak manajemen proyek dan pelacakan masalah yang dirancang khusus untuk tim produk dan engineering.</p></div></div><div class="prod-card interactable" role="button" tabindex="0" onclick="openService('moclaw_ai')" onkeydown="if(event.key==='Enter'||event.key===' '){openService('moclaw_ai')}"><div class="relative aspect-square bg-slate-100">
-                <img src="./logo (1).jpg" alt="Moclaw AI" class="prod-img" loading="lazy" onerror="this.style.background='#e2e8f0'"></div><div class="p-2.5 pb-3"><p class="text-xs font-bold text-slate-800 leading-snug truncate">Moclaw AI</p><p class="text-[10px] text-slate-400 mt-0.5 leading-tight line-clamp-1">Moclaw AI adalah asisten AI personal berbasis cloud yang dirancang untuk bekerja secara otonom guna mengotomatiskan tugas-tugas harian tanpa perlu instalasi atau keahlian teknis khusus. Moclaw AI Pro, 1000 Credit</p></div></div></div>
+                <div id="productGrid" class="products-grid"></div>
 
                 <!-- Variant Panel -->
                 <div id="variantPanel">
@@ -8503,7 +8534,7 @@ html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <button type="button" data-payment-method="qris" onclick="setPaymentMethod('qris')" class="payment-method-option interactable active">
                         <div class="bg-white p-2 rounded-xl border border-sky-100 shadow-sm w-11 h-11 flex items-center justify-center overflow-hidden flex-shrink-0">
-                            <img src="./logo-qris.jpg" alt="QRIS" class="w-full h-full object-contain">
+                            <img decoding="async" loading="lazy" src="./logo-qris.jpg" alt="QRIS" class="w-full h-full object-contain">
                         </div>
                         <div class="flex-1 min-w-0">
                             <h3 class="font-bold text-slate-900 text-sm">QRIS</h3>
@@ -9023,7 +9054,7 @@ html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {
         <div class="amc-notif-hero flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div class="flex items-start gap-3.5 min-w-0">
                 <div class="w-12 h-12 rounded-2xl bg-white border border-sky-200 shadow-sm flex items-center justify-center flex-shrink-0 p-2 overflow-hidden">
-                    <img src="./amc-logo-v2.png" alt="AMC" class="w-full h-full object-contain">
+                    <img decoding="async" loading="lazy" src="./icons/order-amc.webp" alt="AMC" class="w-full h-full object-contain">
                 </div>
                 <div class="min-w-0">
                     <div class="flex items-center gap-2 flex-wrap">
@@ -9119,7 +9150,7 @@ html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {
         <div id="notificationList" class="space-y-3">
         <div class="rounded-2xl border border-sky-100 bg-white/75 p-3.5 flex items-start gap-3">
             <div class="w-10 h-10 rounded-2xl border border-sky-100 bg-white shadow-sm flex items-center justify-center flex-shrink-0 p-1.5 overflow-hidden">
-                <img src="./amc-logo-v2.png" alt="AMC" class="w-full h-full object-contain">
+                <img decoding="async" loading="lazy" src="./icons/order-amc.webp" alt="AMC" class="w-full h-full object-contain">
             </div>
             <div class="min-w-0">
                 <p class="font-extrabold text-slate-900 text-sm flex items-center gap-2">Belum ada notifikasi baru di sesi ini</p>
@@ -9745,7 +9776,7 @@ html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {
                         <!-- Status Per Nominal & Preview -->
                         <div class="flex flex-wrap items-center gap-1.5 pt-1" id="ownerDepositQrNominalBadges"></div>
                         <div id="ownerDepositQrisPreviewWrap" class="hidden flex items-center gap-3 p-2.5 bg-white rounded-xl border border-sky-100">
-                            <img id="ownerDepositQrisPreviewImg" src="" alt="Preview QRIS Deposit" class="w-16 h-16 object-contain rounded-lg border border-slate-200 bg-slate-50">
+                            <img id="ownerDepositQrisPreviewImg" decoding="async" loading="lazy" alt="Preview QRIS Deposit" class="w-16 h-16 object-contain rounded-lg border border-slate-200 bg-slate-50">
                             <div class="text-[11px] text-slate-600 leading-relaxed">
                                 <p id="ownerDepositQrisPreviewTitle" class="font-bold text-emerald-700">✓ Preview QRIS Deposit Aktif</p>
                                 <p>Gambar QRIS ini langsung tampil saat user memilih nominal deposit.</p>
@@ -10308,7 +10339,7 @@ html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {
                                 <p class="text-[11px] text-slate-500 leading-relaxed">Tempel link Google Drive barcode QRIS untuk pesanan Buzzer (Instagram, TikTok, Facebook, YouTube, Shopee, CapCut, Telegram).</p>
                                 <input id="ownerBuzzerQrisUrl" type="text" oninput="ownerPreviewBuzzerQris()" class="clean-input interactable w-full p-2.5 rounded-xl text-xs bg-white" placeholder="Contoh: https://drive.google.com/file/d/.../view">
                                 <div id="ownerBuzzerQrisPreviewWrap" class="hidden flex items-center gap-3 p-2 bg-white rounded-xl border border-sky-100">
-                                    <img id="ownerBuzzerQrisPreview" src="" alt="Preview QRIS Buzzer" class="w-16 h-16 object-contain rounded-lg border border-slate-100 bg-slate-50" onerror="this.src='https://placehold.co/200x200/fee2e2/991b1b?text=Gagal+Muat';">
+                                    <img id="ownerBuzzerQrisPreview" decoding="async" loading="lazy" alt="Preview QRIS Buzzer" class="w-16 h-16 object-contain rounded-lg border border-slate-100 bg-slate-50" onerror="this.src='https://placehold.co/200x200/fee2e2/991b1b?text=Gagal+Muat';">
                                     <div class="min-w-0 flex-1">
                                         <p class="text-xs font-bold text-slate-800">Preview QRIS Buzzer</p>
                                         <p class="text-[10px] text-slate-400 truncate mt-0.5" id="ownerBuzzerQrisPreviewText"></p>
@@ -10331,7 +10362,7 @@ html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {
                                 <p class="text-[11px] text-slate-500 leading-relaxed">Tempel link Google Drive barcode QRIS untuk Top Up Game (MLBB, Roblox, FF, PUBG, dll).</p>
                                 <input id="ownerGameQrisUrl" type="text" oninput="ownerPreviewGameQris()" class="clean-input interactable w-full p-2.5 rounded-xl text-xs bg-white" placeholder="Contoh: https://drive.google.com/file/d/.../view">
                                 <div id="ownerGameQrisPreviewWrap" class="hidden flex items-center gap-3 p-2 bg-white rounded-xl border border-sky-100">
-                                    <img id="ownerGameQrisPreview" src="" alt="Preview QRIS Game" class="w-16 h-16 object-contain rounded-lg border border-slate-100 bg-slate-50" onerror="this.src='https://placehold.co/200x200/fee2e2/991b1b?text=Gagal+Muat';">
+                                    <img id="ownerGameQrisPreview" decoding="async" loading="lazy" alt="Preview QRIS Game" class="w-16 h-16 object-contain rounded-lg border border-slate-100 bg-slate-50" onerror="this.src='https://placehold.co/200x200/fee2e2/991b1b?text=Gagal+Muat';">
                                     <div class="min-w-0 flex-1">
                                         <p class="text-xs font-bold text-slate-800">Preview QRIS Game</p>
                                         <p class="text-[10px] text-slate-400 truncate mt-0.5" id="ownerGameQrisPreviewText"></p>
@@ -11937,7 +11968,7 @@ html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {
                 <div class="amc-receipt-card">
                     <div class="amc-receipt-payer">
                         <div class="amc-receipt-payer-ico">
-                            <img src="./amc-logo-v2.png" alt="AMC" class="w-full h-full object-contain">
+                            <img decoding="async" loading="lazy" src="./icons/order-amc.webp" alt="AMC" class="w-full h-full object-contain">
                         </div>
                         <div class="min-w-0 flex-1">
                             <p id="invoiceBuyerName" class="text-xs font-extrabold text-slate-900 truncate">-</p>
@@ -12139,7 +12170,7 @@ html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {
     <div class="relative w-full max-w-sm rounded-3xl bg-white shadow-2xl border border-sky-100 overflow-hidden">
         <div class="px-6 pt-6 pb-5 text-white text-center relative" style="background:linear-gradient(135deg,#38bdf8 0%,#0ea5e9 55%,#0284c7 100%)">
             <div class="w-16 h-16 mx-auto rounded-2xl shadow-lg ring-4 ring-white/30 flex items-center justify-center p-1.5 relative" style="background:#ffffff">
-                <img src="./amc-logo-v2.png?v=w20261124" alt="AMC Order" class="w-full h-full object-contain rounded-xl">
+                <img decoding="async" loading="lazy" src="./amc-logo-v2.png?v=w20261124" alt="AMC Order" class="w-full h-full object-contain rounded-xl">
                 <span class="amc-pwa-bell-ring absolute -top-2 -right-2 w-7 h-7 rounded-full bg-amber-400 border-2 border-white shadow-md items-center justify-center" style="color:#0f172a">
                     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"></path><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"></path></svg>
                 </span>
@@ -12213,7 +12244,7 @@ html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {
             </div>
 
             <div class="qris-wrapper mb-4">
-                <img id="qrisImage" src="./qris.png" alt="QRIS Code" class="w-full h-full object-contain p-1.5 bg-white">
+                <img decoding="async" loading="lazy" id="qrisImage" src="./qris.png" alt="QRIS Code" class="w-full h-full object-contain p-1.5 bg-white">
             </div>
 
             <!-- DYNAMIC INSTRUCTIONS & MANDATORY NOTE -->
@@ -13340,7 +13371,8 @@ window.ownerProdDrop = ownerProdDrop;
 
 function renderOwnerProductOrderList(){
     const wrap = document.getElementById('ownerProductOrderList');
-    if(!wrap) return;
+    // switchOwnerTab('layanan') calls this again when the editor opens.
+    if(!wrap || document.getElementById('owner-tab-layanan').classList.contains('hidden')) return;
     const pool = getPoolByProductMode(_ownerProductOrderMode);
     const query = String(document.getElementById('ownerProductOrderSearch')?.value || '').trim().toLowerCase();
     const rows = pool
@@ -13362,7 +13394,7 @@ function renderOwnerProductOrderList(){
         return `<div draggable="true" ondragstart="ownerProdDragStart(event,'${safeId}')" ondragover="ownerProdDragOver(event)" ondrop="ownerProdDrop(event,'${safeId}')" class="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50/80 hover:bg-sky-50/60 transition-colors cursor-grab">
             <div class="flex items-center gap-2 min-w-0 flex-1">
                 <input type="number" min="1" max="${pool.length}" value="${pos}" onchange="ownerJumpProductOrder('${safeId}', this.value)" title="Ubah nomor urut lalu Enter" class="w-11 px-1.5 py-1 rounded-lg border border-sky-200 bg-white text-center text-xs font-black text-sky-700 flex-shrink-0">
-                <img src="${logoSrc}" alt="${safeName}" class="w-8 h-8 rounded-lg object-contain bg-white border border-slate-200 flex-shrink-0" onerror="this.onerror=null;this.src='./amc-logo-v2.png'">
+                <img decoding="async" loading="lazy" src="${catalogImage(logoSrc)}" alt="${safeName}" class="w-8 h-8 rounded-lg object-contain bg-white border border-slate-200 flex-shrink-0" onerror="this.onerror=null;this.src='./amc-logo-v2.png'">
                 <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-1.5 flex-wrap">
                         <span class="text-xs font-extrabold text-slate-900 truncate">${safeName}</span>
@@ -13717,7 +13749,11 @@ function amcApplyRouteFromLocation(options = {}){
         img.height = 400;
         img.draggable = false;
         if (index === 0 && !clone) img.setAttribute('fetchpriority', 'high');
-        else img.loading = 'lazy';
+        else {
+            img.loading = 'lazy';
+            img.fetchPriority = 'low';
+            img.decoding = 'async';
+        }
         img.src = banner.src;
         inner.append(img);
         slide.append(inner);
@@ -13825,21 +13861,15 @@ function amcApplyRouteFromLocation(options = {}){
     slider.addEventListener('mouseleave', startAutoplay);
     document.addEventListener('visibilitychange', startAutoplay);
     window.addEventListener('amc:seasonal-change', startAutoplay);
-    window.addEventListener('resize', setup);
+    let resizeFrame;
+    window.addEventListener('resize', () => {
+        cancelAnimationFrame(resizeFrame);
+        resizeFrame = requestAnimationFrame(setup);
+    }, { passive: true });
     window.goBannerDot = index => {
         if (Number.isInteger(index) && index >= 0 && index < total) goTo(index);
     };
     setup();
-
-    // ── Scroll performance: lazy load images on scroll ──
-    let lazyScrollTimer;
-    window.addEventListener('scroll', () => {
-        clearTimeout(lazyScrollTimer);
-        lazyScrollTimer = setTimeout(() => {
-            const grid = document.getElementById('productGrid');
-            if(grid) lazyLoadVisibleImages(grid);
-        }, 60);
-    }, { passive: true });
 
 })();
 
@@ -14050,6 +14080,26 @@ function getQrisForOption(opt){
     return '';
 }
 
+// Substitute only the exact catalog artwork we compressed. Custom URLs stay live.
+const catalogThumbnails = new Map([
+    ...['gemini', 'chatgpt', 'canva', 'capcut'].map(id => [`./logo-${id}.jpg`, `./icons/order-${id}.webp`]),
+    ['https://drive.google.com/thumbnail?id=16VD5q4eocPyzSBqoQrViMuvuUq_d9q-u&sz=w1000', './icons/order-claude.webp'],
+    ['https://drive.google.com/thumbnail?id=1-Dzd-D_c57BM5SvXOfry87vxo1zhAjZG&sz=w1000', './icons/order-vpnexpress.webp'],
+    ['https://drive.google.com/thumbnail?id=1G5Jttz7KKnpcTp28tGCdUfKhve87h4O-&sz=w1000', './icons/order-vpnhma.webp'],
+    ['https://drive.google.com/thumbnail?id=1nw4a2rvRbBYtAJelH9li9bRH7a0807DO&sz=w1000', './icons/order-vpnsurfshark.webp'],
+    ['https://drive.google.com/thumbnail?id=1j-wudpOnaWhpS_ouZh1Mz-g2x3gz3TYe&sz=w1000', './icons/order-beautiful-ai.webp'],
+    ['https://drive.google.com/thumbnail?id=1P2xV21wbGYhdnN6kDQ8vsDGRe2CJ7-Eo&sz=w1000', './icons/order-kiro-ai.webp'],
+    ['https://drive.google.com/thumbnail?id=1_vvMd5ZkHyr2lHnhT8X4swGvyQhcBDxB&sz=w1000', './icons/order-linear-app.webp'],
+    ['https://drive.google.com/thumbnail?id=11kAHJSuWeUCM3sMxUbXH5HUZNQNYqpwn&sz=w1000', './icons/order-moclaw-ai.webp'],
+    ['https://drive.google.com/thumbnail?id=1kDDBdRpYEYlVi36i85xlVrS1ZXl0LQXh&sz=w1000', './icons/order-replit-ai.webp'],
+    ['https://drive.google.com/thumbnail?id=1fqcBz5Sf_htmDPA248CPKvauc0AKlyc7&sz=w1000', './icons/order-panda-vpn.webp'],
+    ['https://drive.google.com/thumbnail?id=1WS-WpEY88Eol_owwPhZZ_J7IulD2xudq&sz=w1000', './icons/order-adobe-express.webp']
+]);
+
+function catalogImage(src){
+    return catalogThumbnails.get(src) || src;
+}
+
 function getOptionLogo(opt, fallbackLogo=''){
     return normalizeAssetUrl(opt.logo || opt.image || fallbackLogo || '');
 }
@@ -14246,6 +14296,7 @@ async function loadServiceOverrides(){
             overrides = await res.json();
         }
         applyServiceOverrides(overrides || {});
+        updatePopularApps();
 
         // Fallback load from /settings.json if available
         try {
@@ -14400,7 +14451,7 @@ function renderGameAccountFields(){
     }
     updateGameMethodFields();
     updateHiddenGameInputs();
-    if(typeof lucide !== 'undefined') lucide.createIcons();
+    renderOrderIcons();
 }
 
 function updateGameMethodFields(){
@@ -14439,7 +14490,7 @@ function updateRobloxProfileCard(state, profile = null, message = ''){
         if(img){ img.src = ''; img.classList.add('hidden'); }
         icon?.classList.remove('hidden');
     }
-    if(typeof lucide !== 'undefined') lucide.createIcons();
+    renderOrderIcons();
 }
 
 function resetGameProfile(){
@@ -14569,7 +14620,7 @@ function updateMlProfileCard(state, profile = null, message = ''){
         name.textContent = 'Nickname Mobile Legends';
         meta.textContent = message || 'Isi ID dan server untuk cek nickname.';
     }
-    if(typeof lucide !== 'undefined') lucide.createIcons();
+    renderOrderIcons();
 }
 
 function scheduleMlLookup(){
@@ -14849,7 +14900,7 @@ function updateOrderModeHeaderUI(){
         if(!btn) return;
         btn.className = `flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-black transition-all ${active ? activeCls : inactiveCls}`;
     });
-    if(typeof lucide !== 'undefined') lucide.createIcons();
+    renderOrderIcons();
 }
 
 function setOrderMode(mode){
@@ -14930,6 +14981,13 @@ function updateBuzzerTarget(){
 
 function renderProducts(){
     const grid=document.getElementById('productGrid');
+    // setOrderMode and closeVariant render on entry. Don't build an invisible catalog.
+    const previous = window._productGridBatch;
+    if(previous){
+        cancelAnimationFrame(previous.frame);
+        clearTimeout(previous.timer);
+    }
+    if(!grid || grid.style.display === 'none' || grid.closest('.hidden')) return;
     const pool = activeProductPool().filter(s => !isServiceHidden(s));
     let filtered=currentCat==='semua'?pool:pool.filter(s=>s.cat===currentCat);
     const isBuzzerGrid = currentOrderMode === 'buzzer';
@@ -14939,16 +14997,11 @@ function renderProducts(){
         filtered.forEach(s => { if(!catRank.has(s.cat)) catRank.set(s.cat, catRank.size); });
         filtered = filtered.map((s, idx) => ({ s, idx })).sort((a, b) => (catRank.get(a.s.cat) - catRank.get(b.s.cat)) || (a.idx - b.idx)).map(x => x.s);
     }
-    if(grid) grid.classList.toggle('buzzer-grouped', isBuzzerGrid);
-    const count = filtered.length;
-    const batchSize = window.innerWidth < 480 ? 20 : window.innerWidth < 900 ? 24 : 30;
-    if(!window._productGridBatch) window._productGridBatch = { rendered: 0, data: filtered, batch: batchSize, timer: null };
-    window._productGridBatch.data = filtered;
-    window._productGridBatch.batch = batchSize;
-    window._productGridBatch.rendered = 0;
-    clearTimeout(window._productGridBatch.timer);
+    grid.classList.toggle('buzzer-grouped', isBuzzerGrid);
+    const batchSize = window.innerWidth < 480 ? 8 : window.innerWidth < 900 ? 12 : 20;
+    const bd = window._productGridBatch = { rendered: 0, data: filtered, batch: batchSize };
     const renderBatch = () => {
-        const bd = window._productGridBatch;
+        if(grid.style.display === 'none' || grid.closest('.hidden')) return;
         const start = bd.rendered;
         const end = Math.min(start + bd.batch, bd.data.length);
         const fragment = document.createDocumentFragment();
@@ -14957,7 +15010,7 @@ function renderProducts(){
             if(isBuzzerGrid && (i === 0 || bd.data[i-1].cat !== s.cat)){
                 const head = document.createElement('div');
                 head.className = 'buzzer-group-head';
-                head.innerHTML = `<img src="${normalizeAssetUrl(s.logo)}" alt="" loading="lazy"><span>${escapeHtml(CATEGORY_LABELS[s.cat] || s.cat)}</span>`;
+                head.innerHTML = `<img decoding="async" src="${catalogImage(normalizeAssetUrl(s.logo))}" alt="" loading="lazy"><span>${escapeHtml(CATEGORY_LABELS[s.cat] || s.cat)}</span>`;
                 fragment.appendChild(head);
             }
             const div = document.createElement('div');
@@ -14984,7 +15037,7 @@ function renderProducts(){
             const availStock = isOutStock ? 0 : (typeof getServiceAvailableStock === 'function' ? getServiceAvailableStock(s) : 120);
             const stockText = isOutStock ? 'Stok 0' : `Stok ${availStock}`;
             div.innerHTML = `<div class="relative aspect-square bg-slate-100">
-                <img src="${logoSrc}" alt="${escapeHtml(s.name)}" class="prod-img" loading="lazy" onerror="this.onerror=null;this.src='./amc-logo-v2.png'">
+                <img decoding="async" src="${catalogImage(logoSrc)}" alt="${escapeHtml(s.name)}" class="prod-img" loading="lazy" onerror="this.onerror=null;this.src='./amc-logo-v2.png'">
                 <button type="button" onclick="toggleFavoriteService('${s.id}', event)" title="${isFav ? 'Hapus dari Favorit' : 'Tambah ke Layanan Favorit'}" class="absolute top-2 left-2 z-10 w-7 h-7 rounded-full ${isFav ? 'bg-amber-400 text-white border-amber-300' : 'bg-white/85 text-slate-400 hover:text-amber-500 border-white/80'} border shadow-sm flex items-center justify-center transition-all active:scale-90">
                     <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
                 </button>` +
@@ -15004,24 +15057,9 @@ function renderProducts(){
         bd.rendered = end;
         if(bd.rendered < bd.data.length){
             bd.timer = setTimeout(renderBatch, 0);
-        } else {
-            // Lazy load images that are already visible
-            requestAnimationFrame(() => lazyLoadVisibleImages(grid));
         }
     };
-    requestAnimationFrame(renderBatch);
-}
-
-function lazyLoadVisibleImages(container){
-    if(!container) return;
-    const imgs = container.querySelectorAll('img[data-src]');
-    imgs.forEach(img => {
-        const dataSrc = img.getAttribute('data-src');
-        if(dataSrc){
-            img.src = dataSrc;
-            img.removeAttribute('data-src');
-        }
-    });
+    bd.frame = requestAnimationFrame(renderBatch);
 }
 
 function showMaintenanceAlert(name, outOfStock = false){
@@ -16198,7 +16236,7 @@ function renderFlashSaleUI(){
         return `
             <div class="flash-sale-card">
                 <div class="fs-card-top">
-                    <img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(item.serviceName)}" class="fs-logo" onerror="this.onerror=null;this.src='./amc-logo-v2.png'">
+                    <img decoding="async" loading="lazy" src="${escapeHtml(catalogImage(logoUrl))}" alt="${escapeHtml(item.serviceName)}" class="fs-logo" onerror="this.onerror=null;this.src='./amc-logo-v2.png'">
                     ${pctOff ? `<span class="fs-off"><b>-${pctOff}%</b><small>HEMAT</small></span>` : ''}
                 </div>
                 <div>
@@ -16225,7 +16263,7 @@ function renderFlashSaleUI(){
             </div>
         `;
     }).join('');
-    if(typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
+    renderOrderIcons();
 }
 
 let _flashSaleTimerInterval = null;
@@ -16553,7 +16591,7 @@ function ownerRenderFsItemList(){
     list.innerHTML = items.map((item, index) => `
         <div class="p-3 bg-white rounded-xl border border-rose-100 flex items-center justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
-                <img src="${escapeHtml(normalizeAssetUrl(item.logo || 'amc-logo-v2.png'))}" alt="${escapeHtml(item.serviceName)}" class="w-9 h-9 rounded-xl object-cover bg-sky-50 flex-shrink-0" onerror="this.onerror=null;this.src='./amc-logo-v2.png'">
+                <img decoding="async" loading="lazy" src="${escapeHtml(catalogImage(normalizeAssetUrl(item.logo || 'amc-logo-v2.png')))}" alt="${escapeHtml(item.serviceName)}" class="w-9 h-9 rounded-xl object-cover bg-sky-50 flex-shrink-0" onerror="this.onerror=null;this.src='./amc-logo-v2.png'">
                 <div class="min-w-0">
                     <p class="font-extrabold text-slate-900 text-xs truncate">${escapeHtml(item.serviceName)} - ${escapeHtml(item.optionName)}</p>
                     <p class="text-[11px] text-slate-500 mt-0.5">
@@ -16568,7 +16606,7 @@ function ownerRenderFsItemList(){
             </button>
         </div>
     `).join('');
-    if(typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
+    renderOrderIcons();
 }
 
 function ownerPopulateFsServiceDropdown(){
@@ -17461,14 +17499,14 @@ function openService(id, options = {}){
     document.getElementById('backBtn').classList.add('show');
     document.getElementById('backBtn').classList.remove('hidden');
     // header
-    document.getElementById('variantLogo').innerHTML=`<img src="${getOptionLogo(defaultOpt, currentService.logo)}" alt="${currentService.name}" class="w-full h-full object-cover">`;
+    document.getElementById('variantLogo').innerHTML=`<img decoding="async" loading="lazy" src="${catalogImage(getOptionLogo(defaultOpt, currentService.logo))}" alt="${currentService.name}" class="w-full h-full object-cover">`;
     document.getElementById('variantTitle').innerText=currentService.name;
     document.getElementById('variantSubtitle').innerText=currentService.subtitle;
     // notes
     const notesEl=document.getElementById('variantNotes');
     if(currentService.notes){
         notesEl.innerHTML=`<div class="flex gap-2 items-start bg-amber-50 border border-amber-100 rounded-xl px-4 py-3 text-xs text-amber-700"><i data-lucide="info" class="w-3.5 h-3.5 mt-0.5 flex-shrink-0"></i><p>${currentService.notes}</p></div>`;
-        if(typeof lucide!=='undefined') lucide.createIcons();
+        renderOrderIcons();
     } else { notesEl.innerHTML=''; }
     renderVariants();
     updateSummary();
@@ -17530,7 +17568,7 @@ function renderFlashVariantCard(flashOpt){
                     <div class="w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-colors ${sel?'border-rose-500 bg-rose-500':'border-rose-300'}">
                         ${sel?'<div class="w-2 h-2 rounded-full bg-white"></div>':''}
                     </div>
-                    <img src="${thumb}" alt="${escapeHtml(flashOpt.name)}" class="option-thumb" onerror="this.style.background='#e2e8f0'">
+                    <img decoding="async" loading="lazy" src="${catalogImage(thumb)}" alt="${escapeHtml(flashOpt.name)}" class="option-thumb" onerror="this.style.background='#e2e8f0'">
                     <div class="min-w-0">
                         <div class="flex items-center gap-1.5 flex-wrap">
                             <span class="fs-emblem">${FS_SVG.bolt}Flash Sale</span>
@@ -17575,7 +17613,7 @@ function renderVariants(){
                         <div class="w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-colors ${sel?'border-sky-500 bg-sky-500':'border-slate-300'}">
                             ${sel?'<div class="w-2 h-2 rounded-full bg-white"></div>':''}
                         </div>
-                        <img src="${thumb}" alt="${opt.name}" class="option-thumb" onerror="this.style.background='#e2e8f0'">
+                        <img decoding="async" loading="lazy" src="${catalogImage(thumb)}" alt="${opt.name}" class="option-thumb" onerror="this.style.background='#e2e8f0'">
                         <div class="min-w-0 text-left">
                             <div class="flex items-center gap-2 flex-wrap">
                                 <span class="font-bold text-sm ${sel?'text-sky-900':'text-slate-800'}">${opt.name}</span>
@@ -17619,7 +17657,7 @@ function selectVariant(optId){
         }
     }
     currentOptionId=optId;
-    document.getElementById('variantLogo').innerHTML=`<img src="${getOptionLogo(opt, currentService.logo)}" alt="${currentService.name}" class="w-full h-full object-cover">`;
+    document.getElementById('variantLogo').innerHTML=`<img decoding="async" loading="lazy" src="${catalogImage(getOptionLogo(opt, currentService.logo))}" alt="${currentService.name}" class="w-full h-full object-cover">`;
     renderVariants();
     updateSummary();
     updateGameAccountSectionVisibility(true);
@@ -17789,7 +17827,7 @@ function setPaymentMethod(method){
     });
     updatePaymentMethodUI();
     syncVoucherPaymentLock();
-    if(typeof lucide!=='undefined') lucide.createIcons();
+    renderOrderIcons();
 }
 
 function syncVoucherPaymentLock(){
@@ -17960,7 +17998,7 @@ function syncPaymentPinUI(security = {}){
         const el = document.getElementById(id);
         if(el && el.value) el.value = normalizePaymentPin(el.value);
     });
-    if(typeof lucide !== 'undefined') lucide.createIcons();
+    renderOrderIcons();
 }
 
 let paymentPinResolver = null;
@@ -17985,7 +18023,7 @@ function requestPaymentPin(amount){
         if(input) input.value = '';
         modal?.classList.remove('hidden');
         setTimeout(() => input?.focus(), 80);
-        if(typeof lucide !== 'undefined') lucide.createIcons();
+        renderOrderIcons();
     });
 }
 
@@ -18875,14 +18913,42 @@ function startTimer(dur){
 // ══════════════════════════════════
 // 9. INIT
 // ══════════════════════════════════
+// Inline SVGs are already drawn. Only new placeholders and changes like login/logout
+// should be processed by Lucide on subsequent dashboard and checkout updates.
+function clearRenderedIconMarkers(){
+    document.querySelectorAll('svg[data-lucide]').forEach(svg => svg.removeAttribute('data-lucide'));
+}
+clearRenderedIconMarkers();
+function renderOrderIcons(){
+    if(!window.lucide || !document.querySelector('[data-lucide]')) return;
+    lucide.createIcons();
+    clearRenderedIconMarkers();
+}
+
+function updatePopularApps(){
+    document.querySelectorAll('#popularApps [data-pick]').forEach(button => {
+        const service = getServiceById(button.dataset.pick);
+        button.hidden = !service || isServiceHidden(service);
+        button.disabled = button.hidden || isServiceMaintenance(service);
+    });
+}
+
+function openPopularApp(button){
+    const service = getServiceById(button.dataset.pick);
+    if(!service || isServiceHidden(service) || isServiceMaintenance(service)){
+        showMaintenanceAlert(service?.name || button.textContent.trim(), isServiceOutOfStock(service));
+        return;
+    }
+    setOrderTab('order-aplikasi', { skipScroll: true });
+    openService(service.id);
+}
+
 document.addEventListener('DOMContentLoaded',()=>{
-    if(typeof lucide!=='undefined') lucide.createIcons();
+    renderOrderIcons();
     populateOwnerServiceSelect();
-    renderCategoryTabs();
     setOrderMode('aplikasi');
-    renderProducts();
     populateReviewServiceSelect();
-    loadServiceOverrides();
+    loadServiceOverrides().then(finishPopularApps);
     updateProgressSteps();
     updateMobileBuyBar();
     loadReviews();
@@ -18894,7 +18960,8 @@ document.addEventListener('DOMContentLoaded',()=>{
     if(!amcApplyRouteFromLocation({ capturedReferralCode, initial: true })) setOrderTab('order', { replaceRoute: true });
     window.addEventListener('popstate', () => amcApplyRouteFromLocation());
     window.addEventListener('hashchange', () => amcApplyRouteFromLocation());
-    loadDashboardLeaderboard();
+    // The dashboard already starts this request in setOrderTab('order').
+    if(document.getElementById('dashboardView').closest('.hidden')) loadDashboardLeaderboard();
     loadDashboardConfig();
     if(typeof loadFlashSaleState === 'function') loadFlashSaleState();
     const urlParams = new URLSearchParams(window.location.search);
@@ -18907,7 +18974,11 @@ document.addEventListener('DOMContentLoaded',()=>{
             })
             .catch(() => {});
     }
-    window.addEventListener('load', () => { setTimeout(() => window.scrollTo(0, 1), 150); });
+    window.addEventListener('load', () => {
+        setTimeout(() => {
+            if(!currentService && window.scrollY === 0) window.scrollTo(0, 1);
+        }, 150);
+    });
 });
 
 // ══════════════════════════════════
@@ -18949,7 +19020,7 @@ function openMobileOrderChoices(event){
     const willShow = !(panel && panel.classList.contains('show'));
     if(panel) panel.classList.toggle('show', willShow);
     if(overlay) overlay.classList.toggle('show', willShow);
-    if(typeof lucide !== 'undefined') lucide.createIcons();
+    renderOrderIcons();
 }
 
 function closeMobileOrderChoices(){
@@ -19070,7 +19141,7 @@ function setOrderTab(tab, options = {}){
     closeMobileMenu();
     amcUpdateRouteForTab(tab, options);
     if(!options.skipScroll) window.scrollTo({ top: 0, behavior: 'smooth' });
-    if(typeof lucide!=='undefined') lucide.createIcons();
+    renderOrderIcons();
 }
 
 function ownerGateAction(){
@@ -19254,7 +19325,7 @@ function renderTrackResult(order){
         <p class="text-[11px] text-slate-400 mt-4">Update terakhir: ${order.updatedAt ? new Date(order.updatedAt).toLocaleString('id-ID') : '-'}</p>
     `;
     document.getElementById('trackResult').classList.remove('hidden');
-    if(typeof lucide!=='undefined') lucide.createIcons();
+    renderOrderIcons();
 }
 
 function orderTimestamp(order){
@@ -19678,7 +19749,7 @@ function renderUserOrderList(data){
 
     renderWarrantyOrderList(data);
     renderNotifications();
-    if(typeof lucide!=='undefined') lucide.createIcons();
+    renderOrderIcons();
 }
 
 function copyAccountCredentialField(text, label = 'Data'){
@@ -19912,7 +19983,7 @@ async function openUserOrderDetailModal(orderId, event){
             </div>
         </div>
     `;
-    if(typeof lucide !== 'undefined') lucide.createIcons();
+    renderOrderIcons();
 }
 
 async function sendBuyerOrderChat(orderId){
@@ -20127,7 +20198,7 @@ function renderWarrantyOrderList(data){
         }
     }).join('');
 
-    if(typeof lucide!=='undefined') lucide.createIcons();
+    renderOrderIcons();
 }
 
 function findUserOrder(orderId){
@@ -20197,7 +20268,7 @@ function toggleNotificationPopover(event){
     if(other) other.classList.remove('show');
     if(!popover) return;
     popover.classList.toggle('show');
-    if(typeof lucide!=='undefined') lucide.createIcons();
+    renderOrderIcons();
 }
 
 function closeNotificationPopover(){
@@ -20613,7 +20684,7 @@ function getNotificationItemIconHtml(note){
 
     if(isAmcLogo){
         return `<div class="w-10 h-10 rounded-2xl border border-sky-100 bg-white shadow-sm flex items-center justify-center flex-shrink-0 p-1.5 overflow-hidden">
-            <img src="./amc-logo-v2.png" alt="AMC" class="w-full h-full object-contain">
+            <img decoding="async" loading="lazy" src="./icons/order-amc.webp" alt="AMC" class="w-full h-full object-contain">
         </div>`;
     }
 
@@ -20767,7 +20838,7 @@ function renderNotifications(){
     if(dot) dot.classList.toggle('hidden', importantCount === 0);
     if(dashDot) dashDot.classList.toggle('hidden', importantCount === 0);
     if(drawerDot) drawerDot.classList.toggle('hidden', importantCount === 0);
-    if(typeof lucide!=='undefined' && lucide.createIcons) lucide.createIcons();
+    renderOrderIcons();
 }
 
 window._prunedExpiredNotifIds = window._prunedExpiredNotifIds || new Set();
@@ -21342,7 +21413,7 @@ function switchOwnerTab(tabId, opts = {}){
     const section = document.getElementById(`owner-tab-${tabId}`);
     if(tab) tab.classList.add('active');
     if(section) section.classList.remove('hidden');
-    if(typeof lucide !== 'undefined') lucide.createIcons();
+    renderOrderIcons();
 
     if(tabId === 'flashsale') {
         if(typeof ownerLoadFlashSale === 'function') ownerLoadFlashSale();
@@ -21896,7 +21967,7 @@ function ownerRenderOrderList(){
         pagCtrl.innerHTML = renderPaginationControlsHTML(currentPage, totalPages, 'goOwnerOrderPage');
     }
 
-    if(typeof lucide !== 'undefined') lucide.createIcons();
+    renderOrderIcons();
 }
 
 function ownerFillOrder(orderId, opts = {}){
@@ -22484,7 +22555,7 @@ function ownerRenderUserCards(){
         `;
     }).join('');
 
-    if(typeof lucide !== 'undefined') lucide.createIcons();
+    renderOrderIcons();
 }
 
 let ownerGameOrderFilter = 'semua';
@@ -22530,7 +22601,7 @@ function ownerSwitchGameOrderType(type){
         btn.classList.toggle('active', btn.dataset.ownerGameFilter === ownerGameOrderFilter);
     });
     ownerRenderGameOrderTable();
-    if(typeof lucide !== 'undefined') lucide.createIcons();
+    renderOrderIcons();
 }
 
 function ownerFilterGameOrders(){
@@ -22691,7 +22762,7 @@ function ownerRenderGameOrderTable(){
     if(pagCtrl){
         pagCtrl.innerHTML = renderPaginationControlsHTML(currentPage, totalPages, 'goOwnerGameOrderPage');
     }
-    if(typeof lucide !== 'undefined') lucide.createIcons();
+    renderOrderIcons();
 }
 
 async function ownerLoadGameOrderList(){
@@ -22828,7 +22899,7 @@ function ownerSwitchBuzzerOrderType(type){
         btn.classList.toggle('active', btn.dataset.ownerBuzzerFilter === ownerBuzzerOrderFilter);
     });
     ownerRenderBuzzerOrderTable();
-    if(typeof lucide !== 'undefined') lucide.createIcons();
+    renderOrderIcons();
 }
 
 function ownerFilterBuzzerOrders(){
@@ -23005,7 +23076,7 @@ function ownerRenderBuzzerOrderTable(){
     if(pagCtrl){
         pagCtrl.innerHTML = renderPaginationControlsHTML(currentPage, totalPages, 'goOwnerBuzzerOrderPage');
     }
-    if(typeof lucide !== 'undefined') lucide.createIcons();
+    renderOrderIcons();
 }
 
 const MONTH_NAMES_ID = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
@@ -23325,7 +23396,7 @@ async function ownerRefreshStats(){
         const tsEl = document.getElementById('ownerStatLastUpdate');
         if(tsEl) tsEl.textContent = `Diperbarui ${new Date().toLocaleTimeString('id-ID', { hour:'2-digit', minute:'2-digit', second:'2-digit' })}`;
 
-        if(typeof lucide !== 'undefined') lucide.createIcons();
+        renderOrderIcons();
 
     } catch(err) {
         console.warn('Gagal memuat statistik:', err);
@@ -24780,7 +24851,7 @@ function toggleCartPopover(arg1, arg2){
         updateMobileBuyBar();
         target.classList.remove('hidden');
         requestAnimationFrame(() => target.classList.add('show'));
-        if(typeof lucide !== 'undefined') lucide.createIcons();
+        renderOrderIcons();
     } else {
         target.classList.remove('show');
         target.classList.add('hidden');
@@ -24878,7 +24949,7 @@ function renderCartPopoverMarkup(draft){
                 const isSaved = !item.isDraftOnly;
                 const savedIdx = isSaved ? idx : -1;
                 return `<div class="flex items-center gap-2.5 p-2 rounded-2xl ${item.isDraftOnly ? 'bg-amber-50/60 border border-amber-200/80' : 'bg-sky-50/70 border border-sky-100'}">
-                    <img src="${escapeHtml(normalizeAssetUrl(item.serviceLogo || ''))}" alt="${escapeHtml(item.serviceName || '')}" class="w-9 h-9 rounded-xl object-cover bg-white border border-sky-100 flex-shrink-0" onerror="this.onerror=null;this.src='./amc-logo-v2.png'">
+                    <img decoding="async" loading="lazy" src="${escapeHtml(catalogImage(normalizeAssetUrl(item.serviceLogo || '')))}" alt="${escapeHtml(item.serviceName || '')}" class="w-9 h-9 rounded-xl object-cover bg-white border border-sky-100 flex-shrink-0" onerror="this.onerror=null;this.src='./amc-logo-v2.png'">
                     <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-1 flex-wrap">
                             ${item.isFlashSale ? '<span class="px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[8px] font-black">FLASH SALE</span>' : (item.isDraftOnly ? '<span class="px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[8px] font-black">BELUM SELESAI</span>' : '<span class="px-1.5 py-0.5 rounded-md bg-sky-100 text-sky-700 text-[8px] font-black">KERANJANG</span>')}
@@ -25031,7 +25102,7 @@ function updateMobileBuyBar(){
     const deskContent = document.getElementById('desktopCartPopoverContent');
     if(mobContent) mobContent.innerHTML = html;
     if(deskContent) deskContent.innerHTML = html;
-    if(typeof lucide!=='undefined') lucide.createIcons();
+    renderOrderIcons();
 }
 
 // ── 12B. DAFTAR LAYANAN FAVORIT DI DASHBOARD ──
@@ -25113,7 +25184,7 @@ function renderFavoriteServicesDashboard(){
         const logoSrc = normalizeAssetUrl(s.logo);
         return `<div class="p-3 rounded-2xl bg-white border ${isUnavailableSvc ? 'border-slate-200 opacity-85' : 'border-sky-100 hover:border-sky-300'} shadow-sm transition-all flex items-center justify-between gap-3 amc-saas-item-pop" style="--amc-stagger:${favIdx};">
             <div class="flex items-center gap-3 min-w-0">
-                <img src="${logoSrc}" alt="${escapeHtml(s.name)}" class="w-11 h-11 rounded-2xl object-cover bg-sky-50 border border-sky-100 flex-shrink-0" onerror="this.onerror=null;this.src='./amc-logo-v2.png'">
+                <img decoding="async" loading="lazy" src="${catalogImage(logoSrc)}" alt="${escapeHtml(s.name)}" class="w-11 h-11 rounded-2xl object-cover bg-sky-50 border border-sky-100 flex-shrink-0" onerror="this.onerror=null;this.src='./amc-logo-v2.png'">
                 <div class="min-w-0">
                     <div class="flex items-center gap-1.5 flex-wrap">
                         <span class="text-[9px] font-black px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">★ FAVORIT</span>
@@ -25226,7 +25297,7 @@ function renderBundlingPackages(){
                 </div>
                 <div class="flex items-center gap-2 mb-2">
                     <div class="flex -space-x-2">
-                        ${items.map(it => `<img src="${normalizeAssetUrl(it.serviceLogo)}" alt="${escapeHtml(it.serviceName)}" class="w-9 h-9 rounded-xl object-cover border-2 border-white shadow-sm bg-sky-50" onerror="this.onerror=null;this.src='./amc-logo-v2.png'">`).join('')}
+                        ${items.map(it => `<img decoding="async" loading="lazy" src="${catalogImage(normalizeAssetUrl(it.serviceLogo))}" alt="${escapeHtml(it.serviceName)}" class="w-9 h-9 rounded-xl object-cover border-2 border-white shadow-sm bg-sky-50" onerror="this.onerror=null;this.src='./amc-logo-v2.png'">`).join('')}
                     </div>
                     <div class="min-w-0">
                         <h4 class="font-extrabold text-slate-900 text-xs leading-tight">${escapeHtml(b.title)}</h4>
@@ -30912,7 +30983,6 @@ setTimeout(() => {
     loadPublicUserLevels();
     syncAmcCoinsUI();
     updateMobileBuyBar();
-    if(typeof triggerAmcDashboardMotion === 'function') triggerAmcDashboardMotion();
     pollGlobalRestockAndBroadcastNotifications();
     setInterval(() => {
         pollGlobalRestockAndBroadcastNotifications();
@@ -31125,7 +31195,7 @@ function openMobileMenu(){
     if(!overlay) return;
     overlay.classList.add('show');
     document.body.style.overflow = 'hidden';
-    if(typeof lucide!=='undefined') lucide.createIcons();
+    renderOrderIcons();
 }
 
 function closeMobileMenu(){
@@ -31459,7 +31529,7 @@ function selectDepositAmount(amount){
     window._depositSelectedAmount = Number(amount);
     window._depositQrOpenedAt = Date.now();
     renderDepositQris(amount);
-    if(typeof lucide!=='undefined') lucide.createIcons();
+    renderOrderIcons();
 }
 
 async function requestDeposit(){
@@ -31529,7 +31599,7 @@ async function requestDeposit(){
             if (btn) {
                 btn.disabled = false;
                 btn.innerHTML = prevHtml;
-                if (typeof lucide !== 'undefined') lucide.createIcons();
+                renderOrderIcons();
             }
         }
         return;
@@ -31560,7 +31630,7 @@ async function requestDeposit(){
         if(btn){
             btn.disabled = false;
             btn.innerHTML = prevHtml;
-            if(typeof lucide !== 'undefined') lucide.createIcons();
+            renderOrderIcons();
         }
     }
 }
@@ -31795,7 +31865,7 @@ function syncReferralUI(referral = {}){
     if(!referralUsed && pendingCode) applyPendingReferralIfReady(referral);
     renderReferralMembersList(window.AMCReferralMembers || {});
     if(ownCode) loadReferralClickStats(ownCode);
-    if(typeof lucide !== 'undefined') lucide.createIcons();
+    renderOrderIcons();
 }
 
 function referralMemberInitials(member = {}){
@@ -31889,7 +31959,7 @@ function renderReferralMembersList(data = window.AMCReferralMembers || {}){
             </div>
         `;
     }).join('');
-    if(typeof lucide !== 'undefined') lucide.createIcons();
+    renderOrderIcons();
 }
 
 async function refreshReferralMembers(){
@@ -32600,7 +32670,7 @@ function syncAuthSessionButtons(loggedIn = false){
         if(btn.classList.contains('drawer-link')) btn.classList.toggle('drawer-danger', loggedIn);
         if(btn.classList.contains('desktop-sidebar-link')) btn.classList.toggle('desktop-sidebar-danger', loggedIn);
     });
-    if(typeof lucide !== 'undefined') lucide.createIcons();
+    renderOrderIcons();
 }
 
 async function userLogin(){
@@ -33135,7 +33205,7 @@ function renderReviewsPage(){
             </div>
         </div>`;
     }).join('');
-    if(typeof lucide !== 'undefined') lucide.createIcons();
+    renderOrderIcons();
 }
 
 function changeReviewPage(delta){
@@ -33436,7 +33506,7 @@ function renderMyDepositList(data){
             <i data-lucide="${dep.status === 'accepted' ? 'check-circle-2' : dep.status === 'rejected' ? 'x-circle' : 'clock-3'}" class="w-5 h-5 ${dep.status === 'accepted' ? 'text-emerald-500' : dep.status === 'rejected' ? 'text-rose-500' : 'text-amber-500'} flex-shrink-0"></i>
         </div>
     `).join('');
-    if(typeof lucide !== 'undefined') lucide.createIcons();
+    renderOrderIcons();
     if(typeof renderNotifications === 'function') renderNotifications();
 }
 
@@ -33487,7 +33557,7 @@ function renderOwnerDepositList(data){
             </div>
         </div>
     `).join('');
-    if(typeof lucide !== 'undefined') lucide.createIcons();
+    renderOrderIcons();
     if(typeof renderNotifications === 'function') renderNotifications();
 }
 
@@ -33545,7 +33615,7 @@ function syncUserAccess(user){
     }
     if(typeof window.refreshAmcPushStatusUI === 'function') window.refreshAmcPushStatusUI().catch(() => {});
     if(typeof updatePaymentMethodUI === 'function') updatePaymentMethodUI();
-    if(typeof lucide !== 'undefined') lucide.createIcons();
+    renderOrderIcons();
 }
 
 function syncOwnerAccess(loggedIn = false){
@@ -33592,7 +33662,7 @@ function setOwnerState(text, loggedIn = false) {
     const state = document.getElementById('ownerAuthState');
     if(state) state.textContent = text;
     syncOwnerAccess(loggedIn);
-    if(typeof lucide !== 'undefined') lucide.createIcons();
+    renderOrderIcons();
 }
 
 if (!configured) {
@@ -36729,7 +36799,7 @@ function renderLatestBuyersFeedNow(options = {}){
     if(status){
         status.innerHTML = `<i data-lucide="history" class="w-3.5 h-3.5"></i>Live · Update Otomatis`;
     }
-    if(typeof lucide !== 'undefined') lucide.createIcons();
+    renderOrderIcons();
 }
 
 let _lbLeaveTimer = 0;
@@ -36999,7 +37069,7 @@ function switchDepositTab(tab) {
         contentRiwayat.classList.remove('hidden');
         refreshMyDeposits();
     }
-    if (typeof lucide !== 'undefined') lucide.createIcons();
+    renderOrderIcons();
 }
 
 /* ── DEPOSIT METHOD SELECT ── */
@@ -37202,7 +37272,7 @@ function renderMutasiRows(rows){
     if(pagCtrl){
         pagCtrl.innerHTML = renderPaginationControlsHTML(currentPage, totalPages, 'goMutasiPage');
     }
-    if(typeof lucide !== 'undefined') lucide.createIcons();
+    renderOrderIcons();
 }
 
 async function renderMutasiList(){
@@ -37324,6 +37394,7 @@ function triggerAmcSaaSPageMotion(tab, rootEl){
     if(typeof target.querySelectorAll === 'function'){
         const selectors = '.tracking-card, .desktop-welcome-card, .desktop-level-card, .desktop-stat-card, .prod-card, .amc-studio-hero-card, .amc-faq-card, .amc-tos-card, .amc-tos-matrix-card, .amc-arcade-card';
         Array.from(target.querySelectorAll(selectors)).slice(0, 12).forEach((item, idx) => {
+            if(window.innerWidth < 1024 && item.classList.contains('prod-card')) return;
             batch.push({ el: item, cls: 'amc-saas-card-enter', idx });
         });
     }
@@ -37333,7 +37404,7 @@ function triggerAmcSaaSPageMotion(tab, rootEl){
 function triggerAmcDashboardMotion(){
     const dashboardEl = document.getElementById('dashboardView');
     if(!dashboardEl) return;
-    const batch = [{ el: dashboardEl, cls: 'amc-saas-page-enter' }];
+    const batch = window.innerWidth < 1024 ? [] : [{ el: dashboardEl, cls: 'amc-saas-page-enter' }];
     if(typeof dashboardEl.querySelectorAll === 'function'){
         const topCards = Array.from(dashboardEl.querySelectorAll(
             '.desktop-welcome-card, .desktop-level-card, .desktop-stat-card, #flashSaleSection, .latest-buyers-shell, #dashboardFavoritServicesSection, #dashboardAppShowcaseSection, #dashboardRekomendasiList, #dashboardLeaderboardList'
@@ -37408,7 +37479,7 @@ function renderDashboardAppShowcase(){
         const safeName = escapeHtml(String(svc.name || 'Layanan AMC'));
         return `<button type="button" onclick="quickOrderService('${safeId}')" class="amc-app-tile amc-app-icon-pop interactable" style="--amc-stagger:${idx};" title="Order ${safeName}">
             <div class="amc-app-tile-icon-wrap amc-app-tile-float" style="--amc-stagger:${idx};">
-                <img src="${logoSrc}" alt="${safeName}" class="w-full h-full object-contain rounded-xl" onerror="this.onerror=null;this.src='./amc-logo-v2.png'">
+                <img decoding="async" loading="lazy" src="${catalogImage(logoSrc)}" alt="${safeName}" class="w-full h-full object-contain rounded-xl" onerror="this.onerror=null;this.src='./amc-logo-v2.png'">
             </div>
             <div class="min-w-0 w-full">
                 <p class="text-[11px] font-black text-slate-900 truncate leading-tight">${safeName}</p>
@@ -37431,7 +37502,7 @@ function buildDashboardServiceItem(service, opt, meta = {}){
     const count = Number(meta.count || 0);
     const staggerIdx = Number(meta.idx || 0);
     return `<div class="layanan-favorit-item amc-saas-item-pop" style="--amc-stagger:${staggerIdx};">
-        <img src="${getOptionLogo(option || {}, service.logo)}" alt="${escapeHtml(service.name)}" class="w-10 h-10 rounded-2xl object-cover bg-sky-50 border border-sky-100 flex-shrink-0" onerror="this.style.background='#e0f2fe'">
+        <img decoding="async" loading="lazy" src="${catalogImage(getOptionLogo(option || {}, service.logo))}" alt="${escapeHtml(service.name)}" class="w-10 h-10 rounded-2xl object-cover bg-sky-50 border border-sky-100 flex-shrink-0" onerror="this.style.background='#e0f2fe'">
         <div class="flex-1 min-w-0">
             <div class="flex items-center gap-2 mb-0.5 flex-wrap">
                 <span class="layanan-id-badge">${escapeHtml(String(service.id || '').toUpperCase())}</span>
@@ -37474,7 +37545,7 @@ function renderDashboardRekomendasi(){
         return;
     }
     el.innerHTML = services.map((service, idx) => buildDashboardServiceItem(service, primaryServiceOption(service), { badge: 'Direkomendasikan', idx })).join('');
-    if(typeof lucide !== 'undefined') lucide.createIcons();
+    renderOrderIcons();
 }
 
 async function loadDashboardConfig(){
@@ -37513,7 +37584,7 @@ function ownerPreviewDashboardRecommendations(){
         return;
     }
     wrap.innerHTML = `${missing.length ? `<div class="mb-2 text-rose-500 font-bold">ID tidak ditemukan: ${missing.map(escapeHtml).join(', ')}</div>` : ''}${services.length ? services.map(s => buildDashboardServiceItem(s, primaryServiceOption(s), { badge:'Preview' })).join('') : '<div>Tidak ada layanan valid.</div>'}`;
-    if(typeof lucide !== 'undefined') lucide.createIcons();
+    renderOrderIcons();
 }
 
 async function ownerSaveDashboardRecommendations(){
@@ -38020,7 +38091,7 @@ function buildDashboardCustomerLeaderboardItem(item, idx, periodLabel = 'Total b
 
     const avatarHtml = photo ? `
         <div class="relative w-11 h-11 flex-shrink-0">
-            <img src="${escapeHtml(photo)}" alt="${escapeHtml(name)}" class="w-11 h-11 rounded-2xl object-cover border-2 ${cfg.border} shadow-sm" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+            <img decoding="async" loading="lazy" src="${escapeHtml(photo)}" alt="${escapeHtml(name)}" class="w-11 h-11 rounded-2xl object-cover border-2 ${cfg.border} shadow-sm" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
             <div class="hidden w-11 h-11 rounded-2xl text-white font-black text-xs items-center justify-center border-2 ${cfg.border} shadow-sm" style="${cfg.gradStyle}">${initials}</div>
             <span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full text-white font-black text-[10px] flex items-center justify-center shadow border-2 border-white" style="${cfg.badgeStyle}">${idx + 1}</span>
         </div>
@@ -38135,7 +38206,7 @@ function renderDashboardLeaderboard(orders) {
     }
     const periodLabel = usingFallbackAllTime ? 'Total order' : 'Total bulan ini';
     el.innerHTML = items.map((item, idx) => buildDashboardCustomerLeaderboardItem(item, idx, periodLabel)).join('');
-    if (typeof lucide !== 'undefined') lucide.createIcons();
+    renderOrderIcons();
 }
 
 async function ownerSyncCustomerLeaderboard(){
@@ -38185,7 +38256,7 @@ function refreshInstallButton(){
     }
     if(refreshBtn) refreshBtn.classList.toggle('show', standalone);
     if(typeof updateMobileBuyBar === 'function') updateMobileBuyBar();
-    if(typeof lucide !== 'undefined') lucide.createIcons();
+    renderOrderIcons();
 }
 
 async function refreshPwaApp(){
@@ -38402,7 +38473,7 @@ async function handleInstallApp(){
     else alert(message);
 }
 
-window.addEventListener('resize', refreshInstallButton);
+window.addEventListener('resize', refreshInstallButton, { passive: true });
 document.addEventListener('DOMContentLoaded', () => { refreshInstallButton(); maybeScheduleFirstPwaNotifPrompt(); });
 </script>
 
@@ -38419,6 +38490,6 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 
-<script src="./amc-theme.js?v=20261218fx1" defer></script>
-<script src="./amc-seasonal.js?v=20261218fx1" data-amc-site="amc-order" defer></script>
+<script src="./amc-theme.js?v=20261219" defer></script>
+<script src="./amc-seasonal.js?v=20261219" data-amc-site="amc-order" defer></script>
 </body></html>

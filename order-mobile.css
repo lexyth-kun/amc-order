@@ -1,0 +1,156 @@
+/* Reserve the first 3:1 slide and pagination before the carousel is initialized. */
+@media (max-width: 1023px) {
+  #bannerTrack:empty::before {
+    content: "";
+    width: calc(100% - 256px);
+    aspect-ratio: 3;
+    margin-inline: auto;
+    border-radius: 18px;
+    background: url("./banners/amc-01-promo.webp") center / cover;
+  }
+  #bannerSlider .banner-dots-wrap { min-height: 6px; }
+  body > header .header-actions { min-height: 40px; }
+}
+@media (max-width: 639px) {
+  #bannerTrack:empty::before { width: calc(100% - 88px); border-radius: 12px; }
+}
+
+#popularApps {
+  --pick-ink: #0f2841;
+  --pick-blue: #0369a1;
+  --pick-edge: #bae6fd;
+  margin-bottom: 20px;
+  color: var(--pick-ink);
+}
+html[data-theme="dark"] #popularApps {
+  --pick-ink: #f0f9ff;
+  --pick-blue: #7dd3fc;
+  --pick-edge: #27506b;
+}
+.picks-heading, .picks-heading a, .picks-list, .picks-list button {
+  display: flex;
+  align-items: center;
+}
+.picks-heading { justify-content: space-between; gap: 4px; margin-bottom: 5px; }
+.picks-heading h2 { font-size: 16px; font-weight: 800; letter-spacing: -.025em; }
+.picks-heading a {
+  min-height: 44px;
+  color: var(--pick-blue);
+  font-size: 12px;
+  font-weight: 700;
+  gap: 4px;
+}
+.picks-heading a:hover { text-decoration: underline; }
+.picks-list { gap: 4px; }
+.picks-list button {
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 7px;
+  padding-block: 3px;
+  border-radius: 14px;
+  line-height: 1.3;
+  font-size: clamp(11px, 3.1vw, 13px);
+  font-weight: 800;
+  touch-action: manipulation;
+}
+.picks-list button[hidden] { display: none; }
+.picks-list button:disabled, .picks-list button[aria-busy] { opacity: .55; }
+.picks-list button > span span { display: block; font-weight: 600; color: var(--pick-blue); }
+.picks-list img {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px var(--pick-edge), 0 3px 7px #0284c71a;
+}
+.picks-list button:active img { transform: scale(.95); }
+#popularApps :focus-visible, .prod-card:focus-visible {
+  outline: 3px solid var(--pick-blue, #0284c7);
+  outline-offset: 2px;
+}
+@media (min-width: 640px) {
+  .picks-list { gap: 12px; }
+  .picks-list button { flex-direction: row; text-align: left; justify-content: center; gap: 10px; }
+  .picks-list button:hover { background: #38bdf814; }
+}
+@media (max-width: 767px) {
+  #orderPane:has(#dashboardView:not(.hidden)) { padding-top: 6px; }
+  #dashboardMemberOverlay .amc-member-overlay-card { padding: 16px; gap: 12px; border-radius: 20px; }
+  #dashboardMemberOverlay .amc-member-overlay-badge { display: none; }
+  #dashboardMemberOverlay .amc-member-overlay-title { font-size: 17px; padding-right: 28px; }
+  #dashboardMemberOverlay .amc-member-overlay-close { width: 44px; height: 44px; top: 4px; right: 4px; }
+  #dashboardMemberOverlay .amc-member-overlay-actions { gap: 8px; }
+  #dashboardMemberOverlay .amc-member-overlay-actions button {
+    flex: auto;
+    font-size: 13px;
+    padding-inline: 8px;
+    gap: 5px;
+    border-radius: 13px;
+  }
+  #dashboardMemberOverlay .amc-member-gmail-btn { background: linear-gradient(125deg, #0379b4, #0369a1); }
+  html:not([data-theme="dark"]) #dashboardMemberOverlay .amc-member-secondary-btn { color: #0369a1; }
+}
+
+/* A product contains a square image and about 5–6 rem of labels. Leave the first
+   rows eager. Browsers without containment continue to render the normal grid. */
+@supports (content-visibility: auto) and (contain-intrinsic-size: none auto 1px) {
+  #productGrid .prod-card:nth-child(n+11) {
+    content-visibility: auto;
+    contain-intrinsic-size: none auto 230px;
+  }
+  @media (max-width: 480px) {
+    #productGrid .prod-card:nth-child(n+7) {
+      content-visibility: auto;
+      contain-intrinsic-size: none auto calc(50vw + 3.25rem);
+    }
+    #productGrid.buzzer-grouped .prod-card:nth-child(n+7) {
+      contain-intrinsic-size: none auto calc(33vw + 5rem);
+    }
+  }
+  @media (max-width: 375px) {
+    #productGrid:not(.buzzer-grouped) .prod-card:nth-child(n+7) {
+      contain-intrinsic-size: none auto calc(50vw + 4.5rem);
+    }
+  }
+  @media (max-width: 639px) {
+    #dashboardAppShowcaseSection { content-visibility: auto; contain-intrinsic-size: none auto 52rem; }
+    #dashboardRekomendasiList { content-visibility: auto; contain-intrinsic-size: none auto 30rem; }
+    #dashboardLeaderboardList { content-visibility: auto; contain-intrinsic-size: none auto 26rem; }
+  }
+}
+@media (max-width: 1023px) {
+  body { background-attachment: scroll; }
+  body > header, .mobile-bottom-nav, #dashboardMemberOverlay .amc-member-overlay-card,
+  #orderAplikasiView :is(.prod-card, .maintenance-overlay, .var-btn, .clean-input, .summary-card, .tracking-card) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  #productGrid .prod-card { min-width: 0; box-shadow: 0 4px 12px #0f172a0a; }
+  #productGrid .prod-card.amc-saas-card-enter { animation: none; }
+}
+
+/* Allow room for the two header toggles and the first Flash Sale card while
+   the theme script and live promo data finish loading. */
+@media (max-width: 639px) {
+  header .header-actions:not(:has(.amc-theme-switch))::before {
+    content: "";
+    width: 130px;
+  }
+  #flashSaleSection .fs-head-left { min-height: 120px; }
+  #flashSaleCardsScroll:not(:has(.flash-sale-card, .fs-empty)) { min-height: 16rem; }
+  #flashSaleSection :is(.fs-clock, .flash-sale-card) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (max-width: 540px) {
+  header .header-actions:not(:has(.amc-theme-switch))::before { width: 114px; }
+}
+@media (max-width: 420px) {
+  header .header-actions:not(:has(.amc-theme-switch))::before { width: 101px; }
+}
+
+/* A dark label stays readable across the light sky-blue button gradient. */
+#checkoutPayBtn, #btnApplyVoucher, #trackingPane [onclick="trackOrder()"] { color: #082f49; }
+html[data-theme="dark"] #summaryCoinsBox { background: #322919; border-color: #75551d; }
+#summaryCoinsBalanceText { white-space: normal; line-height: 1.4; }

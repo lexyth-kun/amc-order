@@ -36,3 +36,14 @@ Project statis ini siap dihubungkan langsung ke **Cloudflare Pages** dengan auto
 - Setiap pesanan baru (QRIS, Saldo AMC, Voucher Gratis, Flash Sale, Aplikasi, Top Up Game, Buzzer) otomatis dipublikasikan secara non-PII ke `service_overrides/__latest_transactions` di Firebase RTDB dan langsung tampil real-time di urutan pertama section **Transaksi Terbaru** tanpa perlu refresh halaman.
 - Saat belum ada order asli yang masuk, sistem otomatis memunculkan simulasi transaksi baru berkala tiap ±10–15 detik menggunakan produk asli dari katalog AMC (hanya di tampilan feed, tidak masuk ke database Firebase maupun Leaderboard).
 
+## CSS katalog Order
+
+Browser memuat `order-utilities.css` yang sudah dikompilasi. Setelah menambah atau mengganti kelas Tailwind di HTML atau templat JavaScript, jalankan perintah ini dari root repo dan sertakan hasilnya dalam commit.
+
+```sh
+npx --yes tailwindcss@3.4.17 --content './index.html,./amc-theme.js,./amc-seasonal.js,./amc-fx.js,./amc-pay-sdk.js,./pwa-features.js' --minify -o order-utilities.css
+```
+
+Gunakan nama kelas lengkap di setiap cabang templat agar pemindai Tailwind menemukannya. Aturan khusus pintasan, banner, dan kartu katalog ada di `order-mobile.css`. Perbarui versi URL stylesheet yang berubah di `index.html`. Cloudflare Pages tetap menyajikan file statis tanpa langkah build.
+
+Pintasan memakai ID layanan yang sudah ada dan membuka pemilih paket reguler. Harga, stok, promo, dan opsi pembayaran tetap berasal dari alur katalog. Uji sebagai tamu sampai ringkasan QRIS tanpa menekan **Bayar Sekarang**.

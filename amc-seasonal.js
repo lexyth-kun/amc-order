@@ -518,7 +518,7 @@
     }
 
     // Watch only actual panels. Never measure the catalog on each animation frame.
-    var panels = '#trackingPane,#historyPane,#invoicePane,#paymentModal,#paymentPinModal,' +
+    var panels = '#variantPanel,#trackingPane,#historyPane,#invoicePane,#paymentModal,#paymentPinModal,' +
       '#userOrderDetailModal,#admin-view-compose,#co-stage-payment,.modal-backdrop,[aria-modal="true"]';
     function syncPause() {
       var paused = document.hidden || !!document.querySelector('dialog[open]') ||
@@ -536,7 +536,7 @@
       }
     }
     var panelObserver = new MutationObserver(syncPause);
-    document.querySelectorAll(panels + ',dialog').forEach(function (node) {
+    document.querySelectorAll(panels + ',dialog,#orderPane,#orderAplikasiView').forEach(function (node) {
       panelObserver.observe(node, { attributes: true, attributeFilter: ['class', 'hidden', 'open'] });
     });
     document.addEventListener('visibilitychange', syncPause);

@@ -190,7 +190,7 @@
     syncUi();
   }
 
-  window.addEventListener('resize', injectSwitches);
+  window.addEventListener('resize', injectSwitches, { passive: true });
 
   window.addEventListener('storage', function (e) {
     if (e.key === KEY) {
