@@ -7784,7 +7784,7 @@ html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {
                 <span>ChatGPT <span>Plus</span></span>
             </button>
             <button type="button" data-pick="claude">
-                <img src="./icons/order-claude.webp" alt="" width="46" height="46" decoding="async">
+                <img src="./icons/order-claude.webp?v=2" alt="" width="46" height="46" decoding="async">
                 <span>Claude <span>Pro</span></span>
             </button>
             <button type="button" data-pick="canva">
@@ -14083,7 +14083,7 @@ function getQrisForOption(opt){
 // Substitute only the exact catalog artwork we compressed. Custom URLs stay live.
 const catalogThumbnails = new Map([
     ...['gemini', 'chatgpt', 'canva', 'capcut'].map(id => [`./logo-${id}.jpg`, `./icons/order-${id}.webp`]),
-    ['https://drive.google.com/thumbnail?id=16VD5q4eocPyzSBqoQrViMuvuUq_d9q-u&sz=w1000', './icons/order-claude.webp'],
+    ['https://drive.google.com/thumbnail?id=16VD5q4eocPyzSBqoQrViMuvuUq_d9q-u&sz=w1000', './icons/order-claude.webp?v=2'],
     ['https://drive.google.com/thumbnail?id=1-Dzd-D_c57BM5SvXOfry87vxo1zhAjZG&sz=w1000', './icons/order-vpnexpress.webp'],
     ['https://drive.google.com/thumbnail?id=1G5Jttz7KKnpcTp28tGCdUfKhve87h4O-&sz=w1000', './icons/order-vpnhma.webp'],
     ['https://drive.google.com/thumbnail?id=1nw4a2rvRbBYtAJelH9li9bRH7a0807DO&sz=w1000', './icons/order-vpnsurfshark.webp'],
@@ -35700,6 +35700,8 @@ if (!configured) {
                 const factory = window.leaderboardOrderFromPayload || globalThis.leaderboardOrderFromPayload;
                 if (typeof factory !== 'function') return;
                 const item = factory(child.key, payload);
+                const isOwnerOrder = window.isOwnerLeaderboardOrder || globalThis.isOwnerLeaderboardOrder;
+                if (typeof isOwnerOrder === 'function' && (isOwnerOrder(payload) || isOwnerOrder(item))) return;
                 const totalNum = Number(item.total || 0);
                 const isValidZeroOrder = Number.isFinite(totalNum) && totalNum === 0 && Boolean(payload.voucher || payload.service || payload.package);
                 if (!item.orderId || !item.customerKey || (!totalNum && !isValidZeroOrder)) return;
@@ -36538,9 +36540,9 @@ function saveLocalRecentRealOrder(item){
 
 function mergeLatestBuyerFeed(liveOrders = []){
     const live = liveOrders
-        .filter(order => order && typeof order === 'object' && !order.synthetic)
+        .filter(order => order && typeof order === 'object' && !order.synthetic && !(typeof isOwnerLeaderboardOrder === 'function' && isOwnerLeaderboardOrder(order)))
         .map((order, index) => normalizeLatestBuyer(order, index))
-        .filter(item => item.name && !item.name.includes('*'))
+        .filter(item => item.name && !item.name.includes('*') && !(typeof isOwnerLeaderboardOrder === 'function' && isOwnerLeaderboardOrder(item)))
         .sort((a,b) => latestBuyerTimestamp(b) - latestBuyerTimestamp(a));
     const seen = new Set();
     return live.filter(item => {
@@ -36696,6 +36698,7 @@ async function publishLatestTransactionFeed(orderId, payload = {}){
     try {
         const cleanId = String(orderId || payload.orderId || '').trim().toUpperCase();
         if(!cleanId) return;
+        if(typeof isOwnerLeaderboardOrder === 'function' && isOwnerLeaderboardOrder(payload)) return;
         const resolvedName = resolveRealAccountName(payload) || payload.customerName || payload.buyerName || 'Member AMC';
         const rawTotal = payload.total ?? payload.price ?? payload.amount ?? 0;
         const parsedTotal = typeof numberFromCurrency === 'function' ? numberFromCurrency(rawTotal) : (Number(String(rawTotal).replace(/[^\d]/g, '')) || 0);
@@ -36715,6 +36718,7 @@ async function publishLatestTransactionFeed(orderId, payload = {}){
             createdAt: payload.createdAt || payload.updatedAt || new Date().toISOString(),
             live: true
         };
+        if(typeof isOwnerLeaderboardOrder === 'function' && isOwnerLeaderboardOrder(feedRecord)) return;
         window.pushRealtimeLatestBuyer(feedRecord);
 
         const fbBase = String(FB_URL || '').replace(/\/+$/, '');
@@ -37618,6 +37622,44 @@ async function ownerSaveDashboardRecommendations(){
     }
 }
 
+function getOwnerLeaderboardIdentitySets(){
+    const uids = Array.isArray(window.AMC_OWNER_UIDS) && window.AMC_OWNER_UIDS.length
+        ? window.AMC_OWNER_UIDS
+        : ['Fudkbb72KHW6knJqxonR4HKKC1p2', '8q3cqHfRmiVqs0X23z68OkbSqPJ3'];
+    const uidSet = new Set();
+    const keySet = new Set();
+    uids.forEach(uid => {
+        const cleanUid = String(uid || '').trim();
+        if(!cleanUid) return;
+        uidSet.add(cleanUid);
+        if(typeof simpleHash === 'function') keySet.add(`user_${simpleHash(cleanUid)}`);
+    });
+    return { uidSet, keySet };
+}
+
+function isOwnerUid(uid = ''){
+    const clean = String(uid || '').trim();
+    if(!clean) return false;
+    return getOwnerLeaderboardIdentitySets().uidSet.has(clean);
+}
+
+function isOwnerLeaderboardOrder(order = {}){
+    if(!order || typeof order !== 'object') return false;
+    const { uidSet, keySet } = getOwnerLeaderboardIdentitySets();
+    const uid = String(order.uid || '').trim();
+    if(uid && uidSet.has(uid)) return true;
+    const key = String(order.customerKey || '').trim();
+    if(key && keySet.has(key)) return true;
+    if(order.emailMasked === 'll***@gmail.com' && String(order.waLast4 || '') === '6177') return true;
+    const names = [order.customerName, order.name, order.buyerName, order.username, order.userName]
+        .map(v => String(v || '').trim().toLowerCase())
+        .filter(Boolean);
+    return names.some(n => n === 'al muthi' || n === 'al muthi creative' || n === 'owner' || n === 'owner amc' || n === 'admin amc');
+}
+
+window.isOwnerUid = isOwnerUid;
+window.isOwnerLeaderboardOrder = isOwnerLeaderboardOrder;
+
 function safeCustomerNameFromOrder(payload = {}){
     const resolved = typeof resolveRealAccountName === 'function' ? resolveRealAccountName(payload) : '';
     if(resolved && !resolved.includes('*') && resolved.toLowerCase() !== 'customer amc' && resolved.toLowerCase() !== 'member amc'){
@@ -37641,7 +37683,7 @@ function safeCustomerNameFromOrder(payload = {}){
     const hasExplicitOrderFields = Boolean(payload.orderId || payload.customerKey || payload.buyerName || payload.customerName || payload.emailMasked || payload.waLast4);
     const account = window.AMCFirebaseAccount?.currentUser || null;
     const isOwnOrder = !hasExplicitOrderFields || (account?.uid && payload.uid && payload.uid === account.uid);
-    if(isOwnOrder && account){
+    if(isOwnOrder && account && !isOwnerUid(account.uid)){
         const accName = String(account.displayName || window._amcCurrentUsername || (account.email ? account.email.split('@')[0] : '')).trim();
         if(accName) return accName;
     }
@@ -37664,10 +37706,11 @@ function customerLeaderboardKey(payload = {}){
         .filter(Boolean)
         .join('|');
     if(fromOrder) return `cust_${simpleHash(fromOrder)}`;
-    const account = window.AMCFirebaseAccount?.currentUser || null;
-    if(account?.uid) return `user_${simpleHash(String(account.uid))}`;
-    if(typeof buyerKey === 'function') return `cust_${buyerKey()}`;
-    return `cust_${simpleHash(String(Date.now()))}`;
+    const hasExplicitOrderFields = Boolean(payload.orderId || payload.service || payload.package || payload.layanan || payload.paket);
+    const account = hasExplicitOrderFields ? null : (window.AMCFirebaseAccount?.currentUser || null);
+    if(account?.uid && !isOwnerUid(account.uid)) return `user_${simpleHash(String(account.uid))}`;
+    if(!hasExplicitOrderFields && typeof buyerKey === 'function') return `cust_${buyerKey()}`;
+    return `cust_${simpleHash(String(payload.orderId || Date.now()))}`;
 }
 
 function leaderboardOrderFromPayload(orderId, payload = {}){
@@ -37677,7 +37720,8 @@ function leaderboardOrderFromPayload(orderId, payload = {}){
     const normalizedId = service?.id || normalizeServiceId(serviceName || payload.serviceId || 'layanan');
     const total = numberFromCurrency(payload.total || payload.amount || payload.totalHarga || payload.price || 0);
     const hasExplicitOrderFields = Boolean(payload.orderId || payload.buyerName || payload.customerName || payload.emailMasked || payload.waLast4);
-    const currentUser = hasExplicitOrderFields ? null : (window.AMCFirebaseAccount?.currentUser || null);
+    const rawCurrentUser = hasExplicitOrderFields ? null : (window.AMCFirebaseAccount?.currentUser || null);
+    const currentUser = rawCurrentUser && !isOwnerUid(rawCurrentUser.uid) ? rawCurrentUser : null;
     const photoURL = payload.photoURL || (payload.uid && window._amcPublicUsersCache?.[payload.uid]?.photoURL) || currentUser?.photoURL || '';
     return {
         orderId: String(orderId || payload.orderId || '').trim().toUpperCase(),
@@ -37723,10 +37767,11 @@ function writeLocalLeaderboardCache(item){
 
 async function saveLeaderboardOrder(orderId, payload = {}){
     try {
-        const item = leaderboardOrderFromPayload(orderId, payload);
-        if(!item.orderId || !item.customerKey) return;
-        writeLocalLeaderboardCache(item);
         const currentUser = window.AMCFirebaseAccount?.currentUser || null;
+        if(isOwnerUid(payload?.uid) || isOwnerUid(currentUser?.uid) || isOwnerLeaderboardOrder(payload)) return;
+        const item = leaderboardOrderFromPayload(orderId, payload);
+        if(!item.orderId || !item.customerKey || isOwnerLeaderboardOrder(item)) return;
+        writeLocalLeaderboardCache(item);
         let savedViaSdk = false;
         if(currentUser && typeof window.AMCFirebaseAccount?.saveLeaderboardOrder === 'function'){
             savedViaSdk = await window.AMCFirebaseAccount.saveLeaderboardOrder(item).catch(() => false);
@@ -37823,7 +37868,7 @@ async function loadDashboardLeaderboard(){
         if(ordersRes && typeof ordersRes === 'object' && !ordersRes.error){
             mergeOrderSource(Object.entries(ordersRes));
         }
-        if(currentUser && window.AMCUserOrders){
+        if(currentUser && !isOwnerUid(currentUser.uid) && window.AMCUserOrders){
             const userOrderEntries = Array.isArray(window.AMCUserOrders)
                 ? window.AMCUserOrders.map(o => [o?.orderId || '', o])
                 : Object.entries(window.AMCUserOrders);
@@ -37843,18 +37888,21 @@ async function loadDashboardLeaderboard(){
 }
 
 function mergeUserOrdersIntoLeaderboard(userOrders = []){
+    const activeUid = window.AMCFirebaseAccount?.currentUser?.uid || '';
+    if(isOwnerUid(activeUid)) return;
     const list = Array.isArray(userOrders) ? userOrders : Object.values(userOrders || {});
     if(!list.length) return;
     const map = new Map();
     (Array.isArray(window.AMCLeaderboardOrders) ? window.AMCLeaderboardOrders : []).forEach(it => {
-        if(it && typeof it === 'object' && it.orderId) map.set(String(it.orderId).toUpperCase(), it);
+        if(it && typeof it === 'object' && it.orderId && !isOwnerLeaderboardOrder(it)) map.set(String(it.orderId).toUpperCase(), it);
     });
     let changed = false;
     list.forEach(o => {
-        if(!o || typeof o !== 'object') return;
+        if(!o || typeof o !== 'object' || isOwnerLeaderboardOrder(o)) return;
         const code = String(o.orderId || '').trim().toUpperCase();
         if(!code) return;
         const normalized = leaderboardOrderFromPayload(code, { ...o, orderId: code });
+        if(isOwnerLeaderboardOrder(normalized)) return;
         if(!map.has(code)) changed = true;
         map.set(code, { ...(map.get(code) || {}), ...normalized });
     });
@@ -38001,7 +38049,7 @@ function getLiveSimulatedLeaderboardOrders(){
 }
 
 window.recordOrderToLiveLeaderboard = function recordOrderToLiveLeaderboard(orderItem){
-    if(!orderItem || typeof orderItem !== 'object') return;
+    if(!orderItem || typeof orderItem !== 'object' || isOwnerLeaderboardOrder(orderItem)) return;
     const rawPrice = orderItem.price ?? orderItem.total ?? orderItem.amount ?? 0;
     let amount = typeof numberFromCurrency === 'function' ? numberFromCurrency(rawPrice) : (Number(String(rawPrice).replace(/[^\d]/g, '')) || 0);
     if(!Number.isFinite(amount) || amount <= 0) return;
@@ -38123,11 +38171,13 @@ function buildDashboardCustomerLeaderboardItem(item, idx, periodLabel = 'Total b
 function aggregateLeaderboardCustomers(rows = []) {
     const grouped = new Map();
     rows.forEach(order => {
+        if(isOwnerLeaderboardOrder(order)) return;
         const key = order.customerKey || customerLeaderboardKey(order);
         const amount = numberFromCurrency(order.total || order.amount || order.totalHarga || order.price || 0);
         const hasOrderIdentity = Boolean(order.orderId || order.service || order.package || order.layanan || order.paket);
         if(!key || (!Number.isFinite(amount)) || (amount <= 0 && !(amount === 0 && hasOrderIdentity))) return;
         const resolvedName = safeCustomerNameFromOrder(order);
+        if(isOwnerLeaderboardOrder({ ...order, customerKey: key, customerName: resolvedName })) return;
         const photoURL = order.photoURL || (order.uid && window._amcPublicUsersCache?.[order.uid]?.photoURL) || '';
         const current = grouped.get(key) || {
             customerKey: key,
@@ -38168,7 +38218,7 @@ function renderDashboardLeaderboard(orders) {
     if (!el) return;
     const subtitleEl = document.getElementById('dashboardLeaderboardSubtitle');
     const realRows = (Array.isArray(orders) ? orders : []).filter(order => {
-        if(!order || typeof order !== 'object') return false;
+        if(!order || typeof order !== 'object' || isOwnerLeaderboardOrder(order)) return false;
         const status = String(order.status || '').toLowerCase();
         return !['dibatalkan', 'ditolak', 'cancelled', 'canceled'].includes(status);
     });
