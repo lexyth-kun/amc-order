@@ -6,7 +6,8 @@
   'use strict';
   let ctx;
   let root;
-  let section = 'harga';
+  let section = 'akun';
+  const category = {"AMC-0017": "AI", "AMC-0015": "AI", "AMC-0016": "AI", "AMC-0060": "AI", "AMC-0018": "AI", "AMC-0019": "AI", "AMC-0258": "AI", "AMC-0001": "Desain", "AMC-0002": "Desain", "AMC-0003": "Desain", "AMC-0004": "Desain", "AMC-0059": "Desain", "AMC-0005": "Desain", "AMC-0011": "Desain", "AMC-0012": "Desain", "AMC-0010": "Desain", "AMC-0009": "Desain", "AMC-0007": "Desain", "AMC-0008": "Desain", "AMC-0013": "Desain", "AMC-0014": "Desain", "AMC-0035": "Desain", "AMC-0040": "Streaming", "AMC-0027": "Streaming", "AMC-0026": "Streaming", "AMC-0024": "Streaming", "AMC-0025": "Streaming", "AMC-0028": "Streaming", "AMC-0038": "Streaming", "AMC-0039": "Streaming", "AMC-0037": "Streaming", "AMC-0036": "Streaming", "AMC-0032": "Streaming", "AMC-0033": "Streaming", "AMC-0034": "Streaming", "AMC-0031": "Streaming", "AMC-0259": "Streaming", "AMC-0042": "VPN", "AMC-0043": "VPN", "AMC-0044": "VPN", "AMC-0066": "VPN", "AMC-0045": "VPN", "AMC-0053": "VPN", "AMC-0055": "VPN", "AMC-0257": "VPN", "AMC-0058": "VPN", "AMC-0047": "VPN", "AMC-0050": "VPN"};
   const tierName = { REGULER: 'Reguler', MITRA: 'Mitra', KELUARGA: 'Keluarga' };
   const PROBLEM = {
     floor_missing: 'Floor belum diisi',
@@ -23,14 +24,11 @@
     ['web_wallet_checkout', 'Checkout Saldo Reseller di website', 'flag'],
     ['api_enabled', 'Reseller API dibuka', 'flag'],
     ['bot_wallet_enabled', 'Saldo reseller di bot', 'flag'],
-    ['keluarga_candidates_enabled', 'Tampilkan kandidat Keluarga', 'flag'],
     ['join_lifetime_amount', 'Biaya daftar lifetime (Rp)', 'int'],
     ['join_deposit_min', 'Deposit awal minimal (Rp)', 'int'],
     ['topup_min', 'Deposit minimal (Rp)', 'int'],
     ['topup_max', 'Deposit maksimal (Rp)', 'int'],
     ['keluarga_min_spend', 'Syarat Keluarga: belanja (Rp)', 'int'],
-    ['keluarga_min_orders', 'Syarat Keluarga: jumlah pesanan', 'int'],
-    ['keluarga_window_days', 'Syarat Keluarga: periode (hari)', 'int'],
     ['rate_post_per_min', 'Batas POST API per menit', 'int'],
   ];
 
@@ -50,10 +48,11 @@
   }
 
   function draw() {
-    const nav = [['harga', 'Harga Mitra & Keluarga'], ['akun', 'Akun reseller'], ['kandidat', 'Kandidat Keluarga'], ['masalah', 'Transaksi bermasalah'], ['pengaturan', 'Pengaturan'], ['log', 'Log admin']];
-    if(ctx.setupOnly) nav.splice(1);
+    const nav = [['akun','Reseller & saldo'],['tier','Ubah tier'],['akses','API reseller'],['harga','Harga khusus']];
+    if(ctx.setupOnly) nav.splice(0,3);
     root.innerHTML = '<div class="rsl-chips"  role="group" aria-label="Menu owner" style="margin-bottom:1rem">' + nav.map(([id, l]) => '<button type="button" class="rsl-chip" data-own="nav" data-id="' + id + '" aria-pressed="' + (section === id) + '">' + l + '</button>').join('') + '</div><div id="rslOwn"><div class="rsl-skeleton" style="width:40%"></div></div>';
-    ({ harga: prices, akun: accounts, kandidat: candidates, masalah: problems, pengaturan: settings, log: adminLog })[section]();
+    if(!ctx.setupOnly) root.insertAdjacentHTML('beforeend','<div class="rsl-actions rsl-secondary"><button type="button" class="rsl-btn" data-own="nav" data-id="masalah">Transaksi bermasalah</button><button type="button" class="rsl-btn" data-own="nav" data-id="log">Log admin</button></div>');
+    ({ harga: prices, akun: accounts, tier: accounts, akses: accounts, masalah: problems, log: adminLog })[section]();
   }
 
   const box = () => root.querySelector('#rslOwn');
@@ -66,26 +65,40 @@
   let board = [];
   async function prices() {
     try {
-      board = await api('prices');
+      const data = await api('prices');
+      if(section!=='harga' || !box()) return;
+      board=data.filter(p=>category[p.sku]);
     } catch (err) {
       return fail(err);
     }
-    box().innerHTML = '<p class="rsl-note" style="margin-bottom:.8rem">Harga normal dan Flash Sale tetap diatur di Admin Panel paket seperti biasa. Di sini hanya harga Mitra/Keluarga. Draft tidak berlaku sampai diaktifkan; floor tidak pernah tampil ke pembeli.</p>' +
-      '<div class="rsl-table-wrap"><table class="rsl-table rsl-cards"><thead><tr><th>Paket</th><th>Normal</th><th>Harga reseller lama</th><th>Mitra</th><th>Keluarga</th><th>Floor (privat)</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
+    box().innerHTML = '<div class="rsl-filters"><input class="rsl-input" type="search" placeholder="Cari layanan, paket, SKU" aria-label="Cari paket"><select aria-label="Kategori" class="rsl-input"><option value="">Semua kategori</option><option>AI</option><option>Desain</option><option>Streaming</option><option>VPN</option></select><strong aria-live="polite"></strong></div><p class="rsl-note">Selisih dihitung dari harga normal. Batas biaya hanya terlihat oleh Owner. Simpan draf lalu aktifkan untuk menerbitkan perubahan.</p>' +
+      '<div class="rsl-table-wrap"><table class="rsl-table rsl-cards"><thead><tr><th>Paket</th><th>Normal</th><th>API</th><th>Mitra</th><th>Keluarga</th><th>Floor (privat)</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
       board.map((p, i) => {
         const floor = p.floor_amount || (p.hpp_max ? Number(p.hpp_max) + Number(p.payment_fee || 0) + Number(p.warranty_reserve || 0) + Number(p.target_contribution || 0) : null);
         const dm = p.draft_mitra != null ? p.draft_mitra : p.active_mitra != null ? p.active_mitra : '';
         const dk = p.draft_keluarga != null ? p.draft_keluarga : p.active_keluarga != null ? p.active_keluarga : '';
         return '<tr data-i="' + i + '"><td data-label="Paket" class="rsl-card-title"><b>' + ctx.esc(p.service) + '</b><br><small>' + ctx.esc(p.package) + ' · ' + ctx.esc(p.sku) + (p.premium ? '' : ' · bukan premium') + '</small></td>' +
-          '<td data-label="Normal">' + ctx.rp(p.normal) + '</td><td data-label="Harga reseller lama">' + (p.legacy_reseller ? ctx.rp(p.legacy_reseller) : '-') + '</td>' +
-          '<td data-label="Mitra"><input inputmode="numeric" aria-label="Harga Mitra ' + ctx.esc(p.sku) + '" name="mitra" value="' + ctx.esc(dm) + '">' + (p.active_mitra ? '<br><small>aktif ' + ctx.rp(p.active_mitra) + '</small>' : '') + '</td>' +
-          '<td data-label="Keluarga"><input inputmode="numeric" aria-label="Harga Keluarga ' + ctx.esc(p.sku) + '" name="keluarga" value="' + ctx.esc(dk) + '">' + (p.active_keluarga ? '<br><small>aktif ' + ctx.rp(p.active_keluarga) + '</small>' : '') + '</td>' +
+          '<td data-label="Normal">' + ctx.rp(p.normal) + '</td><td data-label="API"><label><input type="checkbox" name="api" aria-label="API ' + ctx.esc(p.sku) + '" ' + ((p.draft_api_enabled ?? p.api_enabled) ? 'checked':'') + '> Izin</label></td>' +
+          '<td data-label="Mitra"><input inputmode="numeric" aria-label="Harga Mitra ' + ctx.esc(p.sku) + '" name="mitra" value="' + ctx.esc(dm) + '">' + (p.active_mitra ? '<br><small>Selisih ' + ctx.rp(p.normal-p.active_mitra) + '</small>' : '') + '</td>' +
+          '<td data-label="Keluarga"><input inputmode="numeric" aria-label="Harga Keluarga ' + ctx.esc(p.sku) + '" name="keluarga" value="' + ctx.esc(dk) + '">' + (p.active_keluarga ? '<br><small>Selisih ' + ctx.rp(p.normal-p.active_keluarga) + '</small>' : '') + '</td>' +
           '<td data-label="Floor (privat)">' + (floor ? ctx.rp(floor) : '<span class="rsl-problems">belum ada</span>') + '<br><button type="button" class="rsl-btn" style="margin-top:.25rem" data-own="floor">Ubah</button></td>' +
           '<td data-label="Status"><span class="rsl-status" data-s="' + (p.approval === 'APPROVED' ? 'completed' : p.approval === 'HELD' ? 'failed' : 'pending') + '">' + ({ APPROVED: 'Aktif', PROPOSED: 'Usulan', HELD: 'Ditahan', DISABLED: 'Nonaktif' }[p.approval] || 'Baru') + '</span>' + (p.hold_reason ? '<br><small class="rsl-problems">' + ctx.esc(p.hold_reason) + '</small>' : '') + '<div class="rsl-problems" data-problems></div></td>' +
           '<td data-label="Aksi" class="rsl-card-wide"><div class="rsl-actions"><button type="button" class="rsl-btn" data-own="draft">Cek &amp; simpan draft</button><button type="button" class="rsl-btn rsl-btn-primary" data-own="activate">Aktifkan</button>' +
           (p.approval === 'APPROVED' ? '<button type="button" class="rsl-btn" data-own="rollback">Kembalikan</button>' : '') +
           '<button type="button" class="rsl-btn rsl-btn-danger" data-own="hold">Tahan</button></div></td></tr>';
       }).join('') + '</tbody></table></div>';
+    const find=box().querySelector('input[type=search]'), filter=box().querySelector('select');
+    function refresh(){
+      let shown=0;
+      box().querySelectorAll('tr[data-i]').forEach(tr=>{
+        const p=board[tr.dataset.i];
+        tr.hidden=!!((filter.value && category[p.sku]!==filter.value) || ![p.service,p.package,p.sku].join(' ').toLowerCase().includes(find.value.trim().toLowerCase()));
+        if(!tr.hidden) shown++;
+      });
+      box().querySelector('.rsl-filters strong').textContent=shown+' paket';
+    }
+    find.oninput=filter.onchange=refresh;
+    refresh();
   }
 
   const rowOf = (btn) => {
@@ -97,8 +110,9 @@
   async function saveDraft(btn) {
     const { tr, p } = rowOf(btn);
     try {
-      const plan = await call('prices/' + p.sku + '/draft', { body: { mitra: num(tr.querySelector('[name=mitra]').value), keluarga: num(tr.querySelector('[name=keluarga]').value), api_enabled: true } });
+      const plan = await call('prices/' + p.sku + '/draft', { body: { mitra: num(tr.querySelector('[name=mitra]').value), keluarga: num(tr.querySelector('[name=keluarga]').value), api_enabled: tr.querySelector('[name=api]').checked } });
       p._version = plan.current.version;
+      tr.querySelector('[data-problems]').dataset.ready=String(!plan.problems.length);
       tr.querySelector('[data-problems]').textContent = plan.problems.length ? plan.problems.map((x) => PROBLEM[x] || x).join(', ') : 'Siap diaktifkan';
       return plan;
     } catch (err) {
@@ -115,8 +129,8 @@
     const r = await askReason('Aktifkan harga ' + p.sku + '?', '<p class="rsl-note">Mitra ' + ctx.rp(plan.next.mitra) + ', Keluarga ' + ctx.rp(plan.next.keluarga) + '. Berlaku di website, bot, dan API segera setelah disimpan.</p>');
     if (!r) return;
     try {
-      await call('prices/' + p.sku + '/activate', { body: { expected_version: plan.current.version, reason: r.reason } });
-      ctx.toast('Harga ' + p.sku + ' aktif');
+      const saved=await call('prices/' + p.sku + '/activate', { body: { expected_version: plan.current.version, reason: r.reason } });
+      ctx.toast('Harga ' + p.sku + ' aktif' + (saved?.publication==='synced'?'':' · publikasi Firebase menunggu'));
       prices();
     } catch (err) {
       ctx.toast(err.message, 'bad');
@@ -154,17 +168,27 @@
 
   // ----- accounts -----
   async function accounts(q) {
-    q = q || '';
-    let list;
-    try {
-      list = await api('accounts?q=' + encodeURIComponent(q));
-    } catch (err) {
-      return fail(err);
+    const view=section, panel=box(), h=ctx.esc;
+    q=q||'';
+    let rows;
+    try {rows=await api('accounts?q='+encodeURIComponent(q))} catch(err){return fail(err)}
+    if(panel!==box() || view!==section || !panel) return;
+    const action=(a,k,label,extra='')=>`<button type="button" class="rsl-btn" data-own="${k}" data-id="${h(a.id)}" ${extra}>${label}</button>`;
+    panel.innerHTML=`<div class="rsl-filters"><input class="rsl-input" type="search" placeholder="Nama, email, WA, Telegram" aria-label="Cari akun"><select class="rsl-input" aria-label="Filter tier"><option value="">Semua tier</option><option value="MITRA">Mitra</option><option value="KELUARGA">Keluarga</option><option value="REGULER">Reguler</option></select><strong aria-live="polite"></strong></div>
+      <div class="rsl-table-wrap"><table class="rsl-table rsl-cards"><thead><tr><th>Akun</th><th>Tier</th><th>Saldo</th><th>Belanja selesai</th><th>Akses API</th><th>Kelola</th></tr></thead><tbody></tbody></table></div><div id="globalFlags"></div>`;
+    const input=panel.querySelector('input'), filter=panel.querySelector('select');
+    function refresh(){
+      const list=rows.filter(a=>(!filter.value||a.tier===filter.value)&&[a.id,a.display_name,a.contact_email,a.linked].join(' ').toLowerCase().includes(input.value.trim().toLowerCase()));
+      panel.querySelector('strong').textContent=list.length+' akun';
+      panel.querySelector('tbody').innerHTML=list.map(a=>`<tr>
+        <td class="rsl-card-title"><b>${h(a.display_name||a.id)}</b><br><small>${h(a.contact_email||a.id)}<br>${h(a.linked||'Belum terhubung')}</small></td>
+        <td data-label="Tier">${tierName[a.tier]}<br><small>${a.status==='ACTIVE'?'Aktif':'Ditangguhkan'}</small></td>
+        <td data-label="Saldo">${ctx.rp(a.balance)}</td><td data-label="Belanja selesai">${ctx.rp(a.spend||0)}</td>
+        <td data-label="API">${a.api_allowed===0?'Dijeda':a.tier==='REGULER'||a.status!=='ACTIVE'?'Tidak tersedia':a.api_key?'Aktif':a.key_status==='REVOKED'?'Dicabut':'Belum ada key'}<br><small>${h(a.api_key||'')}${a.last_used_at?'<br>Dipakai '+ctx.when(a.last_used_at):''}</small></td>
+        <td class="rsl-card-wide"><div class="rsl-actions">${action(a,'account','Riwayat')}${view==='akses'? action(a,'access',a.api_allowed===0?'Aktifkan':'Jeda','data-enabled="'+(a.api_allowed===0)+'"')+(a.api_key?action(a,'revoke','Cabut key'):''):action(a,'tier','Ubah tier')}</div></td></tr>`).join('')||'<tr><td colspan="6" class="rsl-card-wide rsl-empty">Belum ada akun yang cocok.</td></tr>';
     }
-    box().innerHTML = '<form data-own-form="search" class="rsl-actions" style="margin-bottom:1rem"><input class="rsl-input" style="max-width:360px" type="search" name="q" value="' + ctx.esc(q) + '" placeholder="ID akun, nama, atau ID Telegram/WA" aria-label="Cari akun"><button class="rsl-btn">Cari</button></form>' +
-      '<div class="rsl-table-wrap"><table class="rsl-table rsl-cards"><thead><tr><th>Akun</th><th>Level</th><th>Saldo</th><th>Terhubung</th><th>API key</th><th></th></tr></thead><tbody>' +
-      (list.length ? list.map((a) => '<tr><td data-label="Akun" class="rsl-card-title"><b>' + ctx.esc(a.display_name || '-') + '</b><br><small>' + ctx.esc(a.id) + (a.is_test ? ' · uji' : '') + '</small></td><td data-label="Level">' + ctx.esc(tierName[a.tier]) + (a.status === 'SUSPENDED' ? ' · ditangguhkan' : '') + '</td><td data-label="Saldo">' + ctx.rp(a.balance) + '</td><td data-label="Terhubung">' + ctx.esc(a.linked || '-') + '</td><td data-label="API key">' + ctx.esc(a.api_key || '-') + '</td><td class="rsl-card-wide"><button type="button" class="rsl-btn" style="min-height:36px" data-own="account" data-id="' + ctx.esc(a.id) + '">Kelola</button></td></tr>').join('') : '<tr><td colspan="6" class="rsl-empty">Tidak ada akun yang cocok.</td></tr>') +
-      '</tbody></table></div>';
+    input.oninput=filter.onchange=refresh;refresh();
+    if(view==='akses') settings();
   }
 
   async function account(id) {
@@ -179,6 +203,9 @@
       '<div class="rsl-actions"><button type="button" class="rsl-btn" data-own="tier" data-id="' + a.id + '">Ubah level</button><button type="button" class="rsl-btn" data-own="adjust" data-id="' + a.id + '">Sesuaikan saldo</button>' +
       '<button type="button" class="rsl-btn" data-own="status" data-id="' + a.id + '" data-to="' + (a.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE') + '">' + (a.status === 'ACTIVE' ? 'Tangguhkan' : 'Aktifkan lagi') + '</button>' +
       (x.api_key && x.api_key.status === 'ACTIVE' ? '<button type="button" class="rsl-btn rsl-btn-danger" data-own="revoke" data-id="' + a.id + '">Cabut API key</button>' : '') + '</div>' +
+      '<button class="rsl-btn" type="button" data-own="sale" data-id="'+ctx.esc(id)+'">Catat penjualan terverifikasi</button>'+
+      '<h2>Riwayat tier</h2><ul class="rsl-list">'+(x.events||[]).map(t=>'<li>'+ctx.esc(t.from_tier+' → '+t.to_tier+' · '+t.reason)+'<small>'+ctx.when(t.created_at)+'</small></li>').join('')+'</ul>'+
+      '<h2>Pesanan</h2><ul class="rsl-list">'+(x.orders||[]).map(o=>'<li><span>'+ctx.esc(o.product||o.type)+' · '+ctx.esc(o.status)+'<br><small>'+ctx.esc(o.transaction_id)+' · '+ctx.when(o.created_at)+'</small></span><b>'+ctx.rp(o.total??o.amount)+'</b></li>').join('')+'</ul>'+
       '<h2 style="font-size:1rem">Mutasi</h2><ul class="rsl-list">' + (x.ledger.length ? x.ledger.slice(0, 30).map((m) => '<li><span>' + ctx.esc(m.entry_type) + '<br><small class="rsl-note">' + ctx.esc(m.reference) + ' · ' + ctx.when(m.created_at) + '</small></span><span style="text-align:right"><b>' + (m.amount > 0 ? '+' : '−') + ctx.rp(Math.abs(m.amount)) + '</b><br><small class="rsl-note">' + ctx.rp(m.balance_after) + '</small></span></li>').join('') : '<li class="rsl-empty">Belum ada mutasi.</li>') + '</ul>' +
       '<div class="rsl-actions"><button class="rsl-btn" value="ok">Tutup</button></div>');
   }
@@ -188,8 +215,15 @@
     const act = btn.dataset.own;
     let r;
     try {
-      if (act === 'tier') {
-        r = await askReason('Ubah level ' + id, '<label class="rsl-field">Level baru<select class="rsl-input" name="tier"><option value="MITRA">Mitra</option><option value="KELUARGA">Keluarga</option><option value="REGULER">Reguler</option></select></label><p class="rsl-note">Tidak ada perubahan level otomatis. Penurunan level hanya lewat tombol ini.</p>');
+      if(act==='access'){
+        const enabled=btn.dataset.enabled==='true';
+        r=await askReason((enabled?'Aktifkan':'Jeda')+' API '+id);
+        if(r)await call('accounts/'+id+'/access',{body:{enabled,reason:r.reason}});
+      }else if(act==='sale'){
+        r=await askReason('Penjualan selesai','<p>Hanya pesanan eksternal terverifikasi yang belum tercatat di pusat. Pakai referensi yang sama untuk koreksi setelah refund. Saldo tidak berubah.</p><label class="rsl-field">Referensi<input name="reference" required minlength="4" class="rsl-input"></label><label class="rsl-field">Total bersih (Rp)<input name="net" type="number" min="0" required class="rsl-input"></label>');
+        if(r)await call('accounts/'+id+'/sale',{body:{reference:r.reference,net:Number(r.net),reason:r.reason}});
+      }else if (act === 'tier') {
+        r = await askReason('Ubah level ' + id, '<label class="rsl-field">Level baru<select class="rsl-input" name="tier"><option value="MITRA">Mitra</option><option value="KELUARGA">Keluarga</option><option value="REGULER">Reguler</option></select></label><p class="rsl-note">Perubahan ini tercatat dan tidak mengubah saldo.</p>');
         if (r) await call('accounts/' + id + '/tier', { body: { tier: r.tier, reason: r.reason } });
       } else if (act === 'adjust') {
         r = await askReason('Sesuaikan saldo ' + id, '<label class="rsl-field">Nominal (negatif untuk mengurangi)<input class="rsl-input" name="amount" inputmode="numeric" pattern="-?[0-9]+" required></label>', 'adjust');
@@ -204,27 +238,15 @@
       if (r) {
         ctx.toast('Tersimpan');
         document.querySelectorAll('dialog.rsl-dialog[open]').forEach((d) => d.close());
-        account(id);
+        await accounts();
+        if(act!=='access') account(id);
       }
     } catch (err) {
       ctx.toast(err.message, 'bad');
     }
   }
 
-  // ----- candidates -----
-  async function candidates() {
-    let c;
-    try {
-      c = await api('candidates');
-    } catch (err) {
-      return fail(err);
-    }
-    box().innerHTML = '<p class="rsl-note" style="margin-bottom:.8rem">Mitra aktif yang memenuhi syarat dalam ' + c.window_days + ' hari terakhir (hanya pesanan produk selesai, tanpa akun uji). Naik level selalu manual.</p>' +
-      (c.candidates.length ? '<ul class="rsl-list">' + c.candidates.map((a) => '<li><span><b>' + ctx.esc(a.display_name || a.id) + '</b><br><small class="rsl-note">' + ctx.esc(a.id) + ' · ' + a.orders + ' pesanan</small></span><span style="text-align:right"><b>' + ctx.rp(a.spend) + '</b><br><button type="button" class="rsl-btn" style="min-height:36px" data-own="tier" data-id="' + ctx.esc(a.id) + '">Naikkan</button></span></li>').join('') + '</ul>' : '<p class="rsl-empty">Belum ada Mitra yang memenuhi syarat.</p>');
-  }
-
-  // ----- problems -----
-  async function problems() {
+    async function problems() {
     let list;
     try {
       list = await api('problems');
@@ -272,7 +294,9 @@
     } catch (err) {
       return fail(err);
     }
-    box().innerHTML = '<ul class="rsl-list">' + SETTINGS.map(([k, l, t]) => '<li><span>' + l + '</span><span class="rsl-actions">' +
+    const flags=box()?.querySelector('#globalFlags');
+    if(!flags) return;
+    flags.innerHTML = '<h3>Pengaturan global</h3><ul class="rsl-list">' + SETTINGS.map(([k, l, t]) => '<li><span>' + l + '</span><span class="rsl-actions">' +
       (t === 'flag'
         ? '<button type="button" class="rsl-btn" style="min-height:36px" data-own="set" data-k="' + k + '" data-v="' + (s[k] === '1' ? '0' : '1') + '" aria-pressed="' + (s[k] === '1') + '">' + (s[k] === '1' ? 'Aktif · matikan' : 'Mati · aktifkan') + '</button>'
         : '<b>' + ctx.esc(s[k]) + '</b><button type="button" class="rsl-btn" style="min-height:36px" data-own="set" data-k="' + k + '">Ubah</button>') + '</span></li>').join('') + '</ul>';
@@ -315,7 +339,7 @@
     else if (a === 'hold') simple(b, 'hold', 'Tahan harga');
     else if (a === 'floor') floor(b);
     else if (a === 'account') account(b.dataset.id);
-    else if (['tier', 'adjust', 'status', 'revoke'].includes(a)) accountAction(b);
+    else if (['tier', 'adjust', 'status', 'revoke','access','sale'].includes(a)) accountAction(b);
     else if (['complete', 'refund', 'resolve', 'reconcile'].includes(a)) orderAction(b);
     else if (a === 'set') setSetting(b);
   });

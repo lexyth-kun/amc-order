@@ -9712,6 +9712,7 @@ html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {
                     <button class="owner-tool-tab" data-owner-tab="layanan" onclick="switchOwnerTab('layanan')">
                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="layout-grid" aria-hidden="true" class="lucide lucide-layout-grid w-4 h-4"><rect width="7" height="7" x="3" y="3" rx="1"></rect><rect width="7" height="7" x="14" y="3" rx="1"></rect><rect width="7" height="7" x="14" y="14" rx="1"></rect><rect width="7" height="7" x="3" y="14" rx="1"></rect></svg> Layanan
                     </button>
+                    <button class="owner-tool-tab" data-owner-tab="reseller" onclick="switchOwnerTab('reseller')">Reseller</button>
                     <button class="owner-tool-tab" data-owner-tab="statistik" onclick="switchOwnerTab('statistik')">
                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="bar-chart-2" aria-hidden="true" class="lucide lucide-bar-chart-2 w-4 h-4"><path d="M5 21v-6"></path><path d="M12 21V3"></path><path d="M19 21V9"></path></svg> Statistik
                     </button>
@@ -10268,6 +10269,7 @@ html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {
                 </div>
 
                 <!-- ======= TAB: LAYANAN ======= -->
+                <div id="owner-tab-reseller" class="owner-tool-section rsl hidden" aria-label="Kelola reseller"></div>
                 <div id="owner-tab-layanan" class="owner-tool-section space-y-4 hidden">
                     <div class="bg-white rounded-2xl border border-sky-100 p-4">
                         <div class="flex items-start gap-3 mb-4">
@@ -10517,12 +10519,7 @@ html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {
                                             <label for="ownerOptionPrice" class="block text-xs font-extrabold text-slate-700 mb-1.5">Harga paket (Rp)</label>
                                             <input id="ownerOptionPrice" type="number" min="0" inputmode="numeric" class="clean-input interactable w-full p-3 rounded-xl text-sm" placeholder="Harga paket (wajib)">
                                         </div>
-                                        <div class="min-w-0">
-                                            <label for="ownerOptionResellerPrice" class="block text-xs font-extrabold text-slate-700 mb-1.5">Harga reseller (Rp, opsional)</label>
-                                            <input id="ownerOptionResellerPrice" name="resellerPrice" type="number" min="0" step="1000" inputmode="numeric" aria-describedby="ownerResellerHint" class="clean-input interactable w-full p-3 rounded-xl text-sm" placeholder="Harga reseller khusus (opsional, kosong = rumus otomatis)">
-                                        </div>
                                     </div>
-                                    <p id="ownerResellerHint" class="text-xs text-slate-600 mt-2 leading-relaxed">Isi harga akhir minimal Rp1.000 dan di bawah harga paket. Kosongkan untuk memakai rumus otomatis. Setelah disimpan, ketik <b>.sync</b> di WhatsApp atau <b>/sync</b> di Telegram.</p>
                                 </div>
                                 <input id="ownerOptionStock" type="number" min="0" step="1" class="clean-input interactable w-full p-3 rounded-xl text-sm" placeholder="Stok paket (kosong = tanpa batas, 0 = Habis)">
                                 <input id="ownerOptionLogo" type="text" class="clean-input interactable w-full p-3 rounded-xl text-sm" placeholder="Link logo paket / Google Drive (opsional, boleh dikosongkan)">
@@ -14301,15 +14298,15 @@ async function loadServiceOverrides(){
         if(!overrides || typeof overrides !== 'object' || !Object.keys(overrides).length || overrides.error) throw Error('Proyeksi katalog kosong');
         const [productOrder, partner] = await Promise.all([
             readRtdbPathSafe('service_overrides/__product_order'),
-            uid && (window.AMCOwnerLoggedIn || ['Mitra','Keluarga'].includes(window._amcUserLevelsMap?.[uid]))
-                ? readRtdbPathSafe('amc_partner_prices', {allowUnauthRest:false}) : null
+            uid && window.AMCReseller ? window.AMCReseller.catalog().catch(()=>null) : null
         ]);
         if(revision !== window._catalogReadRevision || uid !== (window.AMCFirebaseAccount?.currentUser?.uid || '')) return;
+        if(uid) window._amcUserLevelsMap = {...window._amcUserLevelsMap, [uid]:({MITRA:'Mitra',KELUARGA:'Keluarga'})[partner?.tier] || 'Sahabat'};
         for(const [id, service] of Object.entries(overrides)){
             if(id.startsWith('__')) throw Error('Kunci internal pada katalog publik');
             for(const [option, data] of Object.entries(service.options || {})){
                 delete data.resellerPrice;
-                const price = partner?.[id]?.[option];
+                const price = partner?.prices?.[id]?.[option];
                 if(validResellerPrice(price, Number(data.price))) data.resellerPrice = price;
             }
         }
@@ -17761,6 +17758,7 @@ function updateSummary(){
             resellerRow.classList.add('hidden');
         }
     }
+    if(resellerDisc > 0 && activeVoucher) resetDiskon();
     if(resellerDisc > 0) workingPrice = Math.max(1000, workingPrice - resellerDisc);
     const discountNotes = [];
     if(resellerDisc > 0) discountNotes.push(`Reseller ${resellerLevel} -${formatRp(resellerDisc)}`);
@@ -17790,7 +17788,7 @@ function updateSummary(){
             discountNotes.push(`Voucher ${newPct}% (-${formatRp(newDisc)})`);
         }
     }
-    const coinDisc = workingPrice > 0 && typeof getActiveCoinDiscount === 'function' ? getActiveCoinDiscount(workingPrice) : 0;
+    const coinDisc = !resellerDisc && workingPrice > 0 && typeof getActiveCoinDiscount === 'function' ? getActiveCoinDiscount(workingPrice) : 0;
     if(coinDisc > 0){
         workingPrice = Math.max(0, workingPrice - coinDisc);
         discountNotes.push(`AMC Coins -${formatRp(coinDisc)}`);
@@ -18215,12 +18213,13 @@ function processPayment(){
     }
     if(!isFlashOption(opt)){
         resellerDiscAmt = typeof getResellerDiscountForPrice === 'function' ? getResellerDiscountForPrice(computedPrice, opt) : 0;
+        if(resellerDiscAmt && activeVoucher) resetDiskon();
         if(resellerDiscAmt > 0) computedPrice = Math.max(1000, computedPrice - resellerDiscAmt);
         if(activeVoucher){
             const vDisc = Math.round(computedPrice * Number(activeVoucher.pct || 0) / 100);
             computedPrice = Math.max(0, computedPrice - vDisc);
         }
-        coinDiscAmt = computedPrice > 0 && typeof getActiveCoinDiscount === 'function' ? getActiveCoinDiscount(computedPrice) : 0;
+        coinDiscAmt = !resellerDiscAmt && computedPrice > 0 && typeof getActiveCoinDiscount === 'function' ? getActiveCoinDiscount(computedPrice) : 0;
         if(coinDiscAmt > 0) computedPrice = Math.max(0, computedPrice - coinDiscAmt);
     }
     const finalPrice = isFlashOption(opt) ? opt.price : computedPrice;
@@ -19526,16 +19525,8 @@ function getLevelInfo(totalAmount, uidOverride){
     const uid = uidOverride || window.AMCFirebaseAccount?.currentUser?.uid || '';
     const customLevel = uid && window._amcUserLevelsMap ? window._amcUserLevelsMap[uid] : '';
     if(customLevel === 'Keluarga') return { name:'Keluarga', next:null, nextThreshold:0, pct:100, isManual:true };
-    if(customLevel === 'Mitra') return { name:'Mitra', next:'Keluarga', nextThreshold:10000000, pct:100, isManual:true };
-    if(customLevel === 'Sahabat') return { name:'Sahabat', next:'Mitra', nextThreshold:1000000, pct:25, isManual:true };
-    const amt = Number(totalAmount || 0);
-    if(amt >= 10000000) return { name:'Keluarga', next:null, nextThreshold:0, pct:100 };
-    if(amt >= 1000000){
-        const pct = Math.min(100, Math.round((amt - 1000000) / (10000000 - 1000000) * 100));
-        return { name:'Mitra', next:'Keluarga', nextThreshold:10000000, pct };
-    }
-    const pct = Math.min(100, Math.round(amt / 1000000 * 100));
-    return { name:'Sahabat', next:'Mitra', nextThreshold:1000000, pct };
+    if(customLevel === 'Mitra') return { name:'Mitra', next:'Keluarga', nextThreshold:500000, pct:Math.min(100,Math.floor((window.AMCReseller?.spend() || 0)/5000)), isManual:true };
+    return { name:'Sahabat', next:'Mitra', nextThreshold:0, pct:0 };
 }
 
 function updateLevelUI(){
@@ -19552,7 +19543,7 @@ function updateLevelUI(){
     const subEl = document.getElementById('desktopLevelSubtitle');
     const pctEl = document.querySelector('.desktop-level-card .rounded-2xl');
     if(titleEl) titleEl.textContent = 'Level: ' + info.name;
-    if(subEl) subEl.textContent = info.next ? `Kamu sudah mencapai ${info.pct}% menuju level ${info.next}.` : 'Kamu sudah mencapai level tertinggi. Terima kasih!';
+    if(subEl) subEl.textContent = info.next ? `${info.next==="Mitra"?"Gabung lewat menu Reseller & API.":"Cek belanja selesai di Reseller & API."}` : 'Kamu sudah mencapai level tertinggi. Terima kasih!';
     if(pctEl) pctEl.textContent = info.pct + '%';
     document.querySelectorAll('.desktop-progress-fill').forEach(el => { el.style.width = info.pct + '%'; });
     // Mobile level badge color
@@ -21410,6 +21401,7 @@ function switchOwnerTab(tabId, opts = {}){
     if(tabId === 'layanan') {
         if(typeof renderOwnerProductOrderList === 'function') renderOwnerProductOrderList();
     }
+    if(tabId === 'reseller' && window.AMCOwnerLoggedIn) window.AMCReseller.openOwner(section);
     if(tabId === 'statistik') ownerRefreshStats();
     if(tabId === 'deposit') {
         if(typeof refreshOwnerDepositQrisUI === 'function') refreshOwnerDepositQrisUI();
@@ -22491,17 +22483,10 @@ function ownerRenderUserCards(){
                 <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-sky-50/70 border border-sky-200/80 text-[11px]">
                     <div class="min-w-0">
                         <span class="font-extrabold text-slate-800 block">🏷️ Level Member &amp; Reseller:</span>
-                        <span class="text-[10px] text-slate-500">${u.level === 'Mitra' || u.level === 'Keluarga' ? 'Aktif Reseller (Diskon Rp 5rb <100rb & Rp 10rb ≥100rb)' : 'Reguler (Ubah ke Mitra/Keluarga untuk harga Reseller)'}</span>
+                        <span class="text-[10px] text-slate-500">${u.level === 'Mitra' || u.level === 'Keluarga' ? 'Harga sesuai tier reseller' : 'Reguler (Ubah ke Mitra/Keluarga untuk harga Reseller)'}</span>
                     </div>
                     <div class="flex items-center gap-1.5">
-                        <select id="ownerUserLevelSelect_${escapeHtml(u.uid)}" class="clean-input py-1 px-2 rounded-lg text-[11px] font-extrabold text-slate-800 bg-white border border-sky-200">
-                            <option value="Sahabat" ${u.level === 'Sahabat' ? 'selected' : ''}>Sahabat (Reguler)</option>
-                            <option value="Mitra" ${u.level === 'Mitra' ? 'selected' : ''}>Mitra (Reseller)</option>
-                            <option value="Keluarga" ${u.level === 'Keluarga' ? 'selected' : ''}>Keluarga (Reseller VIP)</option>
-                        </select>
-                        <button type="button" onclick="ownerSetUserLevel('${u.uid.replace(/'/g, "\\'")}')" class="py-1 px-2.5 rounded-lg bg-sky-500 hover:bg-sky-600 text-white font-extrabold text-[10px] shadow-sm transition-all">
-                            Simpan Level
-                        </button>
+                        <button type="button" onclick="switchOwnerTab('reseller')" class="rsl-btn">Kelola di Reseller</button>
                     </div>
                 </div>
 
@@ -23564,7 +23549,6 @@ function ownerRenderOptionTable(service){
                         ${opt.label ? `<span class="text-[9px] font-bold bg-amber-100 text-amber-800 px-1.5 py-0.2 rounded-full">${escapeHtml(opt.label)}</span>` : ''}
                         ${statusBadge}
                         ${stockBadge}
-                        ${validResellerPrice(opt.resellerPrice, opt.price) ? `<span class="text-[10px] font-bold text-sky-800 bg-sky-50 border border-sky-200 px-1.5 py-0.5 rounded">Reseller: ${formatRp(opt.resellerPrice)}</span>` : ''}
                         ${qrisBadge}
                     </div>
                     ${optDesc ? `<p class="text-[11px] text-slate-500 mt-0.5 truncate">${escapeHtml(optDesc)}</p>` : ''}
@@ -23597,7 +23581,6 @@ function clearOwnerOptionForm(){
         ['ownerOptionLabel', ''],
         ['ownerOptionPosition', 'normal'],
         ['ownerOptionPrice', ''],
-        ['ownerOptionResellerPrice', ''],
         ['ownerOptionStock', ''],
         ['ownerOptionDesc', ''],
         ['ownerOptionLogo', ''],
@@ -23746,8 +23729,6 @@ function ownerFillOptionFields(){
     const optionId = document.getElementById('ownerOptionId')?.value.trim();
     const service = findOwnerServiceById(serviceId);
     const opt = service && (service.options || []).find(o => o.id === optionId);
-    const resellerInput = document.getElementById('ownerOptionResellerPrice');
-    if(resellerInput) resellerInput.value = opt?.resellerPrice ?? '';
     if(!opt) return;
     const nameInput = document.getElementById('ownerOptionName');
     const availableInput = document.getElementById('ownerOptionAvailable');
@@ -24463,15 +24444,8 @@ async function ownerSaveOptionStatus(){
         showCustomAlert('Harga Paket Kosong', 'Harga wajib diisi sebelum menyimpan paket.');
         return;
     }
-    const resellerInput = document.getElementById('ownerOptionResellerPrice');
-    const parsedResellerPrice = resellerInput.value === '' ? null : resellerInput.valueAsNumber;
-    if(parsedResellerPrice !== null && (!Number.isSafeInteger(Number(price)) || Number(price) > 1e9)){
-        showCustomAlert('Harga Paket Tidak Valid', 'Untuk sinkronisasi harga reseller, isi harga paket dengan bilangan bulat hingga Rp1.000.000.000.');
-        return;
-    }
-    if(resellerInput.validity.badInput || (parsedResellerPrice !== null && !validResellerPrice(parsedResellerPrice, Number(price)))){
-        resellerInput.focus();
-        showCustomAlert('Harga Reseller Tidak Valid', 'Masukkan bilangan bulat minimal Rp1.000 dan lebih kecil dari harga paket. Kosongkan untuk memakai rumus otomatis.');
+    if(!Number.isSafeInteger(Number(price)) || Number(price)<1000 || Number(price)>1e9){
+        showCustomAlert('Harga tidak valid','Masukkan harga dalam rupiah bulat.');
         return;
     }
     let parsedStock = null;
@@ -24505,7 +24479,6 @@ async function ownerSaveOptionStatus(){
         patch.highlight = false;
     }
     patch.price = Number(price);
-    patch.resellerPrice = parsedResellerPrice;
     // A built-in service can have only option overrides in Firebase.
     if(!existingOption && service?.name) patch.serviceName = service.name;
     patch.sortPosition = position === 'normal' ? null : position;
@@ -24925,8 +24898,8 @@ function renderCartPopoverMarkup(draft){
         </div>`;
     }
     const subtotal = list.reduce((s, it) => s + Number(it.price || 0), 0);
-    const multiDisc = getMultiCartAutomaticDiscount(list);
     const resellerDisc = list.reduce((s, it) => s + (it.isFlashSale ? 0 : getResellerDiscountForPrice(Number(it.price || 0), it)), 0);
+    const multiDisc = resellerDisc || list.some(it=>it.isFlashSale) ? 0 : getMultiCartAutomaticDiscount(list);
     const finalTotal = Math.max(1000, subtotal - multiDisc - resellerDisc);
     const multiItems = getMultiCartItems();
 
@@ -25013,8 +24986,8 @@ async function checkoutMultiCart(payMethod = 'saldo'){
     }
 
     const subtotal = list.reduce((s, it) => s + Number(it.price || 0), 0);
-    const multiDisc = getMultiCartAutomaticDiscount(list);
     const resellerDisc = list.reduce((s, it) => s + (it.isFlashSale ? 0 : getResellerDiscountForPrice(Number(it.price || 0), it)), 0);
+    const multiDisc = resellerDisc || list.some(it=>it.isFlashSale) ? 0 : getMultiCartAutomaticDiscount(list);
     const finalTotal = Math.max(1000, subtotal - multiDisc - resellerDisc);
     const combinedServices = list.map(it => it.serviceName).join(' + ');
     const combinedPackages = list.map(it => `${it.serviceName} (${it.optionName})`).join(', ');
@@ -25409,12 +25382,7 @@ function getCurrentUserLevelName(){
     if(uid && window._amcUserLevelsMap && window._amcUserLevelsMap[uid]){
         return window._amcUserLevelsMap[uid];
     }
-    const orders = Array.isArray(window.AMCUserOrders) ? window.AMCUserOrders : [];
-    const deposits = Array.isArray(window.AMCUserDeposits) ? window.AMCUserDeposits : [];
-    const totalSpent = orders.reduce((s, o) => s + numberFromCurrency(o.amount || o.total || o.totalHarga || o.price), 0);
-    const totalDeposited = deposits.filter(d => d.status === 'accepted').reduce((s, d) => s + numberFromCurrency(d.amount), 0);
-    const info = getLevelInfo(Math.max(totalSpent, totalDeposited), uid);
-    return info?.name || 'Sahabat';
+    return 'Sahabat';
 }
 window.getCurrentUserLevelName = getCurrentUserLevelName;
 
@@ -25427,7 +25395,6 @@ function getResellerDiscountForPrice(basePrice, opt){
     if(opt?.isFlashSale || !Number.isFinite(price)) return 0;
     const level = getCurrentUserLevelName();
     if(level !== 'Mitra' && level !== 'Keluarga') return 0;
-    if(level === 'Keluarga' && (opt?.optionId || opt?.id) === 'gemini_invite_4bln_fg' && price === 35000 && opt.resellerPrice === 28000) return 10000;
     if(validResellerPrice(opt?.resellerPrice, price)) return price - opt.resellerPrice;
     if(price <= 5000) return 0;
     // Sesuai instruksi Owner: untuk reseller (Mitra / Keluarga), diskon 5.000 untuk layanan < 100.000, dan diskon 10.000 untuk >= 100.000
@@ -25436,36 +25403,7 @@ function getResellerDiscountForPrice(basePrice, opt){
 }
 window.getResellerDiscountForPrice = getResellerDiscountForPrice;
 
-async function ownerSetUserLevel(uid){
-    if(!uid) return;
-    const sel = document.getElementById(`ownerUserLevelSelect_${uid}`);
-    const newLevel = sel ? sel.value : 'Sahabat';
-    try {
-        await window.AMCFirebaseOwner.setLevel(uid, newLevel);
-        window._amcUserLevelsMap = window._amcUserLevelsMap || {};
-        window._amcUserLevelsMap[uid] = newLevel;
-        const levelColors = {
-            'Sahabat': 'text-sky-600 bg-sky-50 border-sky-200',
-            'Mitra': 'text-purple-600 bg-purple-50 border-purple-200',
-            'Keluarga': 'text-amber-600 bg-amber-50 border-amber-200'
-        };
-        const targetUser = (window._cachedOwnerUsers || []).find(u => u.uid === uid);
-        if(targetUser){
-            targetUser.level = newLevel;
-            targetUser.manualLevel = newLevel;
-            targetUser.levelClass = levelColors[newLevel] || levelColors['Sahabat'];
-        }
-        ownerRenderUserCards();
-        if(window.AMCFirebaseAccount?.currentUser?.uid === uid){
-            updateLevelUI();
-            updateSummary();
-        }
-        showCustomAlert('Level User Diperbarui', `Level user berhasil diubah menjadi ${newLevel}! ${newLevel === 'Mitra' || newLevel === 'Keluarga' ? 'User ini kini otomatis mendapatkan harga khusus Reseller (Diskon Rp 5.000 untuk layanan < Rp 100.000 & Rp 10.000 untuk layanan ≥ Rp 100.000).' : 'User kembali ke harga reguler Sahabat.'}`);
-    } catch(err){
-        showCustomAlert('Gagal Ubah Level', err.message || 'Gagal menyimpan level user.');
-    }
-}
-window.ownerSetUserLevel = ownerSetUserLevel;
+
 
 // ── 12E. FITUR AMC COINS & MINIGAME SIMPEL DENGAN SKOR TERTINGGI ──
 window._useAmcCoinsActive = false;
@@ -33244,16 +33182,8 @@ function getLevelInfo(totalAmount, uidOverride){
     const uid = uidOverride || window.AMCFirebaseAccount?.currentUser?.uid || '';
     const customLevel = uid && window._amcUserLevelsMap ? window._amcUserLevelsMap[uid] : '';
     if(customLevel === 'Keluarga') return { name:'Keluarga', next:null, nextThreshold:0, pct:100, isManual:true };
-    if(customLevel === 'Mitra') return { name:'Mitra', next:'Keluarga', nextThreshold:10000000, pct:100, isManual:true };
-    if(customLevel === 'Sahabat') return { name:'Sahabat', next:'Mitra', nextThreshold:1000000, pct:25, isManual:true };
-    const amt = Number(totalAmount || 0);
-    if(amt >= 10000000) return { name:'Keluarga', next:null, nextThreshold:0, pct:100 };
-    if(amt >= 1000000){
-        const pct = Math.min(100, Math.round((amt - 1000000) / (10000000 - 1000000) * 100));
-        return { name:'Mitra', next:'Keluarga', nextThreshold:10000000, pct };
-    }
-    const pct = Math.min(100, Math.round(amt / 1000000 * 100));
-    return { name:'Sahabat', next:'Mitra', nextThreshold:1000000, pct };
+    if(customLevel === 'Mitra') return { name:'Mitra', next:'Keluarga', nextThreshold:500000, pct:Math.min(100,Math.floor((window.AMCReseller?.spend() || 0)/5000)), isManual:true };
+    return { name:'Sahabat', next:'Mitra', nextThreshold:0, pct:0 };
 }
 
 function updateLevelUI(){
@@ -33271,7 +33201,7 @@ function updateLevelUI(){
     const pctEl = document.querySelector('.desktop-level-card .rounded-2xl');
     if(titleEl) titleEl.textContent = 'Level: ' + info.name;
     if(subEl) subEl.textContent = info.next
-        ? `Kamu sudah mencapai ${info.pct}% menuju level ${info.next}.`
+        ? `${info.next==="Mitra"?"Gabung lewat menu Reseller & API.":"Cek belanja selesai di Reseller & API."}`
         : 'Kamu sudah mencapai level tertinggi. Terima kasih!';
     if(pctEl) pctEl.textContent = info.pct + '%';
     document.querySelectorAll('.desktop-progress-fill').forEach(el => {
@@ -33509,6 +33439,7 @@ function syncOwnerAccess(loggedIn = false){
     const ownerPane = document.getElementById('ownerPane');
     window.AMCOwnerLoggedIn = loggedIn;
     document.body.classList.toggle('owner-active', loggedIn);
+    if(!loggedIn) document.getElementById('owner-tab-reseller')?.replaceChildren();
     if(ownerTab) ownerTab.classList.toggle('owner-tab-hidden', !loggedIn);
     document.querySelectorAll('.owner-only-action').forEach(el => el.classList.toggle('hidden', !loggedIn));
     if(gateBtn){
@@ -35349,14 +35280,6 @@ if (!configured) {
             }
             await update(ref(db),patch);
         },
-        setLevel: async (uid, level) => {
-            requireOwner();
-            if(!/^[a-zA-Z0-9_-]+$/.test(uid) || !['Sahabat','Mitra','Keluarga'].includes(level)) throw Error('Level tidak valid');
-            await update(ref(db), {
-                [`service_overrides/__user_levels/${uid}`]:level,
-                [`catalog_overrides/__users/${uid}/customLevel`]:level
-            });
-        },
         saveServiceOverride: async (serviceId, patch) => {
             requireOwner();
             if(serviceId === '__product_order') return update(ref(db, 'service_overrides/__product_order'), patch);
@@ -35805,7 +35728,12 @@ async function applyVoucher() {
             return;
         }
         const resellerDisc = typeof getResellerDiscountForPrice === 'function' ? getResellerDiscountForPrice(originalPrice, opt) : 0;
-        const workingBase  = resellerDisc > 0 ? Math.max(1000, originalPrice - resellerDisc) : originalPrice;
+        if(resellerDisc>0){
+            resetDiskon();
+            setVoucherMsg('Harga reseller sudah net dan tidak bisa digabung dengan voucher.', 'err');
+            return;
+        }
+        const workingBase = originalPrice;
         const pct          = calcDiscount(voucher, workingBase);
         const discAmt      = Math.round(workingBase * pct / 100);
         const finalPrice   = Math.max(0, workingBase - discAmt);
@@ -38422,7 +38350,7 @@ if ('serviceWorker' in navigator) {
 </script>
 
 <script src="./amc-theme.js?v=20261219" defer></script>
-<link rel="stylesheet" href="./amc-reseller.css?v=20261220">
-<script src="./amc-reseller.js?v=20261220" data-api-base="https://api.amc.web.id" data-docs-url="https://docs.amc.web.id" defer></script>
+<link rel="stylesheet" href="./amc-reseller.css?v=20261220-48">
+<script src="./amc-reseller.js?v=20261220-48" data-api-base="https://api.amc.web.id" data-docs-url="https://amc-reseller-docs.pages.dev" defer></script>
 <script src="./amc-seasonal.js?v=20261219" data-amc-site="amc-order" defer></script>
 </body></html>

@@ -174,3 +174,52 @@ html[data-theme="dark"] .rsl-alert[data-kind] { background: var(--rsl-mist); }
     min-height: 100vh;
   }
 }
+
+#owner-tab-reseller { min-width:0; max-width:100%; overflow-wrap:anywhere; }
+#owner-tab-reseller [hidden] { display:none !important; }
+.rsl-filters { display:grid; grid-template-columns:minmax(0,1fr) minmax(9rem,14rem) auto; align-items:center; gap:.65rem; margin-bottom:1rem; }
+.rsl-filters strong { color:var(--rsl-deep); font-size:.85rem; }
+.rsl-secondary, #globalFlags { margin-top:1.25rem; }
+#owner-tab-reseller .rsl-chips { flex-wrap:wrap; }
+#owner-tab-reseller .rsl-table-wrap { margin-top:.8rem; }
+#owner-tab-reseller input[type=checkbox] { width:1.1rem; height:1.1rem; min-height:0; accent-color:var(--rsl-sky); vertical-align:middle; }
+#owner-tab-reseller .rsl-actions { flex-wrap:wrap; }
+#owner-tab-reseller .rsl-btn { min-height:40px; }
+#owner-tab-reseller td { max-width:17rem; }
+#owner-tab-reseller .rsl-card-title { min-width:8rem; }
+@media(max-width:767px){
+  .rsl-filters { grid-template-columns:minmax(0,1fr) auto; }
+  .rsl-filters input { grid-column:1/-1; }
+  #owner-tab-reseller .rsl-cards, #owner-tab-reseller tbody { display:block; width:100%; }
+  #owner-tab-reseller .rsl-cards tr { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #owner-tab-reseller .rsl-cards td { max-width:none; }
+  #owner-tab-reseller .rsl-input, #owner-tab-reseller input { min-width:0; font-size:16px; }
+  #owner-tab-reseller .rsl-btn { min-height:44px; }
+}
+#owner-tab-reseller { scroll-margin-top:5rem; padding-bottom:6rem; }
+#owner-tab-reseller .rsl-problems[data-ready="true"] { color:var(--rsl-ok); }
+
+/* Keep actions and amounts readable inside the narrower desktop Owner column. */
+html[data-theme="dark"] .rsl-chip[aria-pressed="true"] { color:#0f1b2b; }
+body:has(#ownerPane:not(.hidden) #owner-tab-reseller:not(.hidden)) :is(#amc-seasonal-snow-canvas,#amc-seasonal-snowman,#amc-seasonal-santa-sky,#waLiveSwitcherWrap,.amc-snow-cap) { display:none !important; }
+#owner-tab-reseller { container-type:inline-size; }
+#owner-tab-reseller .rsl-table :is(button,th) { overflow-wrap:normal; }
+@container (min-width: 480px) {
+  #owner-tab-reseller .rsl-table-wrap { overflow:visible; border:0; }
+  #owner-tab-reseller :is(.rsl-cards,tbody) { display:block; width:100%; min-width:0; }
+  #owner-tab-reseller thead { display:none; }
+  #owner-tab-reseller tbody tr {
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.85rem 1rem;
+    padding:1rem; border:1px solid var(--rsl-line); background:var(--rsl-paper); border-radius:14px; margin-bottom:.8rem;
+  }
+  #owner-tab-reseller tbody td { padding:0; border:0; max-width:none; min-width:0; }
+  #owner-tab-reseller .rsl-card-title, #owner-tab-reseller .rsl-card-wide { grid-column:1/-1; }
+  #owner-tab-reseller .rsl-card-title { border-bottom:1px solid var(--rsl-line); padding-bottom:.7rem; }
+  #owner-tab-reseller td[data-label]:not(.rsl-card-title)::before { content:attr(data-label);display:block;color:var(--rsl-soft);font-weight:700;font-size:.76rem;margin-bottom:.3rem; }
+  #owner-tab-reseller input[inputmode=numeric] { width:100%; max-width:11rem; font-weight:650; }
+  #owner-tab-reseller td[data-label="Keluarga"] { grid-row:2;grid-column:3; }
+  #owner-tab-reseller td[data-label="Mitra"] { grid-row:2;grid-column:2; }
+  #owner-tab-reseller td[data-label="API"] { grid-row:3;grid-column:2; }
+  #owner-tab-reseller td[data-label="Floor (privat)"] br { display:none; }
+  #owner-tab-reseller [data-own=floor] { margin-left:.5rem; }
+}

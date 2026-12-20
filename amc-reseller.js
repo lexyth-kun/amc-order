@@ -147,7 +147,11 @@
   }
 
   async function loadMe() {
-    state.me = await call('me');
+    const uid=user()?.uid;
+    const me=await call('me');
+    if(!uid || uid!==user()?.uid) throw new Error('Sesi berubah. Silakan muat ulang.');
+    state.me = me;
+    window.loadOwnUserLevel?.();
     return state.me;
   }
 
@@ -170,7 +174,7 @@
       return;
     }
     if (!user()) {
-      root.innerHTML = '<div class="rsl-head"><h2 class="rsl-balance" style="font-size:1.6rem">Reseller AMC</h2><p class="rsl-note">Masuk ke akun AMC untuk melihat saldo, harga Mitra, dan API key kamu.</p><div class="rsl-actions"><button class="rsl-btn rsl-btn-primary" data-act="login">Masuk</button></div></div>';
+      root.innerHTML = '<div class="rsl-head"><h2 class="rsl-balance" style="font-size:1.6rem">Reseller AMC</h2><p class="rsl-note">Mitra bisa daftar gratis dengan deposit awal minimal Rp50.000 yang seluruhnya menjadi saldo belanja, atau bayar Rp25.000 sekali untuk akses seumur hidup. Keluarga berlaku saat total belanja selesai mencapai Rp500.000 setelah refund dari website, bot, WhatsApp, atau pesanan manual terverifikasi. Isi saldo dan biaya daftar tidak dihitung. Owner juga dapat menaikkan tier secara manual. Masuk untuk melihat saldo dan akses API.</p><div class="rsl-actions"><button class="rsl-btn rsl-btn-primary" data-act="login">Masuk</button></div></div>';
       return;
     }
     if (!state.me) {
@@ -184,7 +188,7 @@
     }
     const me = state.me;
     const tabs = [['ringkasan', 'Ringkasan'], ['saldo', 'Saldo & deposit'], ['produk', 'Harga saya'], ['pesanan', 'Pesanan'], ['membership', 'Membership'], ['api', 'API']];
-    if (me.is_owner) tabs.push(['owner', 'Kelola reseller']);
+
     root.innerHTML =
       '<header class="rsl-head">' +
       '<p class="rsl-hello">Saldo ' + esc(me.name || 'kamu') + '</p>' +
@@ -216,9 +220,8 @@
         '<section class="rsl-panel"><h3>' + (me.tier === 'KELUARGA' ? 'Kamu sudah Keluarga' : 'Menuju Keluarga') + '</h3>' +
         (me.tier === 'KELUARGA'
           ? '<p class="rsl-note">Harga Keluarga berlaku di website, bot, dan API.</p>'
-          : '<p class="rsl-note">Dihitung dari pembelian produk yang selesai dalam ' + p.window_days + ' hari terakhir. Deposit, biaya daftar, dan refund tidak dihitung. Kenaikan level disetujui admin.</p>' +
-            meter('Belanja produk', rp(p.spend) + ' dari ' + rp(p.spend_target), p.spend / p.spend_target) +
-            meter('Pesanan selesai', p.orders + ' dari ' + p.orders_target, p.orders / p.orders_target)) +
+          : '<p class="rsl-note">Mitra bisa daftar gratis dengan deposit awal minimal Rp50.000 yang seluruhnya menjadi saldo belanja, atau bayar Rp25.000 sekali untuk akses seumur hidup. Keluarga berlaku saat total belanja selesai mencapai Rp500.000 setelah refund dari website, bot, WhatsApp, atau pesanan manual terverifikasi. Isi saldo dan biaya daftar tidak dihitung. Owner juga dapat menaikkan tier secara manual.</p>' +
+            meter('Belanja produk', rp(p.spend) + ' dari ' + rp(p.spend_target), p.spend / p.spend_target)) +
         '<p class="rsl-note" style="margin-top:1rem">Total belanja sejak bergabung: <b>' + rp(me.total_spend) + '</b> dari ' + me.completed_orders + ' pesanan.</p></section>' +
         '</div>';
       return;
@@ -228,7 +231,7 @@
     if (view === 'pesanan') return renderOrders(v);
     if (view === 'membership') return renderMembership(v);
     if (view === 'api') return renderApi(v);
-    if (view === 'owner' && me.is_owner) return loadOwner(v);
+
   }
 
   function meter(label, value, ratio) {
@@ -522,7 +525,7 @@
       return;
     }
     if (!me.features.api) {
-      v.innerHTML = '<p class="rsl-empty">Reseller API belum dibuka. Dokumentasi sudah bisa dipelajari di ' + esc(DOCS.replace(/^https?:\/\//, '')) + '.</p>';
+      v.innerHTML = '<p class="rsl-empty">Akses API sedang dijeda. Dokumentasi tersedia di ' + esc(DOCS.replace(/^https?:\/\//, '')) + '.</p>';
       return;
     }
     const k = me.api_key;
@@ -593,7 +596,7 @@
       v.innerHTML = '<div class="rsl-skeleton" style="width:40%"></div>';
       await new Promise((resolve, reject) => {
         const s = document.createElement('script');
-        s.src = (script && script.src ? new URL('amc-reseller-owner.js', script.src).href : './amc-reseller-owner.js');
+        s.src = (script && script.src ? new URL('amc-reseller-owner.js?v=20261220-48', script.src).href : './amc-reseller-owner.js?v=20261220-48');
         s.onload = resolve;
         s.onerror = reject;
         document.head.appendChild(s);
@@ -693,6 +696,9 @@
   }
 
   window.AMCReseller = {
+    openOwner: loadOwner,
+    catalog: () => call('catalog'),
+    spend: () => state.me?.total_spend || 0,
     show() {
       state.view = state.view || 'ringkasan';
       render();
@@ -713,6 +719,8 @@
     const uid = u ? u.uid : null;
     if (uid === lastUid) return;
     lastUid = uid;
+    document.getElementById('owner-tab-reseller')?.replaceChildren();
+    if(uid && !document.getElementById('resellerPane')?.matches(':not(.hidden)')) window.loadOwnUserLevel?.();
     state.me = null;
     state.products = null;
     state.orders = state.book = null;
