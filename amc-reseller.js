@@ -23,7 +23,21 @@
     book: icon('<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>'),
     refresh: icon('<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>'),
     link: icon('<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>'),
+    wallet: icon('<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>'),
+    users: icon('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/>'),
+    home: icon('<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'),
+    tag: icon('<path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><circle cx="7.5" cy="7.5" r="1.5"/>'),
+    receipt: icon('<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z"/><path d="M16 8H8M16 12H8M12 16H8"/>'),
+    crown: icon('<path d="m2 7 4.5 4L12 4l5.5 7L22 7l-2 12H4z"/>'),
+    code: icon('<path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/>'),
+    qr: icon('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>'),
+    trend: icon('<path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/>'),
+    external: icon('<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>'),
   };
+  const TONE = { completed: 'ok', paid: 'ok', refunded: 'bad', failed: 'bad', expired: 'bad', cancelled: 'bad', pending_review: 'warn', review: 'warn', pending: 'warn' };
+  // Card header used everywhere: sky-50 icon tile, bold title, muted description (same as Owner Tools cards).
+  const head = (ic, title, desc, side) => '<div class="rsl-card-head"><span class="rsl-ico">' + ic + '</span><div><h3 class="rsl-title">' + title + '</h3>' + (desc ? '<p class="rsl-desc">' + desc + '</p>' : '') + '</div>' + (side || '') + '</div>';
+  const panel = (ic, title, desc, body, side) => '<section class="rsl-panel">' + head(ic, title, desc, side) + body + '</section>';
   const TYPE = { deposit: 'Deposit', membership_lifetime: 'Daftar Mitra lifetime', membership_initial_deposit: 'Daftar Mitra + deposit', purchase: 'Pembelian' };
   const STATUS = { processing: 'Diproses', completed: 'Selesai', pending_review: 'Dicek admin', refunded: 'Dikembalikan', pending: 'Menunggu bayar', paid: 'Lunas', expired: 'Kedaluwarsa', cancelled: 'Dibatalkan', review: 'Dicek admin', failed: 'Gagal' };
   const ENTRY = { DEPOSIT: 'Deposit', PURCHASE: 'Pembelian', REFUND: 'Pengembalian dana', REVERSAL: 'Koreksi', ADJUSTMENT: 'Penyesuaian admin', MIGRATION: 'Pindahan saldo' };
@@ -118,9 +132,8 @@
   function toast(msg, kind) {
     if (typeof window.showCustomAlert === 'function' && kind === 'bad') return window.showCustomAlert('Reseller AMC', msg);
     const t = document.createElement('div');
-    t.className = 'rsl';
+    t.className = 'rsl rsl-toast';
     t.setAttribute('role', 'status');
-    t.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9999;max-width:min(420px,92vw)';
     t.innerHTML = '<div class="rsl-alert"' + (kind ? ' data-kind="' + kind + '"' : '') + '>' + esc(msg) + '</div>';
     document.body.appendChild(t);
     setTimeout(() => t.remove(), 3600);
@@ -167,43 +180,52 @@
     const cfg = await loadConfig();
     if (!cfg.enabled) {
       if (window.AMCOwnerLoggedIn && user()) {
-        root.innerHTML = '<h2>Persiapan harga reseller</h2><p>Program masih ditutup untuk pelanggan.</p><div id="setupPrices"></div>';
+        root.innerHTML = '<div class="rsl-stack">' + panel(I.tag, 'Persiapan harga reseller', 'Program masih ditutup untuk pelanggan. Atur harga Mitra dan Keluarga sebelum peluncuran.', '') + '<div id="setupPrices"></div></div>';
         return loadOwner(root.querySelector('#setupPrices'), true);
       }
-      root.innerHTML = '<div class="rsl-head"><h2 class="rsl-balance" style="font-size:1.6rem">Reseller AMC</h2><p class="rsl-note">Program reseller sedang disiapkan. Pantau pengumuman di channel AMC untuk tanggal pembukaannya.</p></div>';
+      root.innerHTML = panel(I.users, 'Reseller &amp; API AMC', 'Program reseller sedang disiapkan. Pantau pengumuman di channel AMC untuk tanggal pembukaannya.', '');
       return;
     }
     if (!user()) {
-      root.innerHTML = '<div class="rsl-head"><h2 class="rsl-balance" style="font-size:1.6rem">Reseller AMC</h2><p class="rsl-note">Mitra bisa daftar gratis dengan deposit awal minimal Rp50.000 yang seluruhnya menjadi saldo belanja, atau bayar Rp25.000 sekali untuk akses seumur hidup. Keluarga berlaku saat total belanja selesai mencapai Rp500.000 setelah refund dari website, bot, WhatsApp, atau pesanan manual terverifikasi. Isi saldo dan biaya daftar tidak dihitung. Owner juga dapat menaikkan tier secara manual. Masuk untuk melihat saldo dan akses API.</p><div class="rsl-actions"><button class="rsl-btn rsl-btn-primary" data-act="login">Masuk</button></div></div>';
+      root.innerHTML = '<div class="rsl-stack">' + panel(I.users, 'Reseller &amp; API AMC', 'Belanja pakai saldo dengan harga Mitra atau Keluarga di website, Bot Telegram, Bot WA, dan API.',
+        '<div class="rsl-grid rsl-grid-2">' + tierCard('Mitra', joinCopy()) + tierCard('Keluarga', keluargaCopy()) + '</div>' +
+        '<div class="rsl-actions rsl-mt-lg"><button class="rsl-btn rsl-btn-primary" data-act="login">Masuk untuk lihat saldo</button><a class="rsl-btn" href="' + esc(DOCS) + '" target="_blank" rel="noopener">' + I.book + 'Dokumentasi API</a></div>') + '</div>';
       return;
     }
     if (!state.me) {
-      root.innerHTML = '<div class="rsl-head" aria-busy="true"><div class="rsl-skeleton" style="width:40%"></div><div class="rsl-skeleton" style="width:60%;height:2.4rem"></div></div>';
+      root.innerHTML = '<section class="rsl-panel rsl-stack" aria-busy="true"><div class="rsl-skeleton w40"></div><div class="rsl-skeleton w60"></div></section>';
       try {
         await loadMe();
       } catch (err) {
-        root.innerHTML = '<div class="rsl-head"><div class="rsl-alert" data-kind="bad">' + esc(err.message) + '</div><div class="rsl-actions"><button class="rsl-btn" data-act="reload">' + I.refresh + 'Muat ulang</button></div></div>';
+        root.innerHTML = panel(I.users, 'Reseller &amp; API AMC', '', '<div class="rsl-alert" data-kind="bad">' + esc(err.message) + '</div><div class="rsl-actions rsl-mt"><button class="rsl-btn" data-act="reload">' + I.refresh + 'Muat ulang</button></div>');
         return;
       }
     }
     const me = state.me;
-    const tabs = [['ringkasan', 'Ringkasan'], ['saldo', 'Saldo & deposit'], ['produk', 'Harga saya'], ['pesanan', 'Pesanan'], ['membership', 'Membership'], ['api', 'API']];
+    const tabs = [['ringkasan', 'Ringkasan', I.home], ['saldo', 'Saldo & Deposit', I.wallet], ['produk', 'Harga Saya', I.tag], ['pesanan', 'Pesanan', I.receipt], ['membership', 'Membership', I.crown], ['api', 'API Key', I.key]];
+    const tone = me.status === 'SUSPENDED' ? 'bad' : me.tier === 'KELUARGA' ? 'brand' : me.tier === 'MITRA' ? '' : 'warn';
 
     root.innerHTML =
-      '<header class="rsl-head">' +
-      '<p class="rsl-hello">Saldo ' + esc(me.name || 'kamu') + '</p>' +
-      '<div class="rsl-head-row"><p class="rsl-balance" aria-live="polite">' + rp(me.balance) + '</p>' +
-      '<span class="rsl-tier" data-tier="' + esc(me.tier) + '" data-status="' + esc(me.status) + '">' + (me.status === 'SUSPENDED' ? 'Ditangguhkan' : esc(tierName(me.tier))) + '</span></div>' +
+      '<header class="rsl-panel rsl-hero">' +
+      '<div class="rsl-hero-top"><div class="rsl-hero-id"><span class="rsl-ico">' + I.users + '</span><div><h2 class="rsl-page-title">Reseller &amp; API</h2><p class="rsl-hello">Akun ' + esc(me.name || 'kamu') + '</p></div></div>' +
+      '<span class="rsl-tier" data-tone="' + tone + '">' + (me.status === 'SUSPENDED' ? 'Ditangguhkan' : 'Tier ' + esc(tierName(me.tier))) + '</span></div>' +
+      '<div class="rsl-balance-row"><div><p class="rsl-label">Saldo reseller</p><p class="rsl-balance" aria-live="polite">' + rp(me.balance) + '</p></div>' +
       '<div class="rsl-actions">' +
       (isMember() && me.features.topup ? '<button class="rsl-btn rsl-btn-primary" data-act="goto" data-view="saldo">' + I.plus + 'Isi saldo</button>' : '') +
-      (!isMember() && me.features.join && me.status === 'ACTIVE' ? '<button class="rsl-btn rsl-btn-primary" data-act="goto" data-view="membership">Gabung Mitra</button>' : '') +
+      (!isMember() && me.features.join && me.status === 'ACTIVE' ? '<button class="rsl-btn rsl-btn-primary" data-act="goto" data-view="membership">' + I.crown + 'Gabung Mitra</button>' : '') +
       '<a class="rsl-btn" href="' + esc(DOCS) + '" target="_blank" rel="noopener">' + I.book + 'Dokumentasi API</a>' +
-      '</div></header>' +
+      '</div></div>' +
+      '<div class="rsl-kpis"><div class="rsl-kpi"><b>' + rp(me.total_spend) + '</b><span>Total belanja</span></div><div class="rsl-kpi"><b>' + (Number(me.completed_orders) || 0) + '</b><span>Pesanan selesai</span></div><div class="rsl-kpi"><b>' + (me.api_key && me.api_key.status === 'active' ? 'Aktif' : 'Belum') + '</b><span>API key</span></div></div>' +
+      '</header>' +
       '<nav class="rsl-tabs" role="tablist" aria-label="Bagian reseller">' +
-      tabs.map(([id, label]) => '<button class="rsl-tab" role="tab" data-act="goto" data-view="' + id + '" aria-selected="' + (state.view === id) + '">' + label + '</button>').join('') +
+      tabs.map(([id, label, ic]) => '<button class="page-tab' + (state.view === id ? ' active' : '') + '" role="tab" data-act="goto" data-view="' + id + '" aria-selected="' + (state.view === id) + '">' + ic + label + '</button>').join('') +
       '</nav><div id="rslView" role="tabpanel"></div>';
     renderView();
   }
+
+  const joinCopy = () => 'Daftar gratis dengan deposit awal minimal <b>Rp50.000</b> yang seluruhnya menjadi saldo belanja, atau bayar <b>Rp25.000</b> sekali untuk akses seumur hidup.';
+  const keluargaCopy = () => 'Berlaku saat total belanja selesai mencapai <b>Rp500.000</b> setelah refund dari website, bot, WhatsApp, atau pesanan manual terverifikasi. Isi saldo dan biaya daftar tidak dihitung. Owner juga dapat menaikkan tier secara manual.';
+  const tierCard = (name, copy) => '<div class="rsl-box"><span class="rsl-pill"' + (name === 'Keluarga' ? ' data-tone="brand"' : '') + '>' + name + '</span><p class="rsl-note rsl-mt">' + copy + '</p></div>';
 
   const tierName = (t) => ({ REGULER: 'Reguler', MITRA: 'Mitra', KELUARGA: 'Keluarga' }[t] || t);
 
@@ -216,14 +238,16 @@
       const p = me.keluarga_progress;
       v.innerHTML =
         '<div class="rsl-grid rsl-grid-2">' +
-        '<section class="rsl-panel"><h3>Pesanan terakhir</h3>' + orderList(me.recent_orders, 'Belum ada pesanan. Pilih produk di tab Harga saya untuk belanja pakai saldo.') + '</section>' +
-        '<section class="rsl-panel"><h3>' + (me.tier === 'KELUARGA' ? 'Kamu sudah Keluarga' : 'Menuju Keluarga') + '</h3>' +
-        (me.tier === 'KELUARGA'
-          ? '<p class="rsl-note">Harga Keluarga berlaku di website, bot, dan API.</p>'
-          : '<p class="rsl-note">Mitra bisa daftar gratis dengan deposit awal minimal Rp50.000 yang seluruhnya menjadi saldo belanja, atau bayar Rp25.000 sekali untuk akses seumur hidup. Keluarga berlaku saat total belanja selesai mencapai Rp500.000 setelah refund dari website, bot, WhatsApp, atau pesanan manual terverifikasi. Isi saldo dan biaya daftar tidak dihitung. Owner juga dapat menaikkan tier secara manual.</p>' +
-            meter('Belanja produk', rp(p.spend) + ' dari ' + rp(p.spend_target), p.spend / p.spend_target)) +
-        '<p class="rsl-note" style="margin-top:1rem">Total belanja sejak bergabung: <b>' + rp(me.total_spend) + '</b> dari ' + me.completed_orders + ' pesanan.</p></section>' +
-        '</div>';
+        panel(I.receipt, 'Pesanan terakhir', 'Pesanan dari website, bot, dan API memakai saldo yang sama.', orderList(me.recent_orders, 'Belum ada pesanan. Pilih produk di tab Harga Saya untuk belanja pakai saldo.')) +
+        panel(I.trend, me.tier === 'KELUARGA' ? 'Kamu sudah Keluarga' : 'Menuju Keluarga', me.tier === 'KELUARGA' ? 'Harga Keluarga berlaku di website, bot, dan API.' : 'Naik otomatis saat target belanja tercapai.',
+          (me.tier === 'KELUARGA'
+            ? ''
+            : '<p class="rsl-note"><b>Mitra</b>: ' + joinCopy() + '</p><p class="rsl-note rsl-mt"><b>Keluarga</b>: ' + keluargaCopy() + '</p>' +
+              meter('Belanja produk', rp(p.spend) + ' dari ' + rp(p.spend_target), p.spend / p.spend_target)) +
+          '<div class="rsl-box rsl-mt-lg"><p class="rsl-note">Total belanja sejak bergabung <b>' + rp(me.total_spend) + '</b> dari ' + (Number(me.completed_orders) || 0) + ' pesanan.</p></div>') +
+        '</div>' +
+        '<section class="rsl-panel rsl-mt-lg"><div class="rsl-docs"><div class="rsl-card-head"><span class="rsl-ico">' + I.code + '</span><div><h3 class="rsl-title">Hubungkan toko atau bot kamu</h3><p class="rsl-desc">Panduan endpoint, contoh cURL/Node/PHP/Python, dan playground simulasi ada di docs.amc.web.id.</p></div></div>' +
+        '<a class="rsl-btn" href="' + esc(DOCS) + '" target="_blank" rel="noopener">' + I.external + 'Buka dokumentasi</a></div></section>';
       return;
     }
     if (view === 'saldo') return renderSaldo(v);
@@ -242,10 +266,10 @@
   function orderList(list, empty) {
     if (!list || !list.length) return '<p class="rsl-empty">' + esc(empty) + '</p>';
     return '<ul class="rsl-list">' + list.map((o) =>
-      '<li><span><b>' + esc(o.type === 'purchase' ? o.product + ' · ' + o.variation : TYPE[o.type] || o.type) + '</b><br><small class="rsl-note">' + esc(o.transaction_id) + ' · ' + when(o.created_at) + '</small></span>' +
-      '<span style="text-align:right"><b>' + rp(o.total != null ? o.total : o.amount) + '</b><br><span class="rsl-status" data-s="' + esc(o.status) + '">' + esc(STATUS[o.status] || o.status) + '</span>' +
-      (o.type === 'purchase' && o.status === 'completed' ? '<br><button class="rsl-btn" style="min-height:36px;margin-top:.35rem" data-act="delivery" data-id="' + esc(o.transaction_id) + '">Lihat akun</button>' : '') +
-      (o.qris ? '<br><button class="rsl-btn" style="min-height:36px;margin-top:.35rem" data-act="showqr" data-id="' + esc(o.transaction_id) + '">Lihat QRIS</button>' : '') +
+      '<li><span><b>' + esc(o.type === 'purchase' ? o.product + ' · ' + o.variation : TYPE[o.type] || o.type) + '</b><small class="rsl-sub">' + esc(o.transaction_id) + ' · ' + when(o.created_at) + '</small></span>' +
+      '<span class="rsl-end"><b>' + rp(o.total != null ? o.total : o.amount) + '</b><span class="rsl-status" data-tone="' + (TONE[o.status] || '') + '">' + esc(STATUS[o.status] || o.status) + '</span>' +
+      (o.type === 'purchase' && o.status === 'completed' ? '<button class="rsl-btn rsl-btn-sm" data-act="delivery" data-id="' + esc(o.transaction_id) + '">Lihat akun</button>' : '') +
+      (o.qris ? '<button class="rsl-btn rsl-btn-sm" data-act="showqr" data-id="' + esc(o.transaction_id) + '">' + I.qr + 'Lihat QRIS</button>' : '') +
       '</span></li>').join('') + '</ul>';
   }
 
@@ -255,23 +279,23 @@
     const cfg = state.config;
     v.innerHTML =
       '<div class="rsl-grid rsl-grid-2">' +
-      '<section class="rsl-panel"><h3>Isi saldo lewat QRIS</h3>' +
+      panel(I.qr, 'Isi saldo lewat QRIS', 'Saldo masuk otomatis setelah pembayaran terkonfirmasi.',
       (!isMember()
-        ? '<p class="rsl-note">Deposit saldo tersedia untuk Mitra dan Keluarga. Gabung Mitra dulu di tab Membership.</p>'
+        ? '<p class="rsl-empty">Deposit saldo tersedia untuk Mitra dan Keluarga. Gabung Mitra dulu di tab Membership.</p>'
         : !me.features.topup
-          ? '<p class="rsl-note">Deposit sementara ditutup admin.</p>'
-          : '<form id="rslTopup" class="rsl-grid" style="margin-top:.6rem"><div class="rsl-chips" role="group" aria-label="Nominal cepat">' +
+          ? '<p class="rsl-empty">Deposit sementara ditutup admin.</p>'
+          : '<form id="rslTopup" class="rsl-grid"><div class="rsl-chips" role="group" aria-label="Nominal cepat">' +
             [50000, 100000, 250000, 500000].map((n) => '<button type="button" class="rsl-chip" data-act="amount" data-n="' + n + '" aria-pressed="false">' + rp(n) + '</button>').join('') +
-            '</div><label class="rsl-field">Nominal deposit<input class="rsl-input" name="amount" inputmode="numeric" pattern="[0-9]*" required placeholder="Minimal ' + rp(cfg.topup_min) + '"></label>' +
-            '<p class="rsl-note">Saldo masuk otomatis setelah pembayaran terkonfirmasi. Total bayar bisa bertambah beberapa rupiah sebagai kode unik.</p>' +
-            '<button class="rsl-btn rsl-btn-primary">Buat QRIS deposit</button></form><div id="rslQr"></div>') +
-      '</section><section class="rsl-panel"><table class="rsl-book" id="rslBook"><caption>Buku mutasi</caption><tbody><tr><td><div class="rsl-skeleton"></div></td></tr></tbody></table></section></div>';
+            '</div><label class="rsl-field">Nominal deposit<span class="rsl-money"><input class="rsl-input clean-input" name="amount" inputmode="numeric" pattern="[0-9]*" required placeholder="Minimal ' + rp(cfg.topup_min).replace('Rp', '') + '"></span></label>' +
+            '<p class="rsl-note">Total bayar bisa bertambah beberapa rupiah sebagai kode unik.</p>' +
+            '<button class="rsl-btn rsl-btn-primary rsl-btn-block">' + I.qr + 'Buat QRIS deposit</button></form><div id="rslQr"></div>')) +
+      panel(I.book, 'Buku mutasi', 'Setiap deposit, pembelian, dan pengembalian dana tercatat dengan saldo akhirnya.', '<table class="rsl-book" id="rslBook"><tbody><tr><td><div class="rsl-skeleton"></div></td></tr></tbody></table>') + '</div>';
     if (state.topup && state.topup.status === 'pending') showQr(state.topup);
     try {
       state.book = await call('mutations');
       drawBook();
     } catch (err) {
-      document.getElementById('rslBook').innerHTML = '<caption>Buku mutasi</caption><tbody><tr><td class="rsl-alert" data-kind="bad">' + esc(err.message) + '</td></tr></tbody>';
+      document.getElementById('rslBook').innerHTML = '<tbody><tr><td><div class="rsl-alert" data-kind="bad">' + esc(err.message) + '</div></td></tr></tbody>';
     }
   }
 
@@ -279,12 +303,12 @@
     const t = document.getElementById('rslBook');
     if (!t) return;
     const rows = state.book || [];
-    t.innerHTML = '<caption>Buku mutasi</caption><thead><tr><th scope="col">Tanggal</th><th scope="col">Keterangan</th><th scope="col" class="num">Mutasi</th><th scope="col" class="num">Saldo</th></tr></thead><tbody>' +
+    t.innerHTML = '<caption class="rsl-sr">Buku mutasi</caption><thead><tr><th scope="col">Tanggal</th><th scope="col">Keterangan</th><th scope="col" class="num">Mutasi</th><th scope="col" class="num">Saldo</th></tr></thead><tbody>' +
       (rows.length
         ? rows.map((m) =>
             '<tr><td data-col="date">' + when(m.created_at) + '</td><td data-col="desc">' + esc(ENTRY[m.entry_type] || m.entry_type) + '<small>' + esc(m.reference) + (m.note ? ' · ' + esc(m.note) : '') + '</small></td>' +
             '<td data-col="amt" class="num ' + (m.amount > 0 ? 'in' : 'out') + '">' + (m.amount > 0 ? '+' : '−') + rp(Math.abs(m.amount)) + '</td><td data-col="bal" class="num bal">' + rp(m.balance_after) + '</td></tr>').join('')
-        : '<tr><td colspan="4" class="rsl-empty">Belum ada mutasi. Deposit pertama akan tercatat di sini.</td></tr>') +
+        : '<tr><td colspan="4"><p class="rsl-empty">Belum ada mutasi. Deposit pertama akan tercatat di sini.</p></td></tr>') +
       '</tbody>';
   }
 
@@ -293,12 +317,12 @@
     if (!box) return;
     clearInterval(state.timer);
     if (!o.qris_image_url) {
-      box.innerHTML = '<div class="rsl-alert" data-kind="warn" style="margin-top:1rem">QRIS belum terbentuk. Tekan Buat QRIS deposit lagi untuk mencoba ulang dengan pesanan yang sama.</div>';
+      box.innerHTML = '<div class="rsl-alert rsl-mt" data-kind="warn">QRIS belum terbentuk. Tekan Buat QRIS deposit lagi untuk mencoba ulang dengan pesanan yang sama.</div>';
       return;
     }
-    box.innerHTML = '<div class="rsl-qr" style="margin-top:1rem"><img src="' + esc(o.qris_image_url) + '" alt="Kode QRIS untuk membayar ' + esc(rp(o.total_payment)) + '" width="260" height="260">' +
+    box.innerHTML = '<div class="rsl-qr"><img src="' + esc(o.qris_image_url) + '" alt="Kode QRIS untuk membayar ' + esc(rp(o.total_payment)) + '" width="260" height="260">' +
       '<p>Bayar tepat <b>' + rp(o.total_payment) + '</b></p><p class="rsl-countdown" id="rslCount" aria-live="off"></p>' +
-      '<p class="rsl-note" style="text-align:center">' + esc(o.transaction_id) + '</p><button type="button" class="rsl-btn" data-act="checktopup">' + I.refresh + 'Cek status pembayaran</button></div>';
+      '<p class="rsl-note">' + esc(o.transaction_id) + '</p><button type="button" class="rsl-btn" data-act="checktopup">' + I.refresh + 'Cek status pembayaran</button></div>';
     const tick = () => {
       const left = (o.expires_at || 0) - Math.floor(Date.now() / 1000);
       const el = document.getElementById('rslCount');
@@ -352,10 +376,10 @@
   // ----- products & checkout -----
   async function renderProducts(v) {
     if (!isMember()) {
-      v.innerHTML = '<p class="rsl-empty">Harga Mitra dan Keluarga muncul di sini setelah kamu bergabung sebagai Mitra.</p>';
+      v.innerHTML = panel(I.tag, 'Harga saya', '', '<p class="rsl-empty">Harga Mitra dan Keluarga muncul di sini setelah kamu bergabung sebagai Mitra.</p>');
       return;
     }
-    v.innerHTML = '<div class="rsl-skeleton" style="width:50%"></div>';
+    v.innerHTML = '<div class="rsl-skeleton w50"></div>';
     try {
       state.products = await call('products');
     } catch (err) {
@@ -363,10 +387,10 @@
       return;
     }
     if (!state.products.length) {
-      v.innerHTML = '<p class="rsl-empty">Belum ada produk dengan harga ' + esc(tierName(state.me.tier)) + '. Admin sedang menyiapkan daftarnya.</p>';
+      v.innerHTML = panel(I.tag, 'Harga saya', '', '<p class="rsl-empty">Belum ada produk dengan harga ' + esc(tierName(state.me.tier)) + '. Admin sedang menyiapkan daftarnya.</p>');
       return;
     }
-    v.innerHTML = '<label class="rsl-field" style="max-width:420px;margin-bottom:1rem">Cari produk<input class="rsl-input" type="search" id="rslSearch" placeholder="Contoh: CapCut, Canva"></label><div id="rslProducts" class="rsl-grid rsl-grid-2"></div>';
+    v.innerHTML = '<div class="rsl-stack">' + panel(I.tag, 'Harga ' + esc(tierName(state.me.tier)) + ' kamu', 'Harga coret adalah harga normal. Beli langsung pakai saldo reseller.', '<label class="rsl-field rsl-search">Cari produk<input class="rsl-input clean-input" type="search" id="rslSearch" placeholder="Contoh: CapCut, Canva"></label>') + '<div id="rslProducts" class="rsl-grid rsl-grid-2"></div></div>';
     drawProducts('');
   }
 
@@ -377,9 +401,9 @@
     const list = state.products.filter((p) => !needle || p.name.toLowerCase().includes(needle) || p.variations.some((x) => x.name.toLowerCase().includes(needle)));
     box.innerHTML = list.length
       ? list.map((p) =>
-          '<section class="rsl-panel"><h3>' + esc(p.name) + '</h3><ul class="rsl-list">' + p.variations.map((x) =>
-            '<li><span>' + esc(x.name) + '<br><small class="rsl-note"><s>' + rp(x.normal_price) + '</s>' + (x.promo ? ' · promo' : '') + (x.available ? '' : ' · habis') + '</small></span>' +
-            '<span style="text-align:right"><b>' + rp(x.price) + '</b><br><button class="rsl-btn" style="min-height:36px;margin-top:.35rem" data-act="buy" data-sku="' + esc(x.sku) + '"' + (x.available ? '' : ' disabled') + '>Beli</button></span></li>').join('') +
+          '<section class="rsl-panel"><h3 class="rsl-title rsl-prod-h">' + esc(p.name) + '</h3><ul class="rsl-list rsl-prod">' + p.variations.map((x) =>
+            '<li><span><b>' + esc(x.name) + '</b><small class="rsl-sub"><s>' + rp(x.normal_price) + '</s>' + (x.promo ? ' · promo' : '') + (x.available ? '' : ' · habis') + '</small></span>' +
+            '<span class="rsl-end"><b>' + rp(x.price) + '</b><button class="rsl-btn rsl-btn-sm' + (x.available ? ' rsl-btn-primary' : '') + '" data-act="buy" data-sku="' + esc(x.sku) + '"' + (x.available ? '' : ' disabled') + '>' + (x.available ? 'Beli' : 'Habis') + '</button></span></li>').join('') +
           '</ul></section>').join('')
       : '<p class="rsl-empty">Tidak ada produk yang cocok dengan "' + esc(q) + '".</p>';
   }
@@ -404,8 +428,8 @@
       '<dt>Jumlah</dt><dd><span class="rsl-stepper"><button type="button" data-step="-1" aria-label="Kurangi">−</button><output aria-live="polite">' + qty + '</output><button type="button" data-step="1" aria-label="Tambah">+</button></span></dd>' +
       '<dt>Saldo sekarang</dt><dd>' + rp(quote.balance) + '</dd>' +
       '<dt class="total">Total</dt><dd class="total">' + rp(quote.total) + '</dd>' +
-      '<dt>Sisa saldo</dt><dd' + (quote.sufficient ? '' : ' style="color:var(--rsl-bad)"') + '>' + rp(quote.remaining) + '</dd></dl>' +
-      (quote.requires_email ? '<label class="rsl-field">Email penerima invite<input class="rsl-input" type="email" name="email" autocomplete="email" required value="' + esc(email) + '"></label>' : '') +
+      '<dt>Sisa saldo</dt><dd' + (quote.sufficient ? '' : ' class="bad"') + '>' + rp(quote.remaining) + '</dd></dl>' +
+      (quote.requires_email ? '<label class="rsl-field">Email penerima invite<input class="rsl-input clean-input" type="email" name="email" autocomplete="email" required value="' + esc(email) + '"></label>' : '') +
       (quote.sufficient ? '' : '<div class="rsl-alert" data-kind="warn">Saldo kurang ' + rp(-quote.remaining) + '. Isi saldo dulu atau kurangi jumlah.</div>') +
       '<div class="rsl-actions"><button class="rsl-btn rsl-btn-primary" value="pay"' + (quote.sufficient ? '' : ' disabled') + '>Bayar ' + rp(quote.total) + '</button><button class="rsl-btn" value="cancel">Batal</button></div>';
     const d = dialog(body());
@@ -464,10 +488,10 @@
   }
 
   async function renderOrders(v) {
-    v.innerHTML = '<div class="rsl-skeleton" style="width:50%"></div>';
+    v.innerHTML = '<div class="rsl-skeleton w50"></div>';
     try {
       state.orders = await call('orders');
-      v.innerHTML = '<section class="rsl-panel"><h3>50 transaksi terakhir</h3><p class="rsl-note">Termasuk pesanan dari website, bot, dan API.</p>' + orderList(state.orders, 'Belum ada transaksi.') + '</section>';
+      v.innerHTML = panel(I.receipt, '50 transaksi terakhir', 'Termasuk pesanan dari website, bot, dan API.', orderList(state.orders, 'Belum ada transaksi.'));
     } catch (err) {
       v.innerHTML = '<div class="rsl-alert" data-kind="bad">' + esc(err.message) + '</div>';
     }
@@ -478,22 +502,22 @@
     const me = state.me;
     const cfg = state.config;
     if (isMember()) {
-      v.innerHTML = '<section class="rsl-panel"><h3>Kamu ' + esc(tierName(me.tier)) + '</h3><p class="rsl-note">Bergabung ' + (me.member_since ? when(me.member_since) : '') + ' lewat ' + esc({ lifetime: 'pendaftaran lifetime', initial_deposit: 'deposit awal', legacy: 'level lama website', owner: 'penetapan admin' }[me.membership_source] || '-') + '. Saldo nol tidak menghapus keanggotaan.</p>' +
-        '<h3 style="margin-top:1.2rem">Hubungkan bot</h3><p class="rsl-note">Pakai saldo yang sama di Bot Telegram dan Bot WA. Kode berlaku 10 menit dan hanya sekali pakai.</p><div class="rsl-actions" style="margin-top:.6rem">' +
+      v.innerHTML = '<section class="rsl-panel">' + head(I.crown, 'Kamu ' + esc(tierName(me.tier)), '') + '<p class="rsl-note">Bergabung ' + (me.member_since ? when(me.member_since) : '') + ' lewat ' + esc({ lifetime: 'pendaftaran lifetime', initial_deposit: 'deposit awal', legacy: 'level lama website', owner: 'penetapan admin' }[me.membership_source] || '-') + '. Saldo nol tidak menghapus keanggotaan.</p>' +
+        '<div class="rsl-box rsl-mt-lg"><h3 class="rsl-title">Hubungkan bot</h3><p class="rsl-note">Pakai saldo yang sama di Bot Telegram dan Bot WA. Kode berlaku 10 menit dan hanya sekali pakai.</p><div class="rsl-actions rsl-mt">' +
         '<button class="rsl-btn" data-act="link" data-provider="telegram"' + (me.linked.includes('telegram') ? ' disabled' : '') + '>' + I.link + (me.linked.includes('telegram') ? 'Telegram terhubung' : 'Hubungkan Telegram') + '</button>' +
         '<button class="rsl-btn" data-act="link" data-provider="whatsapp"' + (me.linked.includes('whatsapp') ? ' disabled' : '') + '>' + I.link + (me.linked.includes('whatsapp') ? 'WhatsApp terhubung' : 'Hubungkan WhatsApp') + '</button></div>' +
-        (me.linked.includes('telegram') ? '<p class="rsl-note" style="margin-top:1rem">Punya saldo lama di Bot Telegram? <button class="rsl-btn" data-act="movewallet" style="min-height:36px">Pindahkan ke saldo reseller</button></p>' : '') +
+        '</div>' + (me.linked.includes('telegram') ? '<div class="rsl-docs rsl-mt-lg"><p class="rsl-note">Punya saldo lama di Bot Telegram?</p><button class="rsl-btn rsl-btn-sm" data-act="movewallet">Pindahkan ke saldo reseller</button></div>' : '') +
         '</section><div id="rslLink"></div>';
       return;
     }
     if (!me.features.join) {
-      v.innerHTML = '<p class="rsl-empty">Pendaftaran Mitra sedang ditutup. Hubungi admin AMC untuk informasi pembukaan berikutnya.</p>';
+      v.innerHTML = panel(I.crown, 'Membership', '', '<p class="rsl-empty">Pendaftaran Mitra sedang ditutup. Hubungi admin AMC untuk informasi pembukaan berikutnya.</p>');
       return;
     }
     v.innerHTML = '<div class="rsl-grid rsl-grid-2">' +
-      '<section class="rsl-panel"><h3>Daftar lifetime ' + rp(cfg.join_lifetime_amount) + '</h3><p class="rsl-note">Sekali bayar, jadi Mitra selamanya. Biaya daftar tidak menjadi saldo.</p><button class="rsl-btn rsl-btn-primary" style="margin-top:1rem" data-act="join" data-path="lifetime">Bayar ' + rp(cfg.join_lifetime_amount) + '</button></section>' +
-      '<section class="rsl-panel"><h3>Deposit awal mulai ' + rp(cfg.join_deposit_min) + '</h3><p class="rsl-note">Gratis daftar. Seluruh deposit masuk jadi saldo belanja dan akun langsung jadi Mitra.</p><form id="rslJoinDeposit" class="rsl-grid" style="margin-top:1rem"><label class="rsl-field">Nominal deposit<input class="rsl-input" name="amount" inputmode="numeric" pattern="[0-9]*" required value="' + cfg.join_deposit_min + '"></label><button class="rsl-btn rsl-btn-primary">Buat QRIS deposit awal</button></form></section>' +
-      '</div><div id="rslQr"></div>';
+      panel(I.wallet, 'Deposit awal mulai ' + rp(cfg.join_deposit_min), 'Gratis daftar. Seluruh deposit masuk jadi saldo belanja dan akun langsung jadi Mitra.', '<span class="rsl-pill" data-tone="ok">Direkomendasikan</span><form id="rslJoinDeposit" class="rsl-grid rsl-mt"><label class="rsl-field">Nominal deposit<span class="rsl-money"><input class="rsl-input clean-input" name="amount" inputmode="numeric" pattern="[0-9]*" required value="' + cfg.join_deposit_min + '"></span></label><button class="rsl-btn rsl-btn-primary rsl-btn-block">' + I.qr + 'Buat QRIS deposit awal</button></form>') +
+      panel(I.crown, 'Daftar lifetime ' + rp(cfg.join_lifetime_amount), 'Sekali bayar, jadi Mitra selamanya. Biaya daftar tidak menjadi saldo.', '<span class="rsl-pill">Sekali bayar</span><button class="rsl-btn rsl-btn-block rsl-mt" data-act="join" data-path="lifetime">Bayar ' + rp(cfg.join_lifetime_amount) + '</button>') +
+      '</div>' + '<section class="rsl-panel rsl-mt-lg">' + head(I.trend, 'Naik ke Keluarga', keluargaCopy()) + '</section><div id="rslQr"></div>';
   }
 
   async function join(path, amount) {
@@ -511,7 +535,7 @@
   async function linkCode(provider) {
     try {
       const r = await call('link-code', { body: { provider } });
-      document.getElementById('rslLink').innerHTML = '<section class="rsl-panel" style="margin-top:1rem"><h3>Kode ' + (provider === 'telegram' ? 'Telegram' : 'WhatsApp') + '</h3><div class="rsl-key">' + esc(r.code) + '<button type="button" class="rsl-btn" data-act="copytext" data-text="' + esc(r.instruction) + '">' + I.copy + 'Salin perintah</button></div><p class="rsl-note" style="margin-top:.6rem">' + esc(r.instruction) + '. Berlaku sampai ' + when(r.expires_at) + '.</p></section>';
+      document.getElementById('rslLink').innerHTML = '<section class="rsl-panel rsl-mt-lg">' + head(I.link, 'Kode ' + (provider === 'telegram' ? 'Telegram' : 'WhatsApp'), '') + '<div class="rsl-key">' + esc(r.code) + '<button type="button" class="rsl-btn rsl-btn-sm" data-act="copytext" data-text="' + esc(r.instruction) + '">' + I.copy + 'Salin perintah</button></div><p class="rsl-note rsl-mt">' + esc(r.instruction) + '. Berlaku sampai ' + when(r.expires_at) + '.</p></section>';
     } catch (err) {
       toast(err.message, 'bad');
     }
@@ -521,21 +545,26 @@
   function renderApi(v) {
     const me = state.me;
     if (!isMember()) {
-      v.innerHTML = '<p class="rsl-empty">API tersedia untuk Mitra dan Keluarga yang aktif.</p>';
+      v.innerHTML = panel(I.key, 'API key', '', '<p class="rsl-empty">API tersedia untuk Mitra dan Keluarga yang aktif.</p>' + docsRow());
       return;
     }
     if (!me.features.api) {
-      v.innerHTML = '<p class="rsl-empty">Akses API sedang dijeda. Dokumentasi tersedia di ' + esc(DOCS.replace(/^https?:\/\//, '')) + '.</p>';
+      v.innerHTML = panel(I.key, 'API key', '', '<p class="rsl-empty">Akses API sedang dijeda. Dokumentasi tersedia di ' + esc(DOCS.replace(/^https?:\/\//, '')) + '.</p>' + docsRow());
       return;
     }
     const k = me.api_key;
-    v.innerHTML = '<section class="rsl-panel"><h3>API key</h3>' +
+    v.innerHTML = '<div class="rsl-stack"><section class="rsl-panel">' + head(I.key, 'API key', 'Hubungkan toko atau bot kamu ke saldo dan harga ' + esc(tierName(me.tier)) + '.', '<span class="rsl-pill" data-tone="' + (k.status === 'active' ? 'ok' : k.status === 'revoked' ? 'bad' : 'warn') + '">' + (k.status === 'active' ? 'Aktif' : k.status === 'revoked' ? 'Dicabut' : 'Belum ada') + '</span>') +
       (k.status === 'active'
-        ? '<div class="rsl-key">' + I.key + '<span>' + esc(k.masked) + '</span></div><p class="rsl-note" style="margin-top:.6rem">Dibuat ' + when(k.created_at) + (k.last_used_at ? ', terakhir dipakai ' + when(k.last_used_at) : ', belum pernah dipakai') + '. Key lengkap hanya ditampilkan sekali saat dibuat.</p>'
+        ? '<div class="rsl-key">' + I.key + '<span>' + esc(k.masked) + '</span></div><p class="rsl-note rsl-mt">Dibuat ' + when(k.created_at) + (k.last_used_at ? ', terakhir dipakai ' + when(k.last_used_at) : ', belum pernah dipakai') + '. Key lengkap hanya ditampilkan sekali saat dibuat.</p>'
         : '<p class="rsl-note">' + (k.status === 'revoked' ? 'Key sebelumnya sudah dicabut. ' : '') + 'Buat key untuk menghubungkan toko atau bot kamu ke AMC.</p>') +
-      '<div class="rsl-actions" style="margin-top:1rem"><button class="rsl-btn rsl-btn-primary" data-act="rotate">' + I.key + (k.status === 'active' ? 'Buat key baru' : 'Buat API key') + '</button>' +
+      '<div class="rsl-actions rsl-mt-lg"><button class="rsl-btn rsl-btn-primary" data-act="rotate">' + I.key + (k.status === 'active' ? 'Buat key baru' : 'Buat API key') + '</button>' +
       (k.status === 'active' ? '<button class="rsl-btn rsl-btn-danger" data-act="revoke">Cabut key</button>' : '') + '</div>' +
-      '<p class="rsl-note" style="margin-top:1rem">Kirim key lewat header <b>x-api-key</b> atau <b>Authorization: Bearer</b>, jangan di URL. Simpan di server kamu, bukan di aplikasi browser.</p></section>';
+      '<div class="rsl-box rsl-mt-lg"><p class="rsl-note">Kirim key lewat header <b>x-api-key</b> atau <b>Authorization: Bearer</b>, jangan di URL. Simpan di server kamu, bukan di aplikasi browser.</p></div></section>' +
+      '<section class="rsl-panel">' + docsRow() + '</section></div>';
+  }
+
+  function docsRow() {
+    return '<div class="rsl-docs rsl-mt"><div class="rsl-card-head"><span class="rsl-ico">' + I.book + '</span><div><h3 class="rsl-title">Dokumentasi Reseller API</h3><p class="rsl-desc">Endpoint, contoh kode, kode error, dan playground simulasi.</p></div></div><a class="rsl-btn" href="' + esc(DOCS) + '" target="_blank" rel="noopener">' + I.external + 'Buka docs</a></div>';
   }
 
   async function rotate() {
@@ -593,10 +622,10 @@
   // Owner tools load from a separate file only for owner accounts (the server still checks).
   async function loadOwner(v, setupOnly = false) {
     if (!window.AMCResellerOwner) {
-      v.innerHTML = '<div class="rsl-skeleton" style="width:40%"></div>';
+      v.innerHTML = '<div class="rsl-skeleton w40"></div>';
       await new Promise((resolve, reject) => {
         const s = document.createElement('script');
-        s.src = (script && script.src ? new URL('amc-reseller-owner.js?v=20261220-48', script.src).href : './amc-reseller-owner.js?v=20261220-48');
+        s.src = (script && script.src ? new URL('amc-reseller-owner.js?v=20261220-ui1', script.src).href : './amc-reseller-owner.js?v=20261220-ui1');
         s.onload = resolve;
         s.onerror = reject;
         document.head.appendChild(s);
@@ -612,7 +641,10 @@
     const act = el.dataset.act;
     if (act === 'goto') {
       state.view = el.dataset.view;
-      document.querySelectorAll('#resellerPane .rsl-tab').forEach((t) => t.setAttribute('aria-selected', String(t.dataset.view === state.view)));
+      document.querySelectorAll('#resellerPane .rsl-tabs [data-view]').forEach((t) => {
+        t.setAttribute('aria-selected', String(t.dataset.view === state.view));
+        t.classList.toggle('active', t.dataset.view === state.view);
+      });
       renderView();
     } else if (act === 'login') {
       if (typeof window.openAmcAuthGate === 'function') window.openAmcAuthGate('login');
