@@ -50,7 +50,7 @@
     if (opts.idem) headers['Idempotency-Key'] = opts.idem;
     let res;
     try {
-      res = await fetch(API + '/api/web/reseller/' + path, { method: opts.body ? 'POST' : 'GET', headers, body: opts.body ? JSON.stringify(opts.body) : undefined, credentials: 'omit', cache: 'no-store' });
+      res = await fetch(API + (opts.base || '/api/web/reseller/') + path, { method: opts.body ? 'POST' : 'GET', headers, body: opts.body ? JSON.stringify(opts.body) : undefined, credentials: 'omit', cache: 'no-store' });
     } catch (_) {
       throw new ApiError(0, 'network', 'Koneksi ke server AMC terputus. Periksa internet lalu coba lagi.');
     }
@@ -595,7 +595,7 @@
         document.head.appendChild(s);
       }).catch(() => (v.innerHTML = '<div class="rsl-alert" data-kind="bad">Panel owner gagal dimuat.</div>'));
     }
-    if (window.AMCResellerOwner) window.AMCResellerOwner.mount(v, { call, esc, rp, when, toast, confirmSheet, dialog, withReauth, uuid });
+    if (window.AMCResellerOwner) window.AMCResellerOwner.mount(v, { call, callOwner: (p, o) => call(p, Object.assign({ base: '/api/owner/reseller/' }, o)), esc, rp, when, toast, confirmSheet, dialog, withReauth, uuid });
   }
 
   // ---------- events ----------

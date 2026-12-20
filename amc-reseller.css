@@ -139,6 +139,22 @@ html[data-theme="dark"] .rsl-alert[data-kind] { background: var(--rsl-mist); }
 .rsl-table th { background: var(--rsl-mist); font-size: .78rem; color: var(--rsl-soft); }
 .rsl-table input { width: 7.5rem; min-height: 36px; padding: .3rem .5rem; border-radius: 8px; border: 1px solid var(--rsl-line); background: var(--rsl-paper); color: var(--rsl-ink); font: inherit; }
 .rsl-problems { color: var(--rsl-bad); font-size: .78rem; }
+.rsl-table .rsl-btn { min-height: 34px; padding: .3rem .65rem; font-size: .8rem; border-radius: 9px; }
+.rsl-table .rsl-actions { gap: .3rem; }
+.rsl-table small { color: var(--rsl-soft); }
+
+/* Owner tables become stacked cards on phones. */
+@media (max-width: 767px) {
+  .rsl-table-wrap:has(.rsl-cards) { overflow: visible; border: 0; }
+  .rsl-table.rsl-cards { min-width: 0; }
+  .rsl-cards thead { display: none; }
+  .rsl-cards tr { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem .9rem; padding: .9rem; margin-bottom: .75rem; border: 1px solid var(--rsl-line); border-radius: 14px; background: var(--rsl-paper); }
+  .rsl-cards td { border: 0; padding: 0; min-width: 0; }
+  .rsl-cards td[data-label]::before { content: attr(data-label); display: block; font-size: .72rem; font-weight: 700; color: var(--rsl-soft); margin-bottom: .15rem; }
+  .rsl-cards .rsl-card-title, .rsl-cards .rsl-card-wide { grid-column: 1 / -1; }
+  .rsl-cards .rsl-card-title::before { display: none !important; }
+  .rsl-cards input { width: 100%; }
+}
 
 /* Checkout method injected into step 3 */
 .rsl-paymethod[hidden] { display: none !important; }
