@@ -8555,7 +8555,7 @@ html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {
                         </div>
                         <span class="payment-method-check"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="check" aria-hidden="true" class="lucide lucide-check w-3 h-3"><path d="M20 6 9 17l-5-5"></path></svg></span>
                     </button>
-                    <button type="button" id="rslPayMethod" hidden onclick="window.AMCReseller && window.AMCReseller.checkoutCurrent()" class="payment-method-option interactable rsl-paymethod">
+                    <button type="button" id="rslPayMethod" hidden aria-pressed="true" aria-disabled="true" class="payment-method-option active rsl-paymethod">
                         <div class="bg-sky-50 p-2 rounded-xl border border-sky-100 shadow-sm w-11 h-11 flex items-center justify-center flex-shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></svg></div>
                         <div class="flex-1 min-w-0">
                             <h3 class="font-bold text-slate-900 text-sm">Saldo Reseller</h3>
@@ -8563,6 +8563,7 @@ html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {
                         </div>
                     </button>
                 </div>
+                <p id="rslMethodNote" class="mt-3 text-xs leading-relaxed" hidden>Harga Reseller menggunakan Saldo AMC. Topup instan via QRIS mulai Rp10.000.</p>
                 <div id="flashSalePaymentNotice" class="hidden mt-3 rounded-2xl border border-rose-200 bg-gradient-to-r from-rose-50 to-amber-50 px-4 py-3 text-xs font-bold text-rose-700 leading-relaxed">
                     <span class="fs-emblem mr-1"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>Flash Sale</span>
                     Paket Flash Sale <b>wajib login Google</b> dan <b>hanya bisa dibayar dengan Saldo AMC</b>. Pembayaran QRIS &amp; voucher tidak tersedia untuk promo ini.
@@ -8607,7 +8608,7 @@ html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {
                             <span id="summaryBuyerNote" class="font-semibold text-slate-800 text-right max-w-[60%] text-xs truncate select-all">-</span>
                         </div>
                         <div id="summaryResellerRow" class="hidden flex justify-between items-center bg-emerald-50/90 border border-emerald-200 rounded-xl px-2.5 py-1.5">
-                            <span id="summaryResellerLabel" class="text-[11px] font-extrabold text-emerald-700">Level Reseller (Mitra)</span>
+                            <span id="summaryResellerLabel" class="text-[11px] font-extrabold text-emerald-700">Harga Reseller (Mitra)</span>
                             <span id="summaryResellerDiscount" class="text-[11px] font-black text-emerald-700">-Rp 5.000</span>
                         </div>
                     </div>
@@ -8640,7 +8641,7 @@ html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {
                     </div>
 
                     <!-- VOUCHER INPUT -->
-                    <div class="mb-4">
+                    <div id="voucherControls" class="mb-4">
                         <div class="flex gap-2">
                             <div class="relative flex-1">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="ticket" aria-hidden="true" class="lucide lucide-ticket absolute left-3 top-3 text-slate-400 w-4 h-4"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path><path d="M13 5v2"></path><path d="M13 17v2"></path><path d="M13 11v2"></path></svg>
@@ -8653,7 +8654,8 @@ html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {
                         <p id="voucherMsg" class="text-xs mt-1.5 hidden"></p>
                     </div>
                     <div class="space-y-2.5">
-                        <button id="checkoutPayBtn" onclick="processPayment()" class="interactable w-full py-3.5 text-white rounded-xl font-bold transition-all duration-200 active:scale-[0.98] shadow-lg shadow-sky-200 flex items-center justify-center gap-2 text-sm" style="background:var(--brand-gradient)">
+                        <div id="rslShortfall" class="rsl" aria-live="polite"></div>
+                        <button type="button" id="checkoutPayBtn" onclick="processPayment()" class="interactable w-full py-3.5 text-white rounded-xl font-bold transition-all duration-200 active:scale-[0.98] shadow-lg shadow-sky-200 flex items-center justify-center gap-2 text-sm" style="background:var(--brand-gradient)">
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="credit-card" aria-hidden="true" class="lucide lucide-credit-card w-4 h-4"><rect width="20" height="14" x="2" y="5" rx="2"></rect><line x1="2" x2="22" y1="10" y2="10"></line><path d="M6 14h2"></path></svg>
                             <span id="checkoutPayBtnLabel">Bayar Sekarang</span>
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="chevron-right" aria-hidden="true" class="lucide lucide-chevron-right w-4 h-4"><path d="m9 18 6-6-6-6"></path></svg>
@@ -9187,7 +9189,8 @@ html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {
 
     <!-- DEPOSIT BARU TAB -->
     <div id="depositTabBaruContent">
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <div id="resellerDeposit" class="rsl" hidden></div>
+    <div id="regularDeposit" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div class="lg:col-span-5 space-y-4">
             <div class="tracking-card">
                 <div class="flex items-start gap-4">
@@ -9313,7 +9316,7 @@ html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {
                 </div>
             </div>
             <!-- Table header -->
-            <div class="hidden sm:grid grid-cols-5 gap-3 pb-2 mb-1 border-b border-sky-100">
+            <div id="regularDepositColumns" class="hidden sm:grid grid-cols-5 gap-3 pb-2 mb-1 border-b border-sky-100">
                 <p class="text-[11px] font-black uppercase tracking-widest text-slate-400">ID</p>
                 <p class="text-[11px] font-black uppercase tracking-widest text-slate-400">Metode Pembayaran</p>
                 <p class="text-[11px] font-black uppercase tracking-widest text-slate-400 text-right">Jumlah Dibayar</p>
@@ -14304,14 +14307,18 @@ async function loadServiceOverrides(){
         if(uid) window._amcUserLevelsMap = {...window._amcUserLevelsMap, [uid]:({MITRA:'Mitra',KELUARGA:'Keluarga'})[partner?.tier] || 'Sahabat'};
         for(const [id, service] of Object.entries(overrides)){
             if(id.startsWith('__')) throw Error('Kunci internal pada katalog publik');
-            for(const [option, data] of Object.entries(service.options || {})){
-                delete data.resellerPrice;
-                const price = partner?.prices?.[id]?.[option];
-                if(validResellerPrice(price, Number(data.price))) data.resellerPrice = price;
-            }
+            for(const data of Object.values(service.options || {})) delete data.resellerPrice;
         }
         if(productOrder) overrides.__product_order = productOrder;
         applyServiceOverrides(overrides);
+        // Apply private prices after public overrides, including bundled options without a price override.
+        for(const service of [...SERVICES, ...GAME_SERVICES, ...BUZZER_SERVICES]){
+            for(const opt of service.options || []){
+                const price = partner?.prices?.[service.id]?.[opt.id];
+                if(validResellerPrice(price, Number(opt.price))) opt.resellerPrice = price;
+                else delete opt.resellerPrice;
+            }
+        }
         updatePopularApps();
 
         // Fallback load from /settings.json if available
@@ -14995,6 +15002,21 @@ function updateBuzzerTarget(){
     }
 }
 
+function catalogOption(service){
+    const opts = availableOptions(service);
+    const tierOptions = opts.filter(o => getResellerDiscountForPrice(o.price, o) > 0);
+    const choices = tierOptions.length ? tierOptions : opts;
+    return choices.find(o => o.highlight) || choices[0];
+}
+
+function catalogPrice(opt){
+    if(!opt?.price) return '';
+    const discount = getResellerDiscountForPrice(opt.price, opt);
+    const badge = discount ? `<span class="rsl-price-label">Harga Reseller (${window.AMCReseller.tier()})</span>` : '';
+    const normal = discount ? `<s>${formatRp(opt.price)}</s>` : '';
+    return `<span class="rsl-price">${badge}<span><b>${formatRp(opt.price - discount)}</b>${normal}</span></span>`;
+}
+
 function renderProducts(){
     const grid=document.getElementById('productGrid');
     // setOrderMode and closeVariant render on entry. Don't build an invisible catalog.
@@ -15061,6 +15083,7 @@ function renderProducts(){
                 (isMaint ? `<div class="maintenance-overlay"><span class="maintenance-tag">${isOutStock ? 'Habis' : 'Maintenance'}</span></div>` : '') +
                 `</div><div class="p-2.5 pb-3"><p class="text-xs font-bold text-slate-800 leading-snug truncate">${s.name}</p>` +
                 `<p class="text-[10px] ${isMaint?'text-orange-400':'text-slate-400'} mt-0.5 leading-tight line-clamp-1">${isOutStock ? 'Stok habis · Tidak bisa diorder' : (isMaint?'Sedang tidak tersedia':s.subtitle)}</p>` +
+                catalogPrice(catalogOption(s)) +
                 `<div class="prod-meta-row">` +
                 (soldText ? `<span class="prod-sold${isTopSold ? ' is-top' : ''}"><svg xmlns="http://www.w3.org/2000/svg" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>${soldText}</span>` : '') +
                 (showAvailableStock ? `<span class="prod-stock${isOutStock ? ' is-empty' : ''}">${stockText}</span>` : '') +
@@ -16427,6 +16450,7 @@ function refreshFlashOptionInVariant(){
 }
 
 function enforceFlashSalePayment(){
+    if(window.AMCReseller?.locked()) return;
     const flash = isCurrentFlashSale();
     if(flash){
         if(currentPaymentMethod !== 'saldo'){
@@ -17508,7 +17532,7 @@ function openService(id, options = {}){
         showMaintenanceAlert(currentService ? currentService.name : 'Layanan', isServiceOutOfStock(currentService));
         return;
     }
-    const defaultOpt=availableOptions(currentService).find(o=>o.highlight)||availableOptions(currentService)[0];
+    const defaultOpt=catalogOption(currentService) || availableOptions(currentService)[0];
     currentOptionId=defaultOpt.id;
     document.getElementById('productGrid').style.display='none';
     document.getElementById('variantPanel').classList.add('open');
@@ -17545,6 +17569,7 @@ function openService(id, options = {}){
 
 function closeVariant(options = {}){
     currentService=null; currentOptionId=null;
+    window.AMCReseller?.clearSummary();
     document.getElementById('variantPanel').classList.remove('open');
     document.getElementById('productGrid').style.display='';
     document.getElementById('backBtn').classList.remove('show');
@@ -17640,7 +17665,7 @@ function renderVariants(){
                             ${optDesc ? `<p class="text-[11px] text-slate-500 font-medium mt-0.5 leading-snug">${escapeHtml(optDesc)}</p>` : ''}
                         </div>
                     </div>
-                    <span class="font-bold text-sm flex-shrink-0 ml-2 ${sel?'text-sky-600':'text-slate-700'}">${formatRp(opt.price - getResellerDiscountForPrice(opt.price, opt))}</span>
+                    ${catalogPrice(opt)}
                 </div>
             </button>
             ${unavailable ? `<button type="button" onclick="subscribeBackInStock('${currentService.id}','${opt.id}',event)" class="mt-1 mb-1.5 ml-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold border transition-all ${subscribed ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-sky-50 text-sky-700 border-sky-200 hover:bg-sky-100'}">${subscribed ? '✓ Pengingat Aktif (Dikabari Saat Ready)' : '🔔 Kabari Saya Saat Ready'}</button>` : ''}
@@ -17720,6 +17745,11 @@ function updateSummary(){
     updateSummaryGameRow();
     updateOrderBuyerNoteSummary();
     if(typeof syncAmcCoinsUI === 'function') syncAmcCoinsUI();
+    if(window.AMCReseller?.locked()){
+        if(activeVoucher) resetDiskon();
+        window.AMCReseller.summary(currentService, opt);
+        return;
+    }
     const resellerRow = document.getElementById('summaryResellerRow');
     if(isFlashOption(opt)){
         if(activeVoucher) resetDiskon();
@@ -17745,23 +17775,8 @@ function updateSummary(){
         flashInfoEl.classList.add('hidden');
     }
     let workingPrice = Number(opt.price || 0);
-    const resellerDisc = typeof getResellerDiscountForPrice === 'function' ? getResellerDiscountForPrice(workingPrice, opt) : 0;
-    const resellerLevel = typeof getCurrentUserLevelName === 'function' ? getCurrentUserLevelName() : 'Sahabat';
-    if(resellerRow){
-        if(resellerDisc > 0){
-            resellerRow.classList.remove('hidden');
-            const lbl = document.getElementById('summaryResellerLabel');
-            const val = document.getElementById('summaryResellerDiscount');
-            if(lbl) lbl.textContent = `Harga Khusus Reseller (${resellerLevel})`;
-            if(val) val.textContent = `-${formatRp(resellerDisc)}`;
-        } else {
-            resellerRow.classList.add('hidden');
-        }
-    }
-    if(resellerDisc > 0 && activeVoucher) resetDiskon();
-    if(resellerDisc > 0) workingPrice = Math.max(1000, workingPrice - resellerDisc);
+    resellerRow?.classList.add('hidden');
     const discountNotes = [];
-    if(resellerDisc > 0) discountNotes.push(`Reseller ${resellerLevel} -${formatRp(resellerDisc)}`);
 
     // Reset diskon jika layanan/paket diganti atau voucher tidak berlaku untuk produk ini
     if(activeVoucher && typeof VOUCHER_DB !== 'undefined'){
@@ -17788,7 +17803,7 @@ function updateSummary(){
             discountNotes.push(`Voucher ${newPct}% (-${formatRp(newDisc)})`);
         }
     }
-    const coinDisc = !resellerDisc && workingPrice > 0 && typeof getActiveCoinDiscount === 'function' ? getActiveCoinDiscount(workingPrice) : 0;
+    const coinDisc = workingPrice > 0 && typeof getActiveCoinDiscount === 'function' ? getActiveCoinDiscount(workingPrice) : 0;
     if(coinDisc > 0){
         workingPrice = Math.max(0, workingPrice - coinDisc);
         discountNotes.push(`AMC Coins -${formatRp(coinDisc)}`);
@@ -17821,6 +17836,7 @@ function isFreeVoucherCheckoutActive(){
 }
 
 function setPaymentMethod(method){
+    if(window.AMCReseller?.locked()) return;
     if(method === 'qris' && isCurrentVariantFlashSale()){
         showCustomAlert('Khusus Saldo AMC', 'Pembayaran paket Flash Sale hanya dapat menggunakan Saldo AMC (tidak tersedia pilihan pembayaran QRIS).');
         method = 'saldo';
@@ -17848,6 +17864,7 @@ function setPaymentMethod(method){
 }
 
 function syncVoucherPaymentLock(){
+    if(window.AMCReseller?.locked()) return;
     const qrisBtn = document.querySelector('[data-payment-method="qris"]');
     const qrisHint = document.getElementById('paymentQrisHint');
     const flashNotice = document.getElementById('flashSalePaymentNotice');
@@ -18117,6 +18134,7 @@ function processPayment(){
         }
         return;
     }
+    if(window.AMCReseller?.locked()) return window.AMCReseller.checkoutCurrent();
     const usingAccount = autofillBuyerDataFromProfile();
     const wa=document.getElementById('inputWa').value;
     const email=document.getElementById('inputEmail').value;
@@ -18197,7 +18215,6 @@ function processPayment(){
         }
     }
     let computedPrice = Number(opt.price || 0);
-    let resellerDiscAmt = 0;
     let coinDiscAmt = 0;
     if(!isFlashOption(opt) && activeVoucher){
         const currentVoucher = typeof VOUCHER_DB !== 'undefined' ? (VOUCHER_DB[activeVoucher.code] || null) : null;
@@ -18212,14 +18229,11 @@ function processPayment(){
         }
     }
     if(!isFlashOption(opt)){
-        resellerDiscAmt = typeof getResellerDiscountForPrice === 'function' ? getResellerDiscountForPrice(computedPrice, opt) : 0;
-        if(resellerDiscAmt && activeVoucher) resetDiskon();
-        if(resellerDiscAmt > 0) computedPrice = Math.max(1000, computedPrice - resellerDiscAmt);
         if(activeVoucher){
             const vDisc = Math.round(computedPrice * Number(activeVoucher.pct || 0) / 100);
             computedPrice = Math.max(0, computedPrice - vDisc);
         }
-        coinDiscAmt = !resellerDiscAmt && computedPrice > 0 && typeof getActiveCoinDiscount === 'function' ? getActiveCoinDiscount(computedPrice) : 0;
+        coinDiscAmt = computedPrice > 0 && typeof getActiveCoinDiscount === 'function' ? getActiveCoinDiscount(computedPrice) : 0;
         if(coinDiscAmt > 0) computedPrice = Math.max(0, computedPrice - coinDiscAmt);
     }
     const finalPrice = isFlashOption(opt) ? opt.price : computedPrice;
@@ -18229,7 +18243,6 @@ function processPayment(){
     document.getElementById('inputHarga').value=formatRp(finalPrice);
     document.getElementById('inputKupon').value=(!isFlashOption(opt) && activeVoucher) ? activeVoucher.code : '';
     const discParts = [];
-    if(resellerDiscAmt > 0) discParts.push(`Reseller -${formatRp(resellerDiscAmt)}`);
     if(!isFlashOption(opt) && activeVoucher) discParts.push(`${activeVoucher.pct}% (-${formatRp(activeVoucher.discAmt)})`);
     if(coinDiscAmt > 0) discParts.push(`Coins -${formatRp(coinDiscAmt)}`);
     document.getElementById('inputDiskon').value=isFlashOption(opt)
@@ -18347,6 +18360,7 @@ function redirectToThanks(orderId){
 }
 
 async function confirmPayment(){
+    if(window.AMCReseller?.locked()) return;
     let orderId = ensureOrderId();
     const selectedOpt = currentService && currentOptionId
         ? currentService.options.find(o => o.id === currentOptionId)
@@ -18543,6 +18557,7 @@ async function pushOwnerNotificationGuest({ orderId, buyerName, customerPhone, c
 }
 
 async function confirmFreeVoucherPayment(selectedOpt = null){
+    if(window.AMCReseller?.locked()) return;
     if(!window.AMCFirebaseAccount?.currentUser){
         showCustomAlert('Wajib Login atau Daftar', 'Silakan daftar atau masuk ke akun AMC terlebih dahulu sebelum order agar akses / data akun pesanan dapat langsung dikirim ke Riwayat Pesananmu.');
         if(typeof openAmcAuthGate === 'function') openAmcAuthGate('register');
@@ -18626,6 +18641,7 @@ async function confirmFreeVoucherPayment(selectedOpt = null){
 }
 
 async function confirmSaldoPayment(finalPrice){
+    if(window.AMCReseller?.locked()) return;
     const orderId = ensureOrderId();
     const selectedOpt = currentService && currentOptionId
         ? currentService.options.find(o => o.id === currentOptionId)
@@ -18701,29 +18717,7 @@ async function confirmSaldoPayment(finalPrice){
 }
 
 
-function isCurrentUserReseller(optPrice, opt){
-    const level = typeof getCurrentUserLevelName === 'function' ? getCurrentUserLevelName() : 'Sahabat';
-    if(level === 'Mitra' || level === 'Keluarga') return true;
-    const price = Number(optPrice || 0);
-    if(typeof getResellerDiscountForPrice === 'function' && getResellerDiscountForPrice(price, opt) > 0) return true;
-    return false;
-}
-
 function resolveQrisForCheckout(opt){
-    const price = Number(opt?.price || 0);
-    const isReseller = isCurrentUserReseller(price, opt);
-
-    // 1. Sesuai instruksi Owner: SEMUA QR untuk Reseller WAJIB menggunakan qris.png agar bisa membayar dengan harga diskon
-    if(isReseller){
-        return {
-            src: './qris.png',
-            isStatic: true,
-            isReseller: true,
-            reason: 'reseller'
-        };
-    }
-
-    // 2. Cek apakah ada QR spesifik ber-nominal (bukan placeholder logo-qris.jpg)
     let specific = (opt && (opt.qris || opt.qrisUrl || QRIS_DB[opt.id])) || '';
     const buzzerDefault = window.AMCBuzzerDefaultQris || localStorage.getItem('amc_buzzer_qris') || '';
     const gameDefault = window.AMCGameDefaultQris || localStorage.getItem('amc_game_qris') || '';
@@ -18773,6 +18767,7 @@ function resolveQrisForCheckout(opt){
 }
 
 function showModal(opt){
+    if(window.AMCReseller?.locked()) return;
     // AMC-PAY:MODAL
     if (window.AMCPay) {
         confirmPayment();
@@ -18790,38 +18785,7 @@ function showModal(opt){
     const instrEl = document.getElementById('modalQrInstructions');
 
     const warningText = 'pastikan nominal sudah sesuai dengan yang harga layanan yang kamu pilih, jika tidak sesuai dengan harga layanan, maka akun tidak akan diberikan';
-    const resellerLevel = typeof getCurrentUserLevelName === 'function' ? getCurrentUserLevelName() : 'Sahabat';
-
-    if(qrResult.isReseller){
-        if(badgeEl){
-            badgeEl.className = 'mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold bg-purple-100 text-purple-800 border border-purple-200';
-            badgeEl.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg> Level Reseller (${escapeHtml(resellerLevel)})`;
-        }
-        if(instrEl){
-            instrEl.innerHTML = `
-                <div class="bg-gradient-to-br from-purple-50 to-indigo-50 border border-purple-200 rounded-2xl p-3.5 space-y-2.5">
-                    <div class="flex items-center gap-2">
-                        <div class="w-6 h-6 rounded-lg bg-purple-600 text-white flex items-center justify-center flex-shrink-0 text-xs font-black">💎</div>
-                        <p class="text-xs font-extrabold text-purple-950">Harga Khusus Reseller (${escapeHtml(resellerLevel)})</p>
-                    </div>
-                    <p class="text-[11px] text-purple-900 leading-relaxed">
-                        Akun kamu mendapatkan potongan diskon reseller. Pembayaran menggunakan <strong>QRIS Statis AMC (qris.png)</strong>.
-                    </p>
-                    <div class="bg-white/90 border border-purple-200 rounded-xl p-2.5 text-[11px] text-purple-950 font-bold flex items-center justify-between">
-                        <span>Nominal Transfer Manual:</span>
-                        <span class="text-xs font-black text-purple-700 font-mono">${formattedPrice}</span>
-                    </div>
-                    <p class="text-[11px] text-purple-800 leading-relaxed">
-                        👉 <strong>Arahan:</strong> Buka e-wallet / m-banking kamu &gt; Scan QR di atas &gt; Masukkan nominal transfer <strong>${formattedPrice}</strong> sesuai harga khusus reseller.
-                    </p>
-                    <div class="bg-rose-50 border border-rose-200 rounded-xl p-2.5 text-[11px] text-rose-800 leading-relaxed font-bold flex items-start gap-1.5">
-                        <span class="text-rose-600 flex-shrink-0 text-sm leading-none mt-0.5">⚠️</span>
-                        <span>Catatan: ${warningText}</span>
-                    </div>
-                </div>
-            `;
-        }
-    } else if(qrResult.isStatic){
+    if(qrResult.isStatic){
         if(badgeEl){
             badgeEl.className = 'mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-800 border border-amber-200';
             badgeEl.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8"/><line x1="12" x2="12.01" y1="16"/></svg> QRIS Statis AMC`;
@@ -18890,7 +18854,7 @@ function showModal(opt){
                     badgeEl.className = 'mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-800 border border-amber-200';
                     badgeEl.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8"/><line x1="12" x2="12.01" y1="16"/></svg> QRIS Statis AMC (Fallback)`;
                 }
-                if(instrEl && !qrResult.isReseller){
+                if(instrEl){
                     instrEl.innerHTML = `
                         <div class="bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-3.5 space-y-2.5">
                             <div class="flex items-center gap-2">
@@ -19115,6 +19079,10 @@ function setOrderTab(tab, options = {}){
     const orderAplikasiEl = document.getElementById('orderAplikasiView');
     if(dashboardEl) dashboardEl.classList.toggle('hidden', !isDashboard);
     if(orderAplikasiEl) orderAplikasiEl.classList.toggle('hidden', !(isOrderAplikasi || isTopupGame || isBuzzer));
+    if((isOrderAplikasi || isTopupGame || isBuzzer) && currentService && window.AMCReseller?.isMember()){
+        window.AMCReseller.clearSummary();
+        updateSummary();
+    }
     if(isTopupGame) setOrderMode('game');
     else if(isBuzzer) setOrderMode('buzzer');
     else if(isOrderAplikasi) setOrderMode('aplikasi');
@@ -19147,6 +19115,7 @@ function setOrderTab(tab, options = {}){
     if(isTos && typeof renderAmcTosItems === 'function') renderAmcTosItems();
     if(isReferral && typeof renderReferralMembersList === 'function') renderReferralMembersList(window.AMCReferralMembers || {});
     if(isMutasi) renderMutasiList();
+    if(isDeposit) window.AMCReseller?.openDeposit();
     if(isDeposit && typeof loadUserDepositSupportTicket === 'function') loadUserDepositSupportTicket();
     if(tab !== 'minigame' && typeof stopAllAmcMiniGames === 'function') stopAllAmcMiniGames();
     if(tab === 'minigame' && typeof syncAmcCoinsUI === 'function'){
@@ -19558,7 +19527,7 @@ function updateDesktopDashboardStats(){
     const orders = Array.isArray(window.AMCUserOrders) ? window.AMCUserOrders : [];
     const monthOrders = orders.filter(order => isCurrentMonth(order.createdAt || order.updatedAt));
     const spend = monthOrders.reduce((sum, order) => sum + numberFromCurrency(order.amount || order.total || order.totalHarga || order.price), 0);
-    const balanceText = fmtMoney(window.AMCWalletBalance || 0);
+    const balanceText = fmtMoney(window.AMCReseller?.balance() ?? window.AMCWalletBalance ?? 0);
     setText('desktopStatOrders', monthOrders.length.toLocaleString('id-ID'));
     setText('desktopStatDeposit', balanceText);
     setText('desktopStatSpend', fmtMoney(spend));
@@ -19654,7 +19623,7 @@ function renderUserOrderList(data){
         if(pid) prevById[pid] = prev;
     });
     const raw = data || window.AMCUserOrders || {};
-    const orders = (Array.isArray(raw) ? raw : Object.values(raw || {}))
+    const regularOrders = (Array.isArray(raw) ? raw : Object.values(raw || {}))
         .map(ord => {
             if(!ord || typeof ord !== 'object') return ord;
             const oid = normalizeOrderId(ord.orderId);
@@ -19664,9 +19633,10 @@ function renderUserOrderList(data){
                 : ord;
         })
         .sort((a,b)=>orderTimestamp(b)-orderTimestamp(a));
-    window.AMCUserOrders = orders;
-    if(data && !Array.isArray(data) && loggedIn && orders.length && typeof mergeUserOrdersIntoLeaderboard === 'function'){
-        mergeUserOrdersIntoLeaderboard(orders);
+    window.AMCUserOrders = regularOrders;
+    const orders = window.AMCReseller?.mergeHistory(regularOrders, false) || regularOrders;
+    if(data && !Array.isArray(data) && loggedIn && regularOrders.length && typeof mergeUserOrdersIntoLeaderboard === 'function'){
+        mergeUserOrdersIntoLeaderboard(regularOrders);
     }
     updateDesktopDashboardStats();
     if(!loggedIn){
@@ -19701,6 +19671,7 @@ function renderUserOrderList(data){
     }
 
     wrap.innerHTML = pageItems.map(order => {
+        if(order.central) return window.AMCReseller.historyRow(order.central);
         const status = getOrderWarrantyStatus(order);
         const orderIdEsc = escapeHtml(order.orderId || '-');
         const hasAccountData = hasOrderAccountData(order.accountData);
@@ -24835,10 +24806,10 @@ document.addEventListener('click', (e) => {
     }
 });
 
-function resumeCartOrder(){
+function resumeCartOrder(itemIndex){
     const draft = getPendingCartDraft();
     const multi = getMultiCartItems();
-    const targetItem = draft || multi[0];
+    const targetItem = Number.isInteger(itemIndex) ? getEffectiveCartList(draft)[itemIndex] : draft || multi[0];
     closeCartPopover();
     if(!targetItem) return;
     const targetTab = targetItem.orderMode === 'game' ? 'topup-game' : (targetItem.orderMode === 'buzzer' ? 'pesanan-buzzer' : 'order-aplikasi');
@@ -24863,6 +24834,17 @@ function resumeCartOrder(){
     }, 120);
 }
 window.resumeCartOrder = resumeCartOrder;
+
+function finishResellerCartItem(serviceId, optionId){
+    const items = getMultiCartItems();
+    const index = items.findIndex(item => item.serviceId === serviceId && item.optionId === optionId);
+    if(index >= 0){
+        items.splice(index, 1);
+        saveMultiCartItems(items);
+    }
+    closeVariant({skipScroll:true});
+    clearCartDraft(false);
+}
 
 function getEffectiveCartList(draft){
     const multi = getMultiCartItems();
@@ -24896,6 +24878,12 @@ function renderCartPopoverMarkup(draft){
             <p class="text-xs font-extrabold text-slate-700">Keranjang Masih Kosong</p>
             <p class="text-[11px] text-slate-400 mt-0.5">Tambahkan beberapa layanan berbeda ke keranjang untuk checkout sekaligus atau lanjutkan pesanan yang tertunda.</p>
         </div>`;
+    }
+    // The central order endpoint accepts one variant per confirmation.
+    if(window.AMCReseller?.locked()){
+        return '<div class="rsl rsl-grid rsl-cart"><p class="rsl-note">Bayar per paket dengan Saldo Reseller.</p>' +
+          list.map((it,i) => `<div class="rsl-grid"><button class="rsl-btn" onclick="resumeCartOrder(${i})">${escapeHtml(it.serviceName)} · ${escapeHtml(it.optionName)} ${formatRp(it.price - getResellerDiscountForPrice(it.price,it))}</button>
+          ${it.isDraftOnly ? '' : `<button onclick="removeMultiCartItem(${i},event)">Hapus</button>`}</div>`).join('') + '</div>';
     }
     const subtotal = list.reduce((s, it) => s + Number(it.price || 0), 0);
     const resellerDisc = list.reduce((s, it) => s + (it.isFlashSale ? 0 : getResellerDiscountForPrice(Number(it.price || 0), it)), 0);
@@ -24956,6 +24944,7 @@ function renderCartPopoverMarkup(draft){
 }
 
 async function checkoutMultiCart(payMethod = 'saldo'){
+    if(window.AMCReseller?.locked()) return resumeCartOrder();
     const draft = getPendingCartDraft();
     const list = getEffectiveCartList(draft);
     if(!list.length){
@@ -25137,7 +25126,7 @@ function renderFavoriteServicesDashboard(){
         const allVisibleOpts = typeof orderedOptions === 'function' ? orderedOptions(s, true) : (s.options || []);
         const isUnavailableSvc = isServiceMaintenance(s) || opts.length === 0;
         const isOutStockSvc = isServiceOutOfStock(s);
-        const firstOpt = opts[0] || allVisibleOpts[0] || { name: 'Paket Reguler', price: 0 };
+        const firstOpt = catalogOption(s) || allVisibleOpts[0] || { name: 'Paket Reguler', price: 0 };
         const basePrice = Number(firstOpt.price || 0);
         const resDisc = basePrice > 0 ? getResellerDiscountForPrice(basePrice, firstOpt) : 0;
         const finalPrice = basePrice > 0 ? (resDisc > 0 ? Math.max(1000, basePrice - resDisc) : basePrice) : 0;
@@ -25393,13 +25382,8 @@ function validResellerPrice(amount, basePrice){
 function getResellerDiscountForPrice(basePrice, opt){
     const price = Number(basePrice || 0);
     if(opt?.isFlashSale || !Number.isFinite(price)) return 0;
-    const level = getCurrentUserLevelName();
-    if(level !== 'Mitra' && level !== 'Keluarga') return 0;
-    if(validResellerPrice(opt?.resellerPrice, price)) return price - opt.resellerPrice;
-    if(price <= 5000) return 0;
-    // Sesuai instruksi Owner: untuk reseller (Mitra / Keluarga), diskon 5.000 untuk layanan < 100.000, dan diskon 10.000 untuk >= 100.000
-    if(price >= 100000) return 10000;
-    return Math.min(5000, Math.max(0, price - 2000));
+    if(!window.AMCReseller?.isMember()) return 0;
+    return validResellerPrice(opt?.resellerPrice, price) ? price - opt.resellerPrice : 0;
 }
 window.getResellerDiscountForPrice = getResellerDiscountForPrice;
 
@@ -31354,6 +31338,7 @@ function selectDepositAmount(amount){
 }
 
 async function requestDeposit(){
+    if(window.AMCReseller?.locked()) return;
     const activeAmount = document.querySelector('.quick-amount.active')?.dataset.amount || 0;
     const amount = Number(activeAmount);
     if(!amount || amount < 10000){
@@ -32530,6 +32515,7 @@ async function refreshMyDeposits(){
         showCustomAlert('Login Diperlukan', 'Masuk akun terlebih dahulu untuk melihat riwayat deposit.');
         return;
     }
+    window.AMCReseller?.history(true);
     try { await window.AMCFirebaseAccount.refreshMyDeposits(); }
     catch(err) { showCustomAlert('Gagal Refresh', err.message || 'Riwayat deposit tidak bisa dimuat.'); }
 }
@@ -32540,6 +32526,7 @@ async function refreshUserOrders(showAlert = true){
         renderUserOrderList(null);
         return;
     }
+    window.AMCReseller?.history(false);
     try { await window.AMCFirebaseAccount.refreshUserOrders(); }
     catch(err) {
         if(showAlert) showCustomAlert('Gagal Refresh', err.message || 'Riwayat pesanan tidak bisa dimuat.');
@@ -33218,16 +33205,17 @@ function updateDesktopDashboardStats(){
     const orders = Array.isArray(window.AMCUserOrders) ? window.AMCUserOrders : [];
     const monthOrders = orders.filter(order => isCurrentMonth(order.createdAt || order.updatedAt));
     const spend = monthOrders.reduce((sum, order) => sum + numberFromCurrency(order.amount || order.total || order.totalHarga || order.price), 0);
-    const balanceText = fmtMoney(window.AMCWalletBalance || 0);
+    const balanceText = fmtMoney(window.AMCReseller?.balance() ?? window.AMCWalletBalance ?? 0);
     setText('desktopStatOrders', monthOrders.length.toLocaleString('id-ID'));
     setText('desktopStatDeposit', balanceText);
     setText('desktopStatSpend', fmtMoney(spend));
     updateLevelUI();
 }
 
+window.refreshWalletDisplay = () => setWalletBalanceUI(window.AMCWalletBalance);
 function setWalletBalanceUI(balance = 0){
     window.AMCWalletBalance = Number(balance || 0);
-    const text = fmtMoney(balance);
+    const text = fmtMoney(window.AMCReseller?.balance() ?? balance);
     ['profileBalanceValue','depositBalanceValue','desktopSidebarBalance','desktopHeaderBalance','desktopStatDeposit'].forEach(id => {
         const el = document.getElementById(id);
         if(el) el.textContent = text;
@@ -33252,6 +33240,7 @@ function depositStatusBadge(status){
     return `<span class="inline-flex items-center px-2.5 py-1 rounded-full border text-[10px] font-extrabold ${map[status] || 'bg-slate-50 text-slate-600 border-slate-100'}">${safeText(label)}</span>`;
 }
 
+window.renderMyDepositList = renderMyDepositList;
 function renderMyDepositList(data){
     const wrap = document.getElementById('myDepositList');
     if(!wrap) return;
@@ -33296,8 +33285,8 @@ function renderMyDepositList(data){
         if(dep && dep.id) window._knownUserDepositStatuses[dep.id] = dep.status;
     });
 
-    const deposits = allDeposits.slice(0, 8);
-    window.AMCUserDeposits = deposits;
+    window.AMCUserDeposits = allDeposits;
+    const deposits = window.AMCReseller?.mergeHistory(allDeposits, true) || allDeposits.slice(0, 8);
     updateDesktopDashboardStats();
     if(!window.AMCFirebaseAccount.currentUser){
         wrap.innerHTML = '<div class="text-sm text-slate-500 leading-relaxed">Login untuk melihat riwayat deposit.</div>';
@@ -33307,7 +33296,7 @@ function renderMyDepositList(data){
         wrap.innerHTML = '<div class="text-sm text-slate-500 leading-relaxed">Belum ada riwayat deposit.</div>';
         return;
     }
-    wrap.innerHTML = deposits.map(dep => `
+    wrap.innerHTML = deposits.map(dep => dep.central ? window.AMCReseller.historyRow(dep.central) : `
         <div class="rounded-2xl border border-slate-100 bg-white/72 px-4 py-3 flex items-center justify-between gap-3">
             <div class="min-w-0">
                 <div class="flex items-center gap-2 mb-1">
@@ -33844,7 +33833,7 @@ if (!configured) {
     function listenMyDeposits(uid){
         if(unsubMyDeposits) unsubMyDeposits();
         unsubMyDeposits = onValue(ref(db, `user_deposits/${uid}`), snap => {
-            renderMyDepositList(snap.val());
+            if(currentUser?.uid === uid) renderMyDepositList(snap.val());
         }, err => {
             console.warn('Riwayat deposit gagal dimuat:', err);
             const wrap = document.getElementById('myDepositList');
@@ -34195,12 +34184,21 @@ if (!configured) {
         currentUser = user || null;
         ownerUser = user && ownerUids.includes(user.uid) ? user : null;
         window.AMCFirebaseAccount.currentUser = currentUser;
-        if(prevAuthUid !== nextUid) document.getElementById('resellerPane')?.replaceChildren();
+        if(prevAuthUid !== nextUid){
+            window.AMCUserDeposits = [];
+            window.AMCReseller?.accountChanged();
+        }
         window._amcUserLevelsMap = {};
         window._amcPublicUsersCache = {};
         window._amcInventoryList = [];
         window._cachedOwnerUsers = [];
-        for(const svc of activeProductPool()) for(const opt of svc.options || []) delete opt.resellerPrice;
+        for(const svc of [...SERVICES, ...GAME_SERVICES, ...BUZZER_SERVICES]) for(const opt of svc.options || []) delete opt.resellerPrice;
+        if(prevAuthUid !== nextUid){
+            renderProducts();
+            renderDashboardAppShowcase();
+            renderFavoriteServicesDashboard();
+            if(currentService){ renderVariants(); updateSummary(); }
+        }
         if(currentUser) loadOwnUserLevel();
         else if(prevAuthUid) loadServiceOverrides();
         if(unsubWallet) { unsubWallet(); unsubWallet = null; }
@@ -34543,6 +34541,7 @@ if (!configured) {
     window.AMCFirebaseAccount = {
         isConfigured: true,
         get currentUser(){ return currentUser; },
+        readPartnerPrices: async () => (await get(ref(db, 'amc_partner_prices'))).val(),
         readMyLevel: async () => {
             if(!currentUser) return null;
             return (await get(ref(db, `service_overrides/__user_levels/${currentUser.uid}`))).val();
@@ -34928,7 +34927,7 @@ if (!configured) {
         refreshMyDeposits: async () => {
             const user = requireUser();
             const snap = await get(ref(db, `user_deposits/${user.uid}`));
-            renderMyDepositList(snap.val());
+            if(currentUser?.uid === user.uid) renderMyDepositList(snap.val());
         },
         refreshUserOrders: async () => {
             const user = requireUser();
@@ -37170,8 +37169,7 @@ function parseServiceIdList(value){
 
 function primaryServiceOption(service){
     if(!service) return null;
-    const options = availableOptions(service).filter(opt => !isOptionHidden(opt) && !isOptionUnavailable(opt));
-    return options.find(opt => opt.highlight) || options[0] || null;
+    return catalogOption(service) || null;
 }
 
 function setAmcStaggerVar(el, idx){
@@ -37299,7 +37297,6 @@ function renderDashboardAppShowcase(){
 
     dock.innerHTML = picked.map((svc, idx) => {
         const opt = primaryServiceOption(svc);
-        const price = Number(opt?.price || 0);
         const logoSrc = typeof getOptionLogo === 'function'
             ? getOptionLogo(opt || {}, svc.logo)
             : normalizeAssetUrl(svc.logo);
@@ -37311,7 +37308,7 @@ function renderDashboardAppShowcase(){
             </div>
             <div class="min-w-0 w-full">
                 <p class="text-[11px] font-black text-slate-900 truncate leading-tight">${safeName}</p>
-                <p class="text-[10px] font-extrabold text-sky-600 mt-0.5 truncate">${price > 0 ? formatRp(price) : 'Lihat Paket'}</p>
+                ${catalogPrice(opt) || 'Lihat Paket'}
             </div>
         </button>`;
     }).join('');
@@ -37341,7 +37338,7 @@ function buildDashboardServiceItem(service, opt, meta = {}){
             <p class="text-[11px] text-slate-400 truncate mt-0.5">${escapeHtml(subtitle || service.subtitle || '')}</p>
         </div>
         <div class="text-right flex-shrink-0">
-            ${price ? `<p class="text-sky-600 font-extrabold text-xs">${formatRp(price)}</p>` : ''}
+            ${catalogPrice(option || {price})}
             <button onclick="quickOrderService('${escapeHtml(service.id)}')" class="interactable mt-1 px-3 py-1.5 bg-sky-50 border border-sky-200 text-sky-600 rounded-lg font-extrabold text-[11px]">Order</button>
         </div>
     </div>`;
@@ -38350,7 +38347,7 @@ if ('serviceWorker' in navigator) {
 </script>
 
 <script src="./amc-theme.js?v=20261219" defer></script>
-<link rel="stylesheet" href="./amc-reseller.css?v=20261220-ui1">
-<script src="./amc-reseller.js?v=20261220-ui1" data-api-base="https://api.amc.web.id" data-docs-url="https://amc-reseller-docs.pages.dev" defer></script>
+<link rel="stylesheet" href="./amc-reseller.css?v=20261220-wallet2">
+<script src="./amc-reseller.js?v=20261220-wallet2" data-api-base="https://api.amc.web.id" data-docs-url="https://docs.amc.web.id" defer></script>
 <script src="./amc-seasonal.js?v=20261219" data-amc-site="amc-order" defer></script>
 </body></html>

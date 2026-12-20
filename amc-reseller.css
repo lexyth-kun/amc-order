@@ -307,3 +307,46 @@ body:has(#ownerPane:not(.hidden) #owner-tab-reseller:not(.hidden)) :is(#amc-seas
   }
   #resellerPane > * { max-width: 1080px; }
 }
+
+/* Storefront only. Keep the regular payment controls available on logout. */
+.rsl-locked :is([data-payment-method], #voucherControls, #summaryCoinsBox, #flashSalePaymentNotice),
+#resellerDeposit[hidden], #regularDeposit[hidden], #regularDepositColumns[hidden], #rslMethodNote[hidden] { display: none !important; }
+#rslPayMethod { grid-column: 1/-1; cursor: default; }
+#rslMethodNote, .rsl-price { color: #075985; }
+.rsl-price { display: flex; flex-flow: column; align-items: flex-start; gap: .2rem; margin-top: .28rem; font-variant-numeric: tabular-nums; font-size: .8rem; line-height: 1.35; }
+.rsl-price > span:last-child { display: flex; gap: .1rem .4rem; align-items: baseline; flex-wrap: wrap; }
+.rsl-price b { font-weight: 850; }
+.rsl-price s { color: #475569; font-size: .7rem; }
+.rsl-price-label { font-size: .65rem; font-weight: 800; background: #e0f2fe; border-radius: .45rem; padding: .2rem .4rem; }
+.var-btn .rsl-price { align-items: flex-end; text-align: right; flex-shrink: 0; }
+.var-btn .rsl-price > span:last-child { justify-content: flex-end; }
+.amc-app-tile .rsl-price { align-items: center; font-size: .7rem; }
+.amc-app-tile .rsl-price > span:last-child { justify-content: center; }
+html[data-theme="dark"] :is(#rslMethodNote,.rsl-price,.rsl-price-label) { color: #bae6fd; }
+html[data-theme="dark"] .rsl-price s { color: #cbd5e1; }
+html[data-theme="dark"] .rsl-price-label { background: #0c4a6e; }
+#rslShortfall:not(:empty) { margin-bottom: .75rem; font-size: .8rem; }
+#checkoutPayBtn:disabled { opacity: .55; cursor: not-allowed; }
+#resellerDeposit { max-width: 42rem; margin-inline: auto; }
+#rslTopup .rsl-chips { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
+#rslTopup .rsl-chip { min-height: 44px; padding: .4rem .1rem; font-size: clamp(.7rem,3vw,.85rem); }
+#rslTopup :is(.rsl-chip[aria-pressed="true"], .rsl-btn-primary), .rsl [data-act="fund"] { background: #0369a1; color: #fff; }
+#rslAmount { padding-left: 2.35rem; font-size: 1rem; }
+#rslAmountError { color: var(--rsl-bad); font-size: .8rem; }
+#rslAmount[aria-invalid] { border-color: var(--rsl-bad); }
+.rsl [data-act="fund"], #resellerPane .rsl-btn, #resellerDeposit .rsl-btn, .rsl-cart .rsl-btn { white-space: normal; overflow-wrap: anywhere; min-height: 44px; }
+.rsl-record { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .6rem; overflow-wrap: anywhere; }
+.rsl-record .rsl-title { margin: .4rem 0 .2rem; }
+.rsl-record .rsl-actions { justify-content: flex-start; }
+.rsl-dialog .rsl-sum { grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr); overflow-wrap: anywhere; }
+#rslTopup :focus-visible, .rsl [data-act="fund"]:focus-visible { outline: 3px solid var(--rsl-sky); outline-offset: 2px; }
+@media(max-width: 640px) {
+  .rsl-locked .var-btn > div:first-child { flex-wrap: wrap; }
+  .rsl-locked .var-btn .rsl-price { flex: 1 1 100%; flex-direction: row; justify-content: space-between; align-items: center; gap: .45rem; margin-top: 0; text-align: left; }
+  .rsl-locked .var-btn .rsl-price-label { flex: 1 1 auto; }
+  .rsl-locked .var-btn .rsl-price > span:last-child { flex: 1 0 5.2rem; }
+}
+#resellerPane .rsl-desc a { text-decoration: underline; overflow-wrap: anywhere; }
+#rslTopup #rslAmountError:not(:empty) { color: #be123c; }
+html[data-theme="dark"] #rslTopup #rslAmountError:not(:empty) { color: #fda4af; }
+.rsl-locked #checkoutPayBtn:not(:disabled), .rsl-dialog button[value="pay"]:not(:disabled) { background: #0369a1 !important; color: #fff !important; }

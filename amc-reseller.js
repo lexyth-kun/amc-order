@@ -9,7 +9,7 @@
   const script = document.currentScript;
   const API = (script && script.dataset.apiBase) || 'https://api.amc.web.id';
   const DOCS = (script && script.dataset.docsUrl) || 'https://docs.amc.web.id';
-  const state = { config: null, me: null, view: 'ringkasan', loading: false, error: null, products: null, orders: null, book: null, topup: null, timer: 0 };
+  const state = { uid: null, config: null, me: null, orders: null, book: null, timer: 0 };
 
   const rp = (n) => 'Rp' + Math.round(Number(n) || 0).toLocaleString('id-ID');
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -38,8 +38,8 @@
   // Card header used everywhere: sky-50 icon tile, bold title, muted description (same as Owner Tools cards).
   const head = (ic, title, desc, side) => '<div class="rsl-card-head"><span class="rsl-ico">' + ic + '</span><div><h3 class="rsl-title">' + title + '</h3>' + (desc ? '<p class="rsl-desc">' + desc + '</p>' : '') + '</div>' + (side || '') + '</div>';
   const panel = (ic, title, desc, body, side) => '<section class="rsl-panel">' + head(ic, title, desc, side) + body + '</section>';
-  const TYPE = { deposit: 'Deposit', membership_lifetime: 'Daftar Mitra lifetime', membership_initial_deposit: 'Daftar Mitra + deposit', purchase: 'Pembelian' };
-  const STATUS = { processing: 'Diproses', completed: 'Selesai', pending_review: 'Dicek admin', refunded: 'Dikembalikan', pending: 'Menunggu bayar', paid: 'Lunas', expired: 'Kedaluwarsa', cancelled: 'Dibatalkan', review: 'Dicek admin', failed: 'Gagal' };
+  const TYPE = { deposit: 'Deposit', membership_lifetime: 'Daftar Mitra lifetime', membership_deposit: 'Daftar Mitra + deposit', purchase: 'Pembelian' };
+  const STATUS = { processing: 'Diproses', completed: 'Selesai', pending_review: 'Dicek admin', refunded: 'Refund', pending: 'Menunggu bayar', paid: 'Lunas', expired: 'Kedaluwarsa', cancelled: 'Dibatalkan', review: 'Dicek admin', failed: 'Gagal' };
   const ENTRY = { DEPOSIT: 'Deposit', PURCHASE: 'Pembelian', REFUND: 'Pengembalian dana', REVERSAL: 'Koreksi', ADJUSTMENT: 'Penyesuaian admin', MIGRATION: 'Pindahan saldo' };
 
   function user() {
@@ -69,6 +69,7 @@
       throw new ApiError(0, 'network', 'Koneksi ke server AMC terputus. Periksa internet lalu coba lagi.');
     }
     const json = await res.json().catch(() => null);
+    if (path !== 'config' && u?.uid !== user()?.uid) throw new Error('Sesi berubah. Silakan muat ulang.');
     if (!res.ok || !json || json.success === false) {
       const err = (json && json.error) || {};
       throw new ApiError(res.status, err.code || 'error', err.message || 'Permintaan gagal (' + res.status + ')', err.details);
@@ -159,16 +160,61 @@
     return state.config;
   }
 
+  const el = id => document.getElementById(id);
+  const isMember = () => Boolean(user()?.uid && state.uid === user().uid && state.me?.status === 'ACTIVE' && ['MITRA', 'KELUARGA'].includes(state.me.tier));
+  const locked = () => Boolean(user() && (state.uid !== user().uid || !state.me || isMember()));
+  const tier = () => isMember() ? tierName(state.me.tier) : 'Reguler';
+  const balance = () => isMember() ? Number(state.me.balance) : null;
+
   async function loadMe() {
-    const uid=user()?.uid;
-    const me=await call('me');
-    if(!uid || uid!==user()?.uid) throw new Error('Sesi berubah. Silakan muat ulang.');
-    state.me = me;
-    window.loadOwnUserLevel?.();
-    return state.me;
+    if (!user()) return null;
+    if (state.loading) return state.loading;
+    const request = call('me').then(me => {
+      if (state.loading !== request) throw Error('Sesi berubah.');
+      const changed = me.tier !== state.me?.tier || me.status !== state.me?.status;
+      const previous = state.me;
+      state.me = me;
+      state.error = null;
+      if (changed || isMember()) syncPayMethod();
+      renderDeposit();
+      window.refreshWalletDisplay?.();
+      if (changed) {
+        window.updateMobileBuyBar?.();
+        if (previous) window.loadOwnUserLevel?.();
+      }
+      if (changed || previous?.balance !== me.balance) {
+        clearSummary();
+        window.updateSummary?.();
+      }
+      return me;
+    }).catch(err => {
+      if (state.loading === request) {
+        state.error = err.message;
+        syncPayMethod();
+        renderDeposit();
+      }
+      throw err;
+    }).finally(() => {
+      if (state.loading === request) state.loading = null;
+    });
+    state.loading = request;
+    return request;
   }
 
-  const isMember = () => state.me && state.me.tier !== 'REGULER' && state.me.status === 'ACTIVE';
+  async function catalog() {
+    const me = state.me || await loadMe();
+    if (!isMember()) return { tier: 'REGULER', prices: {} };
+    // Firebase projects Mitra only. Never substitute this price for Keluarga.
+    const data = await call('catalog').catch(async err => {
+      if (me.tier !== 'MITRA' || !window.AMCFirebaseAccount.readPartnerPrices) throw err;
+      return { tier: me.tier, prices: await window.AMCFirebaseAccount.readPartnerPrices() };
+    });
+    if (data.tier !== me.tier) {
+      await loadMe();
+      if (data.tier !== state.me?.tier) throw Error('Tier berubah. Muat ulang katalog.');
+    }
+    return data;
+  }
 
   // ---------- rendering ----------
   const pane = () => document.getElementById('resellerPane');
@@ -202,25 +248,29 @@
       }
     }
     const me = state.me;
-    const tabs = [['ringkasan', 'Ringkasan', I.home], ['saldo', 'Saldo & Deposit', I.wallet], ['produk', 'Harga Saya', I.tag], ['pesanan', 'Pesanan', I.receipt], ['membership', 'Membership', I.crown], ['api', 'API Key', I.key]];
-    const tone = me.status === 'SUSPENDED' ? 'bad' : me.tier === 'KELUARGA' ? 'brand' : me.tier === 'MITRA' ? '' : 'warn';
-
-    root.innerHTML =
-      '<header class="rsl-panel rsl-hero">' +
-      '<div class="rsl-hero-top"><div class="rsl-hero-id"><span class="rsl-ico">' + I.users + '</span><div><h2 class="rsl-page-title">Reseller &amp; API</h2><p class="rsl-hello">Akun ' + esc(me.name || 'kamu') + '</p></div></div>' +
-      '<span class="rsl-tier" data-tone="' + tone + '">' + (me.status === 'SUSPENDED' ? 'Ditangguhkan' : 'Tier ' + esc(tierName(me.tier))) + '</span></div>' +
-      '<div class="rsl-balance-row"><div><p class="rsl-label">Saldo reseller</p><p class="rsl-balance" aria-live="polite">' + rp(me.balance) + '</p></div>' +
-      '<div class="rsl-actions">' +
-      (isMember() && me.features.topup ? '<button class="rsl-btn rsl-btn-primary" data-act="goto" data-view="saldo">' + I.plus + 'Isi saldo</button>' : '') +
-      (!isMember() && me.features.join && me.status === 'ACTIVE' ? '<button class="rsl-btn rsl-btn-primary" data-act="goto" data-view="membership">' + I.crown + 'Gabung Mitra</button>' : '') +
-      '<a class="rsl-btn" href="' + esc(DOCS) + '" target="_blank" rel="noopener">' + I.book + 'Dokumentasi API</a>' +
-      '</div></div>' +
-      '<div class="rsl-kpis"><div class="rsl-kpi"><b>' + rp(me.total_spend) + '</b><span>Total belanja</span></div><div class="rsl-kpi"><b>' + (Number(me.completed_orders) || 0) + '</b><span>Pesanan selesai</span></div><div class="rsl-kpi"><b>' + (me.api_key && me.api_key.status === 'active' ? 'Aktif' : 'Belum') + '</b><span>API key</span></div></div>' +
-      '</header>' +
-      '<nav class="rsl-tabs" role="tablist" aria-label="Bagian reseller">' +
-      tabs.map(([id, label, ic]) => '<button class="page-tab' + (state.view === id ? ' active' : '') + '" role="tab" data-act="goto" data-view="' + id + '" aria-selected="' + (state.view === id) + '">' + ic + label + '</button>').join('') +
-      '</nav><div id="rslView" role="tabpanel"></div>';
-    renderView();
+    const p = me.keluarga_progress || {spend: me.total_spend || 0, spend_target: 500000};
+    const linked = me.linked || [];
+    const progress = me.tier === 'KELUARGA'
+      ? '<p class="rsl-note rsl-mt">Kamu sudah mencapai tier Keluarga.</p>'
+      : meter('Menuju Keluarga', rp(p.spend) + ' dari ' + rp(p.spend_target), p.spend / p.spend_target) +
+        '<p class="rsl-note">Dihitung dari belanja selesai setelah refund.</p>';
+    const shortcuts = [['order-aplikasi', 'Katalog', I.tag], ['deposit', 'Menu Deposit', I.wallet], ['history', 'Riwayat Pesanan', I.receipt]];
+    root.innerHTML = '<div class="rsl-stack"><section class="rsl-panel rsl-hero">' +
+      head(I.crown, 'Status Membership', esc(me.name || 'Akun AMC'), '<span class="rsl-tier">' +
+        (me.status === 'SUSPENDED' ? 'Ditangguhkan' : esc(tierName(me.tier))) + '</span>') +
+      '<div class="rsl-balance-row"><div><p class="rsl-label">Saldo Reseller</p><p class="rsl-balance">' + rp(me.balance) + '</p></div>' +
+      '<div class="rsl-actions">' + shortcuts.map(([target,label,ic]) =>
+        '<button type="button" class="rsl-btn" data-act="goto" data-view="' + target + '">' + ic + label + '</button>').join('') + '</div></div>' +
+      progress + '<div id="rslJoin"></div></section><div id="rslApi"></div>' +
+      panel(I.link, 'Hubungkan Bot', isMember() ? 'Buat kode sekali pakai untuk menggunakan saldo yang sama di bot. Kode berlaku 10 menit.' : 'Tersedia untuk Mitra dan Keluarga aktif.',
+        isMember() ? '<div class="rsl-actions">' + [['telegram','Telegram'],['whatsapp','WhatsApp']].map(([provider,name]) =>
+          '<button class="rsl-btn" data-act="link" data-provider="' + provider + '"' + (linked.includes(provider) ? ' disabled' : '') + '>' +
+          (linked.includes(provider) ? name + ' terhubung' : 'Hubungkan ' + name) + '</button>').join('') +
+          (linked.includes('telegram') ? '<button class="rsl-btn" data-act="movewallet">Pindahkan saldo lama Telegram</button>' : '') +
+          '</div><div id="rslLink"></div>' : '') + '</div>';
+    if (!isMember() && me.status === 'ACTIVE') renderMembership(el('rslJoin'));
+    renderApi(el('rslApi'));
+    if (state.topup?.status === 'pending' && !isMember()) showQr(state.topup);
   }
 
   const joinCopy = () => 'Daftar gratis dengan deposit awal minimal <b>Rp50.000</b> yang seluruhnya menjadi saldo belanja, atau bayar <b>Rp25.000</b> sekali untuk akses seumur hidup.';
@@ -229,91 +279,139 @@
 
   const tierName = (t) => ({ REGULER: 'Reguler', MITRA: 'Mitra', KELUARGA: 'Keluarga' }[t] || t);
 
-  async function renderView() {
-    const v = document.getElementById('rslView');
-    if (!v) return;
-    const me = state.me;
-    const view = state.view;
-    if (view === 'ringkasan') {
-      const p = me.keluarga_progress;
-      v.innerHTML =
-        '<div class="rsl-grid rsl-grid-2">' +
-        panel(I.receipt, 'Pesanan terakhir', 'Pesanan dari website, bot, dan API memakai saldo yang sama.', orderList(me.recent_orders, 'Belum ada pesanan. Pilih produk di tab Harga Saya untuk belanja pakai saldo.')) +
-        panel(I.trend, me.tier === 'KELUARGA' ? 'Kamu sudah Keluarga' : 'Menuju Keluarga', me.tier === 'KELUARGA' ? 'Harga Keluarga berlaku di website, bot, dan API.' : 'Naik otomatis saat target belanja tercapai.',
-          (me.tier === 'KELUARGA'
-            ? ''
-            : '<p class="rsl-note"><b>Mitra</b>: ' + joinCopy() + '</p><p class="rsl-note rsl-mt"><b>Keluarga</b>: ' + keluargaCopy() + '</p>' +
-              meter('Belanja produk', rp(p.spend) + ' dari ' + rp(p.spend_target), p.spend / p.spend_target)) +
-          '<div class="rsl-box rsl-mt-lg"><p class="rsl-note">Total belanja sejak bergabung <b>' + rp(me.total_spend) + '</b> dari ' + (Number(me.completed_orders) || 0) + ' pesanan.</p></div>') +
-        '</div>' +
-        '<section class="rsl-panel rsl-mt-lg"><div class="rsl-docs"><div class="rsl-card-head"><span class="rsl-ico">' + I.code + '</span><div><h3 class="rsl-title">Hubungkan toko atau bot kamu</h3><p class="rsl-desc">Panduan endpoint, contoh cURL/Node/PHP/Python, dan playground simulasi ada di docs.amc.web.id.</p></div></div>' +
-        '<a class="rsl-btn" href="' + esc(DOCS) + '" target="_blank" rel="noopener">' + I.external + 'Buka dokumentasi</a></div></section>';
-      return;
-    }
-    if (view === 'saldo') return renderSaldo(v);
-    if (view === 'produk') return renderProducts(v);
-    if (view === 'pesanan') return renderOrders(v);
-    if (view === 'membership') return renderMembership(v);
-    if (view === 'api') return renderApi(v);
-
-  }
-
   function meter(label, value, ratio) {
     const r = Math.max(0, Math.min(1, Number(ratio) || 0));
     return '<div class="rsl-meter"><div class="rsl-meter-top"><span>' + label + '</span><span>' + value + '</span></div><div class="rsl-meter-bar" role="progressbar" aria-label="' + esc(label) + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(r * 100) + '"><span style="transform:scaleX(' + r + ')"></span></div></div>';
   }
 
-  function orderList(list, empty) {
-    if (!list || !list.length) return '<p class="rsl-empty">' + esc(empty) + '</p>';
-    return '<ul class="rsl-list">' + list.map((o) =>
-      '<li><span><b>' + esc(o.type === 'purchase' ? o.product + ' · ' + o.variation : TYPE[o.type] || o.type) + '</b><small class="rsl-sub">' + esc(o.transaction_id) + ' · ' + when(o.created_at) + '</small></span>' +
-      '<span class="rsl-end"><b>' + rp(o.total != null ? o.total : o.amount) + '</b><span class="rsl-status" data-tone="' + (TONE[o.status] || '') + '">' + esc(STATUS[o.status] || o.status) + '</span>' +
-      (o.type === 'purchase' && o.status === 'completed' ? '<button class="rsl-btn rsl-btn-sm" data-act="delivery" data-id="' + esc(o.transaction_id) + '">Lihat akun</button>' : '') +
-      (o.qris ? '<button class="rsl-btn rsl-btn-sm" data-act="showqr" data-id="' + esc(o.transaction_id) + '">' + I.qr + 'Lihat QRIS</button>' : '') +
-      '</span></li>').join('') + '</ul>';
-  }
-
-  // ----- saldo & deposit -----
-  async function renderSaldo(v) {
-    const me = state.me;
-    const cfg = state.config;
-    v.innerHTML =
-      '<div class="rsl-grid rsl-grid-2">' +
-      panel(I.qr, 'Isi saldo lewat QRIS', 'Saldo masuk otomatis setelah pembayaran terkonfirmasi.',
-      (!isMember()
-        ? '<p class="rsl-empty">Deposit saldo tersedia untuk Mitra dan Keluarga. Gabung Mitra dulu di tab Membership.</p>'
-        : !me.features.topup
-          ? '<p class="rsl-empty">Deposit sementara ditutup admin.</p>'
-          : '<form id="rslTopup" class="rsl-grid"><div class="rsl-chips" role="group" aria-label="Nominal cepat">' +
-            [50000, 100000, 250000, 500000].map((n) => '<button type="button" class="rsl-chip" data-act="amount" data-n="' + n + '" aria-pressed="false">' + rp(n) + '</button>').join('') +
-            '</div><label class="rsl-field">Nominal deposit<span class="rsl-money"><input class="rsl-input clean-input" name="amount" inputmode="numeric" pattern="[0-9]*" required placeholder="Minimal ' + rp(cfg.topup_min).replace('Rp', '') + '"></span></label>' +
-            '<p class="rsl-note">Total bayar bisa bertambah beberapa rupiah sebagai kode unik.</p>' +
-            '<button class="rsl-btn rsl-btn-primary rsl-btn-block">' + I.qr + 'Buat QRIS deposit</button></form><div id="rslQr"></div>')) +
-      panel(I.book, 'Buku mutasi', 'Setiap deposit, pembelian, dan pengembalian dana tercatat dengan saldo akhirnya.', '<table class="rsl-book" id="rslBook"><tbody><tr><td><div class="rsl-skeleton"></div></td></tr></tbody></table>') + '</div>';
-    if (state.topup && state.topup.status === 'pending') showQr(state.topup);
+  // Keep central data out of legacy warranty, notification and leaderboard processing.
+  async function history(deposits) {
+    if (!user()) return;
     try {
-      state.book = await call('mutations');
-      drawBook();
-    } catch (err) {
-      document.getElementById('rslBook').innerHTML = '<tbody><tr><td><div class="rsl-alert" data-kind="bad">' + esc(err.message) + '</div></td></tr></tbody>';
+      const me = await loadMe();
+      if (!me || me.status !== 'ACTIVE') return;
+      const [orders, book] = await Promise.allSettled([call('orders'), deposits ? call('mutations') : null]);
+      if (me.account_id !== state.me?.account_id) return;
+      if (orders.status === 'fulfilled') state.orders = orders.value;
+      if (deposits && book.status === 'fulfilled') state.book = book.value;
+      if (orders.status === 'rejected' || book.status === 'rejected') throw Error();
+    } catch (_) {
+      if (user()) toast('Riwayat pusat belum lengkap. Tekan refresh untuk mencoba lagi.', 'warn');
+    } finally {
+      if (deposits) window.renderMyDepositList?.(window.AMCUserDeposits);
+      else window.renderUserOrderList?.(window.AMCUserOrders || []);
     }
   }
 
-  function drawBook() {
-    const t = document.getElementById('rslBook');
-    if (!t) return;
-    const rows = state.book || [];
-    t.innerHTML = '<caption class="rsl-sr">Buku mutasi</caption><thead><tr><th scope="col">Tanggal</th><th scope="col">Keterangan</th><th scope="col" class="num">Mutasi</th><th scope="col" class="num">Saldo</th></tr></thead><tbody>' +
-      (rows.length
-        ? rows.map((m) =>
-            '<tr><td data-col="date">' + when(m.created_at) + '</td><td data-col="desc">' + esc(ENTRY[m.entry_type] || m.entry_type) + '<small>' + esc(m.reference) + (m.note ? ' · ' + esc(m.note) : '') + '</small></td>' +
-            '<td data-col="amt" class="num ' + (m.amount > 0 ? 'in' : 'out') + '">' + (m.amount > 0 ? '+' : '−') + rp(Math.abs(m.amount)) + '</td><td data-col="bal" class="num bal">' + rp(m.balance_after) + '</td></tr>').join('')
-        : '<tr><td colspan="4"><p class="rsl-empty">Belum ada mutasi. Deposit pertama akan tercatat di sini.</p></td></tr>') +
-      '</tbody>';
+  function mergeHistory(legacy, deposits) {
+    if (!user() || state.uid !== user().uid) return legacy;
+    const orders = state.orders || state.me?.recent_orders || [];
+    const rows = orders.filter(o => deposits ? o.type !== 'purchase' : o.type === 'purchase');
+    const ids = new Set(rows.map(o => o.transaction_id));
+    const combined = legacy.filter(item => !ids.has(item.orderId || item.id));
+    const entries = deposits ? state.book || [] : [];
+    const credits = new Map(entries.filter(m => m.entry_type === 'DEPOSIT').map(m => [m.reference, m]));
+    for (const o of rows) {
+      const credit = credits.get(o.transaction_id);
+      combined.push({ central: { ...o, credit }, createdAt: (credit?.created_at || o.created_at) * 1000 });
+    }
+    for (const m of entries) {
+      if (m.entry_type === 'DEPOSIT' && ids.has(m.reference)) continue;
+      combined.push({ central: m, createdAt: m.created_at * 1000 });
+    }
+    const time = row => new Date(row.createdAt || row.updatedAt || 0).getTime() || 0;
+    return combined.sort((a,b) => time(b) - time(a));
+  }
+
+  function historyRow(o) {
+    const purchase = o.type === 'purchase';
+    const entry = o.entry_type;
+    const source = String(o.source).toLowerCase();
+    const channel = source === 'api' ? 'API' : source === 'web' ? 'Web' : 'Bot';
+    const title = entry ? ENTRY[entry] || entry : purchase ? o.product + ' · ' + o.variation : TYPE[o.type] || o.type;
+    const amount = entry ? (o.amount > 0 ? '+' : '−') + rp(Math.abs(o.amount)) : rp(o.total ?? o.amount);
+    const ledger = entry ? o : o.credit;
+    const id = esc(o.transaction_id || o.reference);
+    const action = purchase && o.status === 'completed' ? 'delivery' : o.status === 'pending' && o.qris_image_url ? 'showqr' : '';
+    return '<article class="rsl rsl-panel rsl-record"><div><div class="rsl-actions">' +
+      (purchase ? '<span class="rsl-pill">' + channel + '</span>' : '') +
+      (entry ? '' : '<span class="rsl-status" data-tone="' + (TONE[o.status] || '') + '">' + esc(STATUS[o.status] || o.status) + '</span>') +
+      '<b>' + amount + '</b></div><h3 class="rsl-title">' + esc(title) + '</h3>' +
+      '<p class="rsl-note">' + id + ' · ' + when(ledger?.created_at || o.created_at) + '</p>' +
+      (ledger ? '<p class="rsl-note">Saldo akhir ' + rp(ledger.balance_after) + '</p>' : '') + '</div>' +
+      (action ? '<button type="button" class="rsl-btn" data-act="' + action + '" data-id="' + id + '">' + (purchase ? 'Lihat akun' : 'Lihat QRIS') + '</button>' : '') +
+      '</article>';
+  }
+
+  const TOPUP_MIN = 10000;
+  const TOPUP_MAX = 10000000;
+
+  function renderDeposit() {
+    const root = el('resellerDeposit');
+    const central = locked();
+    root.hidden = !central;
+    el('regularDeposit').hidden = central;
+    el('regularDepositColumns').hidden = central;
+    if (!central) return root.replaceChildren();
+    if (!isMember()) {
+      root.innerHTML = state.error ? retry('Saldo belum bisa dimuat.') : '<p role="status">Memuat saldo…</p>';
+      return;
+    }
+    // A wallet refresh must not erase a typed amount, an invoice or input focus.
+    if (!el('rslDepositBalance') || Boolean(el('rslTopup')) !== Boolean(state.me.features.topup)) {
+      root.innerHTML = panel(I.wallet, 'Saldo Reseller', 'Isi saldo lewat QRIS AMC Pay.',
+        '<p id="rslDepositBalance" class="rsl-balance" aria-live="polite"></p>' +
+        (state.me.features.topup ? '<form id="rslTopup" class="rsl-grid rsl-mt-lg" aria-label="Isi Saldo Reseller" novalidate>' +
+        '<fieldset><legend class="rsl-label">Nominal cepat</legend><div class="rsl-chips rsl-mt">' +
+        [10000,25000,50000,100000,250000,500000].map(n => '<button type="button" class="rsl-chip" data-act="amount" data-n="' + n + '" aria-pressed="false">' + rp(n) + '</button>').join('') +
+        '</div></fieldset><div class="rsl-field"><label for="rslAmount">Nominal deposit</label>' +
+        '<span class="rsl-money"><input class="rsl-input clean-input" id="rslAmount" name="amount" type="text" inputmode="numeric" pattern="[0-9]+" autocomplete="off" required aria-describedby="rslLimits rslAmountError" placeholder="Contoh 12000"></span>' +
+        '<p class="rsl-note" id="rslLimits">Rp10.000 sampai Rp10.000.000. Masukkan angka tanpa titik atau koma.</p>' +
+        '<p id="rslAmountError" role="alert"></p></div>' +
+        '<button type="submit" class="rsl-btn rsl-btn-primary rsl-btn-block">' + I.qr + 'Buat QRIS deposit</button>' +
+        '<p class="rsl-note">Total pembayaran bisa bertambah beberapa rupiah untuk kode unik.</p></form>'
+        : '<p class="rsl-note">Deposit sementara ditutup admin.</p>') + '<div id="rslDepositQr"></div>');
+    }
+    el('rslDepositBalance').textContent = rp(balance());
+  }
+
+  function setAmount(value) {
+    const input = el('rslAmount');
+    if (!input) return;
+    input.value = value;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  function openDeposit() {
+    renderDeposit();
+    if (user()) loadMe().catch(() => toast('Gagal memperbarui saldo.', 'warn'));
+    if (!el('depositTabRiwayatContent').classList.contains('hidden')) history(true);
+  }
+
+  function goDeposit(amount) {
+    window.setOrderTab('deposit', { skipScroll: true });
+    window.switchDepositTab('baru');
+    if (amount) setAmount(amount);
+    const input = el('rslAmount');
+    input?.focus({ preventScroll: true });
+    (input || el('depositPane')).scrollIntoView({ block: 'center' });
+  }
+
+  function shortfall(total, available) {
+    const lack = Math.ceil(Math.max(0, total - available));
+    if (!lack) return '';
+    const amount = Math.max(TOPUP_MIN, lack);
+    const small = lack < TOPUP_MIN;
+    const note = small ? ' Minimal topup Rp10.000 — sisa ' + rp(amount - lack) + ' tetap masuk ke saldo kamu.' : '';
+    const label = small ? 'Isi Saldo ' + rp(amount) : 'Isi Saldo Kekurangan (' + rp(amount) + ')';
+    return '<div class="rsl-alert" data-kind="warn">Saldo kurang ' + rp(lack) + '.' + note + '</div>' +
+      (state.me.features.topup && amount <= TOPUP_MAX
+        ? '<button type="button" class="rsl-btn rsl-btn-primary rsl-btn-block rsl-mt" data-act="fund" data-n="' + amount + '">' + label + ' via QRIS</button>'
+        : '<p class="rsl-note">' + (amount > TOPUP_MAX ? 'Maksimal Rp10.000.000 per topup. Isi saldo bertahap di menu Deposit.' : 'Deposit sementara ditutup.') + '</p>');
   }
 
   function showQr(o) {
-    const box = document.getElementById('rslQr');
+    const box = el(isMember() ? 'rslDepositQr' : 'rslQr');
     if (!box) return;
     clearInterval(state.timer);
     if (!o.qris_image_url) {
@@ -328,6 +426,7 @@
       const el = document.getElementById('rslCount');
       if (!el) return clearInterval(state.timer);
       if (left <= 0) {
+        state.topupKey = state.joinKey = null;
         el.textContent = 'Waktu bayar habis. Buat QRIS baru bila belum membayar.';
         clearInterval(state.timer);
         return;
@@ -339,16 +438,30 @@
   }
 
   async function submitTopup(form) {
-    const amount = Number(String(form.amount.value).replace(/\D/g, ''));
-    const cfg = state.config;
-    if (!amount || amount < cfg.topup_min || amount > cfg.topup_max) return toast('Nominal deposit ' + rp(cfg.topup_min) + ' sampai ' + rp(cfg.topup_max) + '.', 'warn');
+    if (!isMember() || !state.me.features.topup) return;
+    const input = form.elements.amount;
+    const amount = Number(input.value);
+    if (!/^[0-9]+$/.test(input.value) || !Number.isSafeInteger(amount) || amount < TOPUP_MIN || amount > TOPUP_MAX) {
+      input.setAttribute('aria-invalid', 'true');
+      el('rslAmountError').textContent = 'Masukkan angka rupiah bulat, minimal Rp10.000 dan maksimal Rp10.000.000.';
+      input.focus();
+      return;
+    }
     const btn = form.querySelector('button.rsl-btn-primary');
+    if (btn.disabled) return;
     btn.disabled = true;
     // Same key while the amount stays the same, so a retry never opens a second invoice.
     if (!state.topupKey || state.topupKey.amount !== amount) state.topupKey = { amount, key: uuid() };
     try {
       state.topup = await call('topup', { body: { amount }, idem: state.topupKey.key });
+      if (state.topup.status !== 'pending') {
+        state.topupKey = null;
+        await checkTopup();
+        return;
+      }
       showQr(state.topup);
+      el('rslDepositQr').scrollIntoView({block:'center'});
+      history(true);
     } catch (err) {
       toast(err.message, 'bad');
     } finally {
@@ -363,9 +476,18 @@
         state.topup = null;
         state.topupKey = null;
         clearInterval(state.timer);
-        toast('Pembayaran diterima. Saldo sudah bertambah.');
+        state.joinKey = null;
+        el('rslDepositQr')?.replaceChildren();
+        toast('Pembayaran diterima. Status akun diperbarui.');
+        history(true);
         await loadMe();
         render();
+      } else if (['expired','cancelled','failed'].includes(o.status)) {
+        state.topupKey = state.joinKey = state.topup = null;
+        clearInterval(state.timer);
+        el('rslDepositQr')?.replaceChildren();
+        el('rslQr')?.replaceChildren();
+        toast(STATUS[o.status] + '. Buat QRIS baru.', 'warn');
       } else if (o.status === 'review') toast('Pembayaran sedang dicek admin. Saldo masuk setelah dicocokkan.', 'warn');
       else toast('Status: ' + (STATUS[o.status] || o.status) + '.');
     } catch (err) {
@@ -373,54 +495,38 @@
     }
   }
 
-  // ----- products & checkout -----
-  async function renderProducts(v) {
-    if (!isMember()) {
-      v.innerHTML = panel(I.tag, 'Harga saya', '', '<p class="rsl-empty">Harga Mitra dan Keluarga muncul di sini setelah kamu bergabung sebagai Mitra.</p>');
-      return;
-    }
-    v.innerHTML = '<div class="rsl-skeleton w50"></div>';
-    try {
-      state.products = await call('products');
-    } catch (err) {
-      v.innerHTML = '<div class="rsl-alert" data-kind="bad">' + esc(err.message) + '</div>';
-      return;
-    }
-    if (!state.products.length) {
-      v.innerHTML = panel(I.tag, 'Harga saya', '', '<p class="rsl-empty">Belum ada produk dengan harga ' + esc(tierName(state.me.tier)) + '. Admin sedang menyiapkan daftarnya.</p>');
-      return;
-    }
-    v.innerHTML = '<div class="rsl-stack">' + panel(I.tag, 'Harga ' + esc(tierName(state.me.tier)) + ' kamu', 'Harga coret adalah harga normal. Beli langsung pakai saldo reseller.', '<label class="rsl-field rsl-search">Cari produk<input class="rsl-input clean-input" type="search" id="rslSearch" placeholder="Contoh: CapCut, Canva"></label>') + '<div id="rslProducts" class="rsl-grid rsl-grid-2"></div></div>';
-    drawProducts('');
-  }
-
-  function drawProducts(q) {
-    const box = document.getElementById('rslProducts');
-    if (!box) return;
-    const needle = q.trim().toLowerCase();
-    const list = state.products.filter((p) => !needle || p.name.toLowerCase().includes(needle) || p.variations.some((x) => x.name.toLowerCase().includes(needle)));
-    box.innerHTML = list.length
-      ? list.map((p) =>
-          '<section class="rsl-panel"><h3 class="rsl-title rsl-prod-h">' + esc(p.name) + '</h3><ul class="rsl-list rsl-prod">' + p.variations.map((x) =>
-            '<li><span><b>' + esc(x.name) + '</b><small class="rsl-sub"><s>' + rp(x.normal_price) + '</s>' + (x.promo ? ' · promo' : '') + (x.available ? '' : ' · habis') + '</small></span>' +
-            '<span class="rsl-end"><b>' + rp(x.price) + '</b><button class="rsl-btn rsl-btn-sm' + (x.available ? ' rsl-btn-primary' : '') + '" data-act="buy" data-sku="' + esc(x.sku) + '"' + (x.available ? '' : ' disabled') + '>' + (x.available ? 'Beli' : 'Habis') + '</button></span></li>').join('') +
-          '</ul></section>').join('')
-      : '<p class="rsl-empty">Tidak ada produk yang cocok dengan "' + esc(q) + '".</p>';
-  }
-
   // Confirmation before spending saldo: price, quantity, total and the balance left over.
-  async function checkout(query) {
-    if (!state.me) await loadMe();
+  async function checkout(selection) {
+    const {query} = selection;
     let qty = 1;
     let quote;
-    let email = (user() && user().email) || '';
+    let email = el('inputEmail')?.value || user()?.email || '';
     const idem = uuid();
-    const load = async () => (quote = await call('quote?' + new URLSearchParams(Object.assign({}, query, { quantity: String(qty) }))));
+    const load = async () => {
+      const next = await call('quote?' + new URLSearchParams({ ...query, quantity: String(qty) }));
+      if (state.selection !== selection) throw Error('Pilihan paket berubah.');
+      if (next.tier !== state.me?.tier || next.unit_price !== selection.quote.unit_price) {
+        clearSummary();
+        await loadMe();
+        window.updateSummary?.();
+        throw Error('Harga berubah. Periksa kembali ringkasan.');
+      }
+      quote = next;
+      state.me.balance = quote.balance;
+      if (qty === 1) {
+        selection.quote = quote;
+        el('rslShortfall').innerHTML = shortfall(quote.total, quote.balance);
+      }
+      renderDeposit();
+      syncPayMethod();
+      window.refreshWalletDisplay?.();
+    };
     try {
       await load();
     } catch (err) {
       return toast(err.message, 'bad');
     }
+    if (selection !== state.selection || !quote.sufficient) return;
     const body = () =>
       '<h2>Bayar dengan Saldo Reseller</h2><dl class="rsl-sum">' +
       '<dt>Produk</dt><dd>' + esc(quote.product) + '<br><small class="rsl-note">' + esc(quote.variation) + '</small></dd>' +
@@ -430,44 +536,58 @@
       '<dt class="total">Total</dt><dd class="total">' + rp(quote.total) + '</dd>' +
       '<dt>Sisa saldo</dt><dd' + (quote.sufficient ? '' : ' class="bad"') + '>' + rp(quote.remaining) + '</dd></dl>' +
       (quote.requires_email ? '<label class="rsl-field">Email penerima invite<input class="rsl-input clean-input" type="email" name="email" autocomplete="email" required value="' + esc(email) + '"></label>' : '') +
-      (quote.sufficient ? '' : '<div class="rsl-alert" data-kind="warn">Saldo kurang ' + rp(-quote.remaining) + '. Isi saldo dulu atau kurangi jumlah.</div>') +
-      '<div class="rsl-actions"><button class="rsl-btn rsl-btn-primary" value="pay"' + (quote.sufficient ? '' : ' disabled') + '>Bayar ' + rp(quote.total) + '</button><button class="rsl-btn" value="cancel">Batal</button></div>';
+      shortfall(quote.total, quote.balance) +
+      '<div class="rsl-actions"><button class="rsl-btn rsl-btn-primary" value="pay"' + (quote.sufficient ? '' : ' disabled') + '>Bayar ' + rp(quote.total) + '</button><button class="rsl-btn" value="cancel" formnovalidate>Batal</button></div>';
     const d = dialog(body());
     const form = d.querySelector('form');
+    let busy = false;
+    d.addEventListener('cancel', ev => { if (busy) ev.preventDefault(); });
     form.addEventListener('click', async (ev) => {
       const step = ev.target.closest('[data-step]');
-      if (!step) return;
+      if (!step || busy) return;
       const next = Math.min(100, Math.max(1, qty + Number(step.dataset.step)));
       if (form.email) email = form.email.value;
       if (next === qty) return;
+      busy = true;
       qty = next;
       try {
         await load();
         form.innerHTML = body();
       } catch (err) {
+        qty = quote.quantity;
+        if (state.selection !== selection) d.close();
         toast(err.message, 'bad');
-      }
+      } finally { busy = false; }
     });
     form.addEventListener('submit', async (ev) => {
+      if (busy) return ev.preventDefault();
       if (ev.submitter && ev.submitter.value !== 'pay') return;
       ev.preventDefault();
+      if (busy || !quote.sufficient || !isMember() || selection !== state.selection || !ev.submitter) return;
+      busy = true;
       const btn = ev.submitter;
       btn.disabled = true;
       btn.textContent = 'Memproses…';
       try {
-        const order = Object.assign({}, query, { quantity: qty, expected_unit_price: quote.unit_price });
+        const order = { ...query, quantity: qty, expected_unit_price: quote.unit_price };
+        const note = el('inputOrderNote')?.value.trim();
+        if (note) order.note = note;
         if (form.email) order.email = form.email.value.trim();
         const res = await call('order', { body: order, idem: idem });
         d.close();
-        await loadMe();
-        render();
+        clearSummary();
+        window.finishResellerCartItem(query.service_id, selection.optionId);
+        window.setOrderTab('history');
         showDelivery(res);
       } catch (err) {
+        busy = false;
         btn.disabled = false;
         btn.textContent = 'Bayar ' + rp(quote.total);
-        if (err.code === 'quote_changed' || err.code === 'price_changed') {
-          toast('Harga baru saja berubah. Periksa total terbaru sebelum membayar.', 'warn');
-          await load().then(() => (form.innerHTML = body())).catch(() => {});
+        if (err.code === 'quote_changed' || err.code === 'price_changed' || err.code === 'insufficient_balance') {
+          d.close();
+          clearSummary();
+          window.updateSummary?.();
+          toast('Periksa harga dan saldo terbaru sebelum membayar.', 'warn');
         } else toast(err.message, 'bad');
       }
     });
@@ -478,7 +598,7 @@
     dialog('<h2>' + (res.status === 'completed' ? 'Pesanan selesai' : 'Pesanan diterima') + '</h2><p class="rsl-note">' + esc(res.product) + ' · ' + esc(res.variation) + ' · ' + esc(res.transaction_id) + '</p>' +
       (items.length
         ? items.map((it, i) => '<div class="rsl-cred" id="rslCred' + i + '">' + esc(it.credential) + (it.notes ? '\n\n' + esc(it.notes) : '') + '</div><button type="button" class="rsl-btn" data-copy="' + i + '">' + I.copy + 'Salin akun ' + (items.length > 1 ? i + 1 : '') + '</button>').join('')
-        : '<p class="rsl-note">' + (res.status === 'pending_review' ? 'Pesanan sedang dicek admin. Jika gagal, saldo dikembalikan otomatis.' : 'Admin akan mengirim akun. Pantau status di tab Pesanan.') + '</p>') +
+        : '<p class="rsl-note">' + (res.status === 'pending_review' ? 'Pesanan sedang dicek admin. Jika gagal, saldo dikembalikan otomatis.' : 'Admin akan mengirim akun. Pantau status di Riwayat Pesanan.') + '</p>') +
       '<div class="rsl-actions"><button class="rsl-btn rsl-btn-primary" value="ok">Tutup</button></div>', (d) => {
       d.addEventListener('click', (ev) => {
         const b = ev.target.closest('[data-copy]');
@@ -487,37 +607,17 @@
     });
   }
 
-  async function renderOrders(v) {
-    v.innerHTML = '<div class="rsl-skeleton w50"></div>';
-    try {
-      state.orders = await call('orders');
-      v.innerHTML = panel(I.receipt, '50 transaksi terakhir', 'Termasuk pesanan dari website, bot, dan API.', orderList(state.orders, 'Belum ada transaksi.'));
-    } catch (err) {
-      v.innerHTML = '<div class="rsl-alert" data-kind="bad">' + esc(err.message) + '</div>';
-    }
-  }
-
-  // ----- membership -----
   function renderMembership(v) {
     const me = state.me;
     const cfg = state.config;
-    if (isMember()) {
-      v.innerHTML = '<section class="rsl-panel">' + head(I.crown, 'Kamu ' + esc(tierName(me.tier)), '') + '<p class="rsl-note">Bergabung ' + (me.member_since ? when(me.member_since) : '') + ' lewat ' + esc({ lifetime: 'pendaftaran lifetime', initial_deposit: 'deposit awal', legacy: 'level lama website', owner: 'penetapan admin' }[me.membership_source] || '-') + '. Saldo nol tidak menghapus keanggotaan.</p>' +
-        '<div class="rsl-box rsl-mt-lg"><h3 class="rsl-title">Hubungkan bot</h3><p class="rsl-note">Pakai saldo yang sama di Bot Telegram dan Bot WA. Kode berlaku 10 menit dan hanya sekali pakai.</p><div class="rsl-actions rsl-mt">' +
-        '<button class="rsl-btn" data-act="link" data-provider="telegram"' + (me.linked.includes('telegram') ? ' disabled' : '') + '>' + I.link + (me.linked.includes('telegram') ? 'Telegram terhubung' : 'Hubungkan Telegram') + '</button>' +
-        '<button class="rsl-btn" data-act="link" data-provider="whatsapp"' + (me.linked.includes('whatsapp') ? ' disabled' : '') + '>' + I.link + (me.linked.includes('whatsapp') ? 'WhatsApp terhubung' : 'Hubungkan WhatsApp') + '</button></div>' +
-        '</div>' + (me.linked.includes('telegram') ? '<div class="rsl-docs rsl-mt-lg"><p class="rsl-note">Punya saldo lama di Bot Telegram?</p><button class="rsl-btn rsl-btn-sm" data-act="movewallet">Pindahkan ke saldo reseller</button></div>' : '') +
-        '</section><div id="rslLink"></div>';
-      return;
-    }
     if (!me.features.join) {
       v.innerHTML = panel(I.crown, 'Membership', '', '<p class="rsl-empty">Pendaftaran Mitra sedang ditutup. Hubungi admin AMC untuk informasi pembukaan berikutnya.</p>');
       return;
     }
-    v.innerHTML = '<div class="rsl-grid rsl-grid-2">' +
+    v.innerHTML = '<h3 class="rsl-title rsl-mt-lg">Gabung Mitra</h3><div class="rsl-grid rsl-grid-2 rsl-mt">' +
       panel(I.wallet, 'Deposit awal mulai ' + rp(cfg.join_deposit_min), 'Gratis daftar. Seluruh deposit masuk jadi saldo belanja dan akun langsung jadi Mitra.', '<span class="rsl-pill" data-tone="ok">Direkomendasikan</span><form id="rslJoinDeposit" class="rsl-grid rsl-mt"><label class="rsl-field">Nominal deposit<span class="rsl-money"><input class="rsl-input clean-input" name="amount" inputmode="numeric" pattern="[0-9]*" required value="' + cfg.join_deposit_min + '"></span></label><button class="rsl-btn rsl-btn-primary rsl-btn-block">' + I.qr + 'Buat QRIS deposit awal</button></form>') +
       panel(I.crown, 'Daftar lifetime ' + rp(cfg.join_lifetime_amount), 'Sekali bayar, jadi Mitra selamanya. Biaya daftar tidak menjadi saldo.', '<span class="rsl-pill">Sekali bayar</span><button class="rsl-btn rsl-btn-block rsl-mt" data-act="join" data-path="lifetime">Bayar ' + rp(cfg.join_lifetime_amount) + '</button>') +
-      '</div>' + '<section class="rsl-panel rsl-mt-lg">' + head(I.trend, 'Naik ke Keluarga', keluargaCopy()) + '</section><div id="rslQr"></div>';
+      '</div><div id="rslQr"></div>';
   }
 
   async function join(path, amount) {
@@ -552,23 +652,22 @@
       v.innerHTML = panel(I.key, 'API key', '', '<p class="rsl-empty">Akses API sedang dijeda. Dokumentasi tersedia di ' + esc(DOCS.replace(/^https?:\/\//, '')) + '.</p>' + docsRow());
       return;
     }
-    const k = me.api_key;
+    const k = me.api_key || { status: 'none' };
     v.innerHTML = '<div class="rsl-stack"><section class="rsl-panel">' + head(I.key, 'API key', 'Hubungkan toko atau bot kamu ke saldo dan harga ' + esc(tierName(me.tier)) + '.', '<span class="rsl-pill" data-tone="' + (k.status === 'active' ? 'ok' : k.status === 'revoked' ? 'bad' : 'warn') + '">' + (k.status === 'active' ? 'Aktif' : k.status === 'revoked' ? 'Dicabut' : 'Belum ada') + '</span>') +
       (k.status === 'active'
         ? '<div class="rsl-key">' + I.key + '<span>' + esc(k.masked) + '</span></div><p class="rsl-note rsl-mt">Dibuat ' + when(k.created_at) + (k.last_used_at ? ', terakhir dipakai ' + when(k.last_used_at) : ', belum pernah dipakai') + '. Key lengkap hanya ditampilkan sekali saat dibuat.</p>'
         : '<p class="rsl-note">' + (k.status === 'revoked' ? 'Key sebelumnya sudah dicabut. ' : '') + 'Buat key untuk menghubungkan toko atau bot kamu ke AMC.</p>') +
       '<div class="rsl-actions rsl-mt-lg"><button class="rsl-btn rsl-btn-primary" data-act="rotate">' + I.key + (k.status === 'active' ? 'Buat key baru' : 'Buat API key') + '</button>' +
       (k.status === 'active' ? '<button class="rsl-btn rsl-btn-danger" data-act="revoke">Cabut key</button>' : '') + '</div>' +
-      '<div class="rsl-box rsl-mt-lg"><p class="rsl-note">Kirim key lewat header <b>x-api-key</b> atau <b>Authorization: Bearer</b>, jangan di URL. Simpan di server kamu, bukan di aplikasi browser.</p></div></section>' +
-      '<section class="rsl-panel">' + docsRow() + '</section></div>';
+      '<div class="rsl-box rsl-mt-lg"><p class="rsl-note">Kirim key lewat header <b>x-api-key</b> atau <b>Authorization: Bearer</b>, jangan di URL. Simpan di server kamu, bukan di aplikasi browser.</p></div>' + docsRow() + '</section></div>';
   }
 
   function docsRow() {
-    return '<div class="rsl-docs rsl-mt"><div class="rsl-card-head"><span class="rsl-ico">' + I.book + '</span><div><h3 class="rsl-title">Dokumentasi Reseller API</h3><p class="rsl-desc">Endpoint, contoh kode, kode error, dan playground simulasi.</p></div></div><a class="rsl-btn" href="' + esc(DOCS) + '" target="_blank" rel="noopener">' + I.external + 'Buka docs</a></div>';
+    return '<div class="rsl-docs rsl-mt"><div class="rsl-card-head"><span class="rsl-ico">' + I.book + '</span><div><h3 class="rsl-title">Dokumentasi Reseller API</h3><p class="rsl-desc"><a href="https://api.amc.web.id/api/v1" target="_blank" rel="noopener">https://api.amc.web.id/api/v1</a></p></div></div><a class="rsl-btn" href="' + esc(DOCS) + '" target="_blank" rel="noopener">' + I.external + 'Buka docs</a></div>';
   }
 
   async function rotate() {
-    const had = state.me.api_key.status === 'active';
+    const had = state.me.api_key?.status === 'active';
     const ok = await confirmSheet(had ? 'Buat API key baru?' : 'Buat API key?', '<p class="rsl-note">' + (had ? 'Key lama langsung berhenti bekerja. Perbarui key di semua sistem yang memakainya.' : 'Key lengkap hanya muncul sekali. Siapkan tempat penyimpanan yang aman.') + '</p>', had ? 'Ganti key' : 'Buat key');
     if (!ok) return;
     try {
@@ -640,30 +739,33 @@
     if (!el) return;
     const act = el.dataset.act;
     if (act === 'goto') {
-      state.view = el.dataset.view;
-      document.querySelectorAll('#resellerPane .rsl-tabs [data-view]').forEach((t) => {
-        t.setAttribute('aria-selected', String(t.dataset.view === state.view));
-        t.classList.toggle('active', t.dataset.view === state.view);
-      });
-      renderView();
+      if (el.dataset.view === 'deposit') goDeposit();
+      else {
+        if (el.dataset.view === 'order-aplikasi' && window.getCurrentOption?.()) window.closeVariant({skipScroll:true});
+        window.setOrderTab(el.dataset.view);
+      }
+    } else if (act === 'fund') {
+      el.closest('dialog')?.close();
+      goDeposit(el.dataset.n);
+    } else if (act === 'retry') {
+      clearSummary();
+      window.AMCReseller.refresh().then(() => window.updateSummary?.()).catch(() => toast('Gagal memuat akun.', 'warn'));
     } else if (act === 'login') {
       if (typeof window.openAmcAuthGate === 'function') window.openAmcAuthGate('login');
     } else if (act === 'reload') {
       state.me = null;
       render();
     } else if (act === 'amount') {
-      const f = document.getElementById('rslTopup');
-      f.amount.value = el.dataset.n;
-      f.querySelectorAll('.rsl-chip').forEach((c) => c.setAttribute('aria-pressed', String(c === el)));
+      setAmount(el.dataset.n);
     } else if (act === 'checktopup') checkTopup();
-    else if (act === 'buy') checkout({ product_id: el.dataset.sku });
     else if (act === 'delivery') openDelivery(el.dataset.id);
     else if (act === 'showqr') {
       const o = (state.orders || state.me.recent_orders || []).find((x) => x.transaction_id === el.dataset.id);
       if (o) {
         state.topup = o;
-        state.view = 'saldo';
-        render();
+        if (isMember()) goDeposit(o.amount);
+        else window.setOrderTab('reseller');
+        showQr(o);
       }
     } else if (act === 'join') join(el.dataset.path, state.config.join_lifetime_amount);
     else if (act === 'link') linkCode(el.dataset.provider);
@@ -680,85 +782,161 @@
       submitTopup(f);
     } else if (f.id === 'rslJoinDeposit') {
       ev.preventDefault();
-      const amount = Number(String(f.amount.value).replace(/\D/g, ''));
+      const amount = Number(f.amount.value);
       if (amount < state.config.join_deposit_min) return toast('Deposit awal minimal ' + rp(state.config.join_deposit_min) + '.', 'warn');
       join('deposit', amount);
     }
   });
 
   document.addEventListener('input', (ev) => {
-    if (ev.target.id === 'rslSearch') drawProducts(ev.target.value);
+    if (ev.target.id !== 'rslAmount') return;
+    if (state.topup && Number(ev.target.value) !== state.topup.amount) {
+      clearInterval(state.timer);
+      el('rslDepositQr')?.replaceChildren();
+    }
+    ev.target.removeAttribute('aria-invalid');
+    el('rslAmountError').textContent = '';
+    ev.target.form.querySelectorAll('.rsl-chip').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.n === ev.target.value)));
   });
 
   async function openDelivery(id) {
     try {
-      const r = await call('orders/' + id + '/delivery');
-      const o = await call('orders/' + id);
+      const o = await call('orders/' + encodeURIComponent(id));
+      if (o.status !== 'completed') return toast('Pesanan belum selesai.', 'warn');
+      const r = await call('orders/' + encodeURIComponent(id) + '/delivery');
       showDelivery(Object.assign({}, o, { delivery: r.delivery }));
     } catch (err) {
       toast(err.message, 'bad');
     }
   }
 
-  // ---------- storefront checkout hook ----------
-  // Adds "Saldo Reseller" next to QRIS / Saldo AMC for active members only.
-  async function syncPayMethod() {
-    const btn = document.getElementById('rslPayMethod');
-    if (!btn) return;
-    btn.hidden = true;
-    const cfg = await loadConfig();
-    if (!cfg.enabled || !cfg.wallet_checkout || !user()) return;
-    try {
-      if (!state.me) await loadMe();
-    } catch (_) {
-      return;
-    }
-    if (!isMember()) return;
-    btn.hidden = false;
-    const hint = document.getElementById('rslPayHint');
-    if (hint) hint.textContent = 'Harga ' + tierName(state.me.tier) + ' · saldo ' + rp(state.me.balance);
+  function retry(message) {
+    return '<p class="rsl-note">' + esc(message) + '</p><button type="button" class="rsl-btn" data-act="retry">Coba lagi</button>';
   }
 
-  function checkoutCurrent() {
-    /* global currentService, currentOptionId */
-    const svc = typeof currentService !== 'undefined' ? currentService : null;
-    const opt = typeof currentOptionId !== 'undefined' ? currentOptionId : null;
-    if (!svc || !opt) return toast('Pilih layanan dan paket dulu.', 'warn');
-    checkout({ service_id: String(svc.id), option_id: String(opt) });
+  function syncPayMethod() {
+    const lock = locked();
+    document.documentElement.classList.toggle('rsl-locked', lock);
+    el('rslPayMethod').hidden = !isMember();
+    el('rslMethodNote').hidden = !isMember();
+    if (lock) {
+      el('summaryMethod').textContent = isMember() ? 'Saldo Reseller' : 'Memeriksa akun…';
+      el('inputPaymentMethod').value = isMember() ? 'Saldo Reseller' : '';
+      el('rslPayHint').textContent = 'Saldo tersedia ' + rp(balance());
+      if (!isMember()) {
+        el('checkoutPayBtn').disabled = true;
+        el('rslShortfall').innerHTML = state.error ? retry('Status akun belum bisa dimuat.') : '';
+      }
+    } else {
+      el('checkoutPayBtn').disabled = false;
+      el('rslShortfall').replaceChildren();
+      window.setPaymentMethod?.(window.isCurrentFlashSale?.() ? 'saldo' : 'qris');
+    }
+  }
+
+  function clearSummary() {
+    state.selection = null;
+    el('summaryResellerRow').classList.add('hidden');
+    el('rslShortfall').replaceChildren();
+    el('checkoutPayBtn').disabled = locked();
+  }
+
+  async function summary(service, opt) {
+    if (!isMember()) return syncPayMethod();
+    const query = { service_id: String(service.id), option_id: String(opt.baseOptionId || opt.id) };
+    const key = JSON.stringify([query, opt.id, opt.price, opt.resellerPrice, tier()]);
+    if (state.selection?.key === key) return;
+    clearSummary();
+    const selection = state.selection = { key, query, optionId: opt.id };
+    const price = opt.isFlashSale ? opt.price : opt.resellerPrice;
+    el('summaryPrice').textContent = price ? rp(price) : '—';
+    el('summaryDiskonInfo').classList.add('hidden');
+    el('checkoutPayBtnLabel').textContent = 'Bayar dengan Saldo Reseller';
+    syncPayMethod();
+    if (!price || !state.me.features.wallet_checkout) {
+      el('rslShortfall').textContent = !price ? 'Paket ini belum tersedia untuk Saldo Reseller. Pilih paket dengan label harga reseller.' : 'Pembayaran saldo sedang ditutup.';
+      return;
+    }
+    el('rslShortfall').textContent = 'Memeriksa harga dan saldo…';
+    try {
+      const q = await call('quote?' + new URLSearchParams({ ...query, quantity: '1' }));
+      if (selection !== state.selection) return;
+      if (q.tier !== state.me.tier) {
+        await loadMe();
+        return;
+      }
+      if (!Number.isSafeInteger(q.total) || q.total <= 0 || !Number.isSafeInteger(q.balance)) throw Error();
+      state.me.balance = q.balance;
+      renderDeposit();
+      window.refreshWalletDisplay?.();
+      syncPayMethod();
+      if (opt.isFlashSale && q.total > price) {
+        el('rslShortfall').textContent = 'Promo ini belum tersedia untuk Saldo Reseller. Pilih paket reguler.';
+        return;
+      }
+      selection.quote = q;
+      el('summaryResellerRow').classList.remove('hidden');
+      el('summaryResellerLabel').textContent = 'Harga Reseller (' + tier() + ')';
+      el('summaryResellerDiscount').innerHTML = '<s>' + rp(q.normal_price) + '</s>';
+      el('summaryPrice').textContent = rp(q.total);
+      if (q.total < price || opt.isFlashSale) {
+        el('summaryDiskonInfo').textContent = 'Harga terbaik sudah berlaku. Promo tidak digabung.';
+        el('summaryDiskonInfo').classList.remove('hidden');
+      }
+      el('rslShortfall').innerHTML = shortfall(q.total, q.balance);
+      el('checkoutPayBtn').disabled = q.total > q.balance;
+    } catch (err) {
+      if (selection !== state.selection) return;
+      el('rslShortfall').innerHTML = err.code === 'product_unavailable' ? 'Paket ini belum tersedia untuk Saldo Reseller.' : retry('Harga dan saldo belum bisa dikonfirmasi.');
+    }
+  }
+
+  async function checkoutCurrent() {
+    const selection = state.selection;
+    if (!isMember() || !selection?.quote || el('checkoutPayBtn').disabled) return;
+    if (selection.optionId !== window.getCurrentOption()?.id || !el('variantPanel').classList.contains('open')) return;
+    el('checkoutPayBtn').disabled = true;
+    try {
+      await checkout(selection);
+    } finally {
+      if (selection === state.selection) el('checkoutPayBtn').disabled = selection.quote.total > selection.quote.balance;
+    }
+  }
+
+  function accountChanged() {
+    const uid = user()?.uid || null;
+    if (uid === state.uid) return;
+    clearInterval(state.timer);
+    Object.assign(state, { uid, me: null, orders: null, book: null, loading: null, error: null, topup: null, topupKey: null, joinKey: null });
+    document.querySelectorAll('dialog.rsl[open]').forEach(d => d.close());
+    el('owner-tab-reseller')?.replaceChildren();
+    pane()?.replaceChildren();
+    el('resellerDeposit').replaceChildren();
+    el('userOrderList').replaceChildren();
+    el('myDepositList').replaceChildren();
+    clearSummary();
+    syncPayMethod();
+    renderDeposit();
+    if (uid) loadMe().catch(() => {});
+    if (!pane().classList.contains('hidden')) render();
+    if (uid && !el('historyPane').classList.contains('hidden')) history(false);
+    if (uid && !el('depositPane').classList.contains('hidden')) history(true);
   }
 
   window.AMCReseller = {
-    openOwner: loadOwner,
-    catalog: () => call('catalog'),
+    openOwner: loadOwner, catalog, isMember, locked, tier, balance, summary, clearSummary, accountChanged,
+    history, mergeHistory, historyRow, openDeposit, checkoutCurrent, syncPayMethod,
     spend: () => state.me?.total_spend || 0,
-    show() {
-      state.view = state.view || 'ringkasan';
+    show: async () => {
+      if (user() && state.me) await loadMe().catch(() => toast('Status belum bisa diperbarui.', 'warn'));
       render();
     },
-    refresh() {
-      state.me = null;
-      render();
-      syncPayMethod();
+    refresh: async () => {
+      accountChanged();
+      if (user()) await loadMe();
+      await window.loadOwnUserLevel?.();
+      if (!pane().classList.contains('hidden')) render();
     },
-    checkoutCurrent,
-    syncPayMethod,
   };
-
-  // Re-render when the signed-in account changes.
-  let lastUid = null;
-  setInterval(() => {
-    const u = user();
-    const uid = u ? u.uid : null;
-    if (uid === lastUid) return;
-    lastUid = uid;
-    document.getElementById('owner-tab-reseller')?.replaceChildren();
-    if(uid && !document.getElementById('resellerPane')?.matches(':not(.hidden)')) window.loadOwnUserLevel?.();
-    state.me = null;
-    state.products = null;
-    state.orders = state.book = null;
-    pane()?.replaceChildren();
-    state.topup = null;
-    if (!document.getElementById('resellerPane')?.classList.contains('hidden')) render();
-    syncPayMethod();
-  }, 1500);
+  accountChanged();
 })();
