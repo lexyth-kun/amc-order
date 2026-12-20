@@ -2,3 +2,12 @@
 *.bak
 node_modules/
 .wrangler/
+
+# AMC private files
+.env*
+.dev.vars
+.dev.vars.*
+*firebase-adminsdk*.json
+*.db*
+sessions/
+Daftar-Modal-HPP*

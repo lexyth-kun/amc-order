@@ -408,7 +408,7 @@ html[data-theme="dark"] .selection\:bg-sky-200 ::selection,
 html[data-theme="dark"] .selection\:bg-sky-200::selection { background-color: rgba(56, 189, 248, 0.35); }
 html[data-theme="dark"] hr { border-color: #1f3049; }
 
-/* ---------- 2. Sleepy Blob Theme Switch (AMC Sky Blue, identical to tempmail.amc.web.id) ---------- */
+/* ---------- 2. Sleepy Blob Theme Switch (AMC Sky Blue, identical to mail.amc.web.id) ---------- */
 .blob-toggle {
   --blob-w: 82px;
   --blob-h: 42px;

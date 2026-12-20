@@ -2,7 +2,7 @@
    AMC Seasonal Overlay Engine (Christmas / Ramadhan Ready / Off)
    --------------------------------------------------------------------------
    Layer dekorasi musiman non-destruktif untuk seluruh website Al Muthi
-   Creative (amc.web.id, order.amc.web.id, tempmail.amc.web.id).
+   Creative (amc.web.id, order.amc.web.id, mail.amc.web.id).
 
    CARA MENGGANTI TEMA MUSIMAN NANTI (cukup ubah 1 baris `active` di bawah):
      - 'christmas' : Salju menumpuk di card, butiran hujan salju, & snowman

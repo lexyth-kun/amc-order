@@ -153,7 +153,7 @@
   async function loadConfig() {
     if (state.config) return state.config;
     try {
-      state.config = await call('config');
+      state.config = { join_deposit_min: 100000, ...await call('config') };
     } catch (_) {
       state.config = { enabled: false };
     }
