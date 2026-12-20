@@ -182,8 +182,9 @@
       }
     } catch (_) {}
 
+    if(!uid || !authQuery) return { supported:true, permission:Notification.permission, pending:true };
     const writes = [
-      fetch(`${AMC_FB_URL}/service_overrides/__push_subs/broadcast/${encodeURIComponent(deviceId)}.json`, {
+      fetch(`${AMC_FB_URL}/service_overrides/__push_subs/broadcast/${encodeURIComponent(deviceId)}.json${authQuery}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(record)
@@ -210,7 +211,8 @@
       );
     }
 
-    await Promise.allSettled(writes);
+    const responses = await Promise.all(writes);
+    if(responses.some(response => !response?.ok)) throw Error('Pendaftaran push belum selesai');
     return { supported: true, permission: Notification.permission, subscription: subJson, deviceId, uid, isOwner };
   };
 
@@ -263,6 +265,10 @@
     }
   };
 
+  navigator.serviceWorker?.addEventListener('message', event => {
+    if(event.data?.type === 'AMC_REFRESH_PUSH' && window.AMCFirebaseAccount?.currentUser)
+      autoSyncPushIfGranted('rotation');
+  });
   let _amcAutoSyncInFlight = null;
   function autoSyncPushIfGranted(reason) {
     if (!window.AMCPushSupported()) return Promise.resolve(null);

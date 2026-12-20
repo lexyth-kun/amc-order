@@ -29,6 +29,7 @@
     <link rel="stylesheet" href="./fonts.css?v=20261218fx1">
     <script defer src="./lucide.js"></script>
     <script defer fetchpriority="low" src="./confetti.browser.min.js"></script>
+    <script src="./amc-catalog.js" defer></script>
     <script src="./pwa-features.js" defer=""></script>
     <style>
         .hidden { display: none !important; }
@@ -14159,9 +14160,6 @@ window.applyGlobalQrisSettings = applyGlobalQrisSettings;
 
 function applyServiceOverrides(overrides){
     if(!overrides) return;
-    if(overrides.__users && typeof overrides.__users === 'object'){
-        window._amcPublicUsersCache = { ...(window._amcPublicUsersCache || {}), ...overrides.__users };
-    }
     if(overrides.__amc_qris_settings__){
         applyGlobalQrisSettings(overrides.__amc_qris_settings__);
     }
@@ -14282,36 +14280,31 @@ function applyServiceOverrides(overrides){
 
 async function loadServiceOverrides(){
     try {
-        let overrides = null;
-        try {
-            const shallowRes = await fetch(`${FB_URL}/service_overrides.json?shallow=true&ts=${Date.now()}`);
-            if(shallowRes && shallowRes.ok){
-                const shallowKeys = await shallowRes.json();
-                if(shallowKeys && typeof shallowKeys === 'object' && (shallowKeys.__muse_media || shallowKeys.__muse_chats)){
-                    const allowedInternal = new Set(['__users', '__amc_qris_settings__', '__flash_sale', '__product_order']);
-                    const targetKeys = Object.keys(shallowKeys).filter(k => !String(k).startsWith('__') || allowedInternal.has(k));
-                    const assembled = {};
-                    const pairs = await Promise.all(targetKeys.map(async (k) => {
-                        try {
-                            const r = await fetch(`${FB_URL}/service_overrides/${encodeURIComponent(k)}.json?ts=${Date.now()}`);
-                            return [k, r && r.ok ? await r.json() : null];
-                        } catch(e){
-                            return [k, null];
-                        }
-                    }));
-                    pairs.forEach(([k, v]) => {
-                        if(v !== null && v !== undefined) assembled[k] = v;
-                    });
-                    overrides = assembled;
-                }
+        const revision = (window._catalogReadRevision || 0) + 1;
+        window._catalogReadRevision = revision;
+        const uid = window.AMCFirebaseAccount?.currentUser?.uid || '';
+        const response = await fetch(`${FB_URL}/amc_public_services.json`, {
+            cache: 'no-store', signal: AbortSignal.timeout(8000), redirect: 'error'
+        });
+        if(!response.ok) throw Error('Katalog publik tidak tersedia');
+        const overrides = await response.json();
+        if(!overrides || typeof overrides !== 'object' || !Object.keys(overrides).length || overrides.error) throw Error('Proyeksi katalog kosong');
+        const [productOrder, partner] = await Promise.all([
+            readRtdbPathSafe('service_overrides/__product_order'),
+            uid && (window.AMCOwnerLoggedIn || ['Mitra','Keluarga'].includes(window._amcUserLevelsMap?.[uid]))
+                ? readRtdbPathSafe('amc_partner_prices', {allowUnauthRest:false}) : null
+        ]);
+        if(revision !== window._catalogReadRevision || uid !== (window.AMCFirebaseAccount?.currentUser?.uid || '')) return;
+        for(const [id, service] of Object.entries(overrides)){
+            if(id.startsWith('__')) throw Error('Kunci internal pada katalog publik');
+            for(const [option, data] of Object.entries(service.options || {})){
+                delete data.resellerPrice;
+                const price = partner?.[id]?.[option];
+                if(validResellerPrice(price, Number(data.price))) data.resellerPrice = price;
             }
-        } catch(e){}
-        if(!overrides){
-            const res = await fetch(`${FB_URL}/service_overrides.json?ts=${Date.now()}`);
-            if(!res.ok) throw new Error(`HTTP ${res.status}`);
-            overrides = await res.json();
         }
-        applyServiceOverrides(overrides || {});
+        if(productOrder) overrides.__product_order = productOrder;
+        applyServiceOverrides(overrides);
         updatePopularApps();
 
         // Fallback load from /settings.json if available
@@ -18983,8 +18976,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     const urlParams = new URLSearchParams(window.location.search);
     const queryOrderId = urlParams.get('order_id') || urlParams.get('kode_order') || urlParams.get('orderId');
     if(queryOrderId){
-        fetch(`https://amcreative-283ad-default-rtdb.asia-southeast1.firebasedatabase.app/orders_by_code/${encodeURIComponent(queryOrderId)}.json`)
-            .then(res => res.json())
+        readRtdbPathSafe('orders_by_code/' + encodeURIComponent(queryOrderId), {allowUnauthRest:false})
             .then(order => {
                 if(order && typeof showInvoice === 'function') showInvoice({ ...order, orderId: queryOrderId });
             })
@@ -20014,27 +20006,9 @@ async function sendBuyerOrderChat(orderId){
     const now = new Date().toISOString();
     const order = findUserOrder(code) || {};
     const buyerName = order.customerName || order.buyerName || window.AMCFirebaseAccount?.currentUser?.displayName || 'Pembeli AMC';
-    const chatPayload = {
-        orderId: code,
-        buyerChat: msg,
-        buyerChatAt: now,
-        buyerName,
-        buyerNote: order.buyerNote || '',
-        ownerReplyChat: order.ownerReplyChat || '',
-        ownerReplyChatAt: order.ownerReplyChatAt || ''
-    };
     try {
+        await window.AMCFirebaseAccount.sendOrderMessage(code, msg, now);
         await Promise.all([
-            fetch(`${FB_URL}/service_overrides/__order_chats/${encodeURIComponent(code)}.json`, {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(chatPayload)
-            }).catch(() => null),
-            fetch(`${FB_URL}/orders_by_code/${encodeURIComponent(code)}.json`, {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ buyerChat: msg, buyerChatAt: now, updatedAt: now })
-            }).catch(() => null),
             fetch(`${FB_URL}/notifications_owner.json`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -20949,6 +20923,12 @@ async function trackOrder(){
             }
         }
         if(!order){
+            const statusResponse = await fetch(`${FB_URL}/orders_by_code/${encodeURIComponent(orderId)}/status.json`, {cache:'no-store',signal:AbortSignal.timeout(6000)});
+            const status = statusResponse.ok ? await statusResponse.json() : null;
+            if(typeof status === 'string'){
+                result.textContent = 'Status pesanan ' + status.replaceAll('_',' ') + '. Masuk untuk melihat detail.';
+                return;
+            }
             result.innerHTML = denied
                 ? '<div class="text-sm text-amber-700 py-3 leading-relaxed">Akses publik tracking order belum dibuka di Firebase Rules, atau silakan login / hubungi Admin via WhatsApp dengan Kode Order <b>' + escapeHtml(orderId) + '</b>.</div>'
                 : '<div class="text-sm text-slate-500 py-3">Order tidak ditemukan. Pastikan kode order sudah benar.</div>';
@@ -21013,13 +20993,6 @@ async function saveOrderTracking(orderId, overrides = {}){
         payload.emailMasked = maskEmail(currentUser.email || document.getElementById('inputEmail').value);
     }
 
-    if(buyerNoteVal){
-        fetch(`${FB_URL}/service_overrides/__order_chats/${encodeURIComponent(orderId)}.json`, {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ orderId, buyerNote: buyerNoteVal, buyerName: payload.buyerName, updatedAt: now })
-        }).catch(() => null);
-    }
     if(typeof clearCartDraft === 'function') clearCartDraft(false);
 
     if((payload.paymentMethod === 'saldo' || payload.paymentMethod === 'voucher_gratis') && currentUser && window.AMCFirebaseAccount?.savePaidOrderTracking){
@@ -21082,28 +21055,7 @@ async function saveOrderTracking(orderId, overrides = {}){
             if(target.name === 'orders_by_code') ordersByCodeSaved = true;
         }
     });
-    // Non-PII order index anchor in service_overrides/__order_chats when primary orders_by_code write is restricted (never store raw phone/email here)
-    if(!ordersByCodeSaved){
-        const anchorRes = await fetch(`${FB_URL}/service_overrides/__order_chats/${encodeURIComponent(orderId)}.json${authQuery}`, {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                orderId,
-                uid: currentUser?.uid || '',
-                trackingKey: key,
-                buyerName: payload.buyerName,
-                service: payload.service,
-                package: payload.package,
-                total: payload.total,
-                paymentMethod: payload.paymentMethod,
-                status: payload.status,
-                statusLabel: payload.statusLabel,
-                createdAt: now,
-                updatedAt: now
-            })
-        }).catch(() => null);
-        if(anchorRes && anchorRes.ok) anyCoreSaved = true;
-    }
+    if(!ordersByCodeSaved) anyCoreSaved = false;
     if(!anyCoreSaved){
         throw new Error('Pesanan belum dapat disimpan ke server (izin tulis Firebase RTDB ditolak). Hubungi Admin untuk memeriksa Firebase Rules.');
     }
@@ -22010,18 +21962,7 @@ async function ownerReplyOrderChat(orderId){
     }
     const now = new Date().toISOString();
     try {
-        await Promise.all([
-            fetch(`${FB_URL}/service_overrides/__order_chats/${encodeURIComponent(code)}.json`, {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ orderId: code, ownerReplyChat: msg, ownerReplyChatAt: now })
-            }).catch(() => null),
-            fetch(`${FB_URL}/orders_by_code/${encodeURIComponent(code)}.json`, {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ ownerReplyChat: msg, ownerReplyChatAt: now, ownerNote: msg, updatedAt: now })
-            }).catch(() => null)
-        ]);
+        await window.AMCFirebaseOwner.replyOrderMessage(code,msg,now);
         const entry = (window._cachedOwnerOrders || []).find(([k]) => normalizeOrderId(k) === code);
         if(entry && entry[1]){
             entry[1].ownerReplyChat = msg;
@@ -22369,13 +22310,8 @@ async function ownerLoadUserList(){
     try {
         const { mergedUsers, ordersRaw, depositsRaw, diagnostics } = await collectAllKnownGoogleUsers(window.AMCFirebaseOwner?.readPath);
         try {
-            const lvlRes = await fetch(`${FB_URL}/service_overrides/__user_levels.json?ts=${Date.now()}`);
-            if(lvlRes && lvlRes.ok){
-                const lvlData = await lvlRes.json();
-                if(lvlData && typeof lvlData === 'object' && !lvlData.error){
-                    window._amcUserLevelsMap = { ...(window._amcUserLevelsMap || {}), ...lvlData };
-                }
-            }
+            const levels = await window.AMCFirebaseOwner.readPath('service_overrides/__user_levels');
+            if(levels) window._amcUserLevelsMap = { ...levels };
         } catch(e){}
 
         const allOrders = Object.values(ordersRaw || {});
@@ -25444,19 +25380,16 @@ window.ownerSaveBundlingConfig = ownerSaveBundlingConfig;
 // ── 12D. PROGRAM KHUSUS RESELLER & UBAH LEVEL USER DI OWNER TOOLS ──
 window._amcUserLevelsMap = window._amcUserLevelsMap || {};
 
-async function loadPublicUserLevels(){
-    try {
-        const res = await fetch(`${FB_URL}/service_overrides/__user_levels.json?ts=${Date.now()}`);
-        if(res && res.ok){
-            const data = await res.json();
-            if(data && typeof data === 'object' && !data.error){
-                window._amcUserLevelsMap = data;
-                if(typeof updateLevelUI === 'function') updateLevelUI();
-                if(typeof updateSummary === 'function') updateSummary();
-                if(typeof renderFavoriteServicesDashboard === 'function') renderFavoriteServicesDashboard();
-            }
-        }
-    } catch(e){}
+async function loadOwnUserLevel(){
+    const account = window.AMCFirebaseAccount;
+    const uid = account?.currentUser?.uid;
+    if(!uid || typeof account.readMyLevel !== 'function') return;
+    const level = await account.readMyLevel().catch(() => null);
+    if(uid !== window.AMCFirebaseAccount?.currentUser?.uid) return;
+    window._amcUserLevelsMap = ['Mitra','Keluarga','Sahabat'].includes(level) ? { [uid]:level } : {};
+    await loadServiceOverrides();
+    if(typeof updateLevelUI === 'function') updateLevelUI();
+    if(typeof updateSummary === 'function') updateSummary();
 }
 
 function getCurrentUserLevelName(){
@@ -25495,18 +25428,7 @@ async function ownerSetUserLevel(uid){
     const sel = document.getElementById(`ownerUserLevelSelect_${uid}`);
     const newLevel = sel ? sel.value : 'Sahabat';
     try {
-        await Promise.all([
-            fetch(`${FB_URL}/service_overrides/__user_levels/${encodeURIComponent(uid)}.json`, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(newLevel)
-            }),
-            fetch(`${FB_URL}/catalog_overrides/__users/${encodeURIComponent(uid)}/customLevel.json`, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(newLevel)
-            }).catch(() => null)
-        ]);
+        await window.AMCFirebaseOwner.setLevel(uid, newLevel);
         window._amcUserLevelsMap = window._amcUserLevelsMap || {};
         window._amcUserLevelsMap[uid] = newLevel;
         const levelColors = {
@@ -25553,14 +25475,7 @@ function getAmcCoinsBalance(){
 function setAmcCoinsBalance(coins){
     const safeCoins = Math.max(0, Math.round(Number(coins || 0)));
     try { localStorage.setItem(AMC_COINS_KEY, String(safeCoins)); } catch(e){}
-    const uid = window.AMCFirebaseAccount?.currentUser?.uid;
-    if(uid){
-        fetch(`${FB_URL}/service_overrides/__user_coins/${encodeURIComponent(uid)}.json`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ coins: safeCoins, highScore: getAmcGameHighScore(), updatedAt: new Date().toISOString() })
-        }).catch(() => null);
-    }
+    // Only the server may update the balance accepted by Pay.
     syncAmcCoinsUI();
 }
 
@@ -28263,10 +28178,8 @@ async function fetchMuseRtdbJson(path){
     const url = getMuseRtdbUrl(path, `?t=${Date.now()}${authPart}`);
     if(!url || typeof fetch !== 'function') return null;
     try {
-        let res = await fetch(url);
-        if((!res || !res.ok) && authPart){
-            res = await fetch(getMuseRtdbUrl(path, `?t=${Date.now()}`));
-        }
+        if(!authPart) return null;
+        const res = await fetch(url, {redirect:'error',cache:'no-store'});
         if(!res || !res.ok) return null;
         return await res.json();
     } catch(e){
@@ -28278,21 +28191,13 @@ async function patchMuseRtdbJson(path, payload, method = 'PATCH'){
     if(typeof fetch !== 'function') return false;
     const authQuery = await getMuseOptionalAuthQuery('?');
     const urlWithAuth = getMuseRtdbUrl(path, authQuery);
-    const urlPlain = getMuseRtdbUrl(path);
-    if(!urlPlain) return false;
+    if(!authQuery || !urlWithAuth) return false;
     try {
-        let res = await fetch(urlWithAuth || urlPlain, {
-            method,
+        const res = await fetch(urlWithAuth, {
+            method,redirect:'error',cache:'no-store',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
+            body: method==='DELETE'?undefined:JSON.stringify(payload)
         });
-        if((!res || !res.ok) && authQuery){
-            res = await fetch(urlPlain, {
-                method,
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            });
-        }
         return Boolean(res && res.ok);
     } catch(e){
         return false;
@@ -30322,7 +30227,7 @@ async function ownerDeleteMuseThread(){
     window._ownerMuseSelectedKey = window._ownerMuseThreads[0]?.threadKey || null;
     const delUrl = getMuseRtdbUrl(`${AMC_MUSE_RTDB_PATH}/${encodeURIComponent(key)}`);
     if(delUrl && typeof fetch === 'function'){
-        fetch(delUrl, { method: 'DELETE' }).catch(() => {});
+        await patchMuseRtdbJson(`${AMC_MUSE_RTDB_PATH}/${encodeURIComponent(key)}`, null, 'DELETE');
     }
     ownerRenderMuseThreadList();
     ownerRenderMuseActiveThread();
@@ -30400,8 +30305,7 @@ async function ownerLoadInventory(){
     const container = document.getElementById('ownerInventoryListContainer');
     if(container) container.innerHTML = '<div class="text-xs text-slate-400 py-4 text-center">Memuat inventori akun dari Firebase...</div>';
     try {
-        const res = await fetch(`${FB_URL}/service_overrides/__account_inventory.json?ts=${Date.now()}`);
-        const raw = res && res.ok ? await res.json() : {};
+        const raw = await window.AMCFirebaseOwner.readPath('service_overrides/__account_inventory');
         const list = [];
         if(raw && typeof raw === 'object' && !raw.error){
             Object.entries(raw).forEach(([id, item]) => {
@@ -30471,6 +30375,14 @@ function ownerRenderInventoryList(){
 }
 window.ownerRenderInventoryList = ownerRenderInventoryList;
 
+async function ownerInventoryRequest(url, options){
+    const token = await getActiveFirebaseIdToken();
+    if(!token || !window.AMCOwnerLoggedIn || !url.startsWith(FB_URL + '/service_overrides/__account_inventory/')) throw Error('Login owner diperlukan');
+    const response = await fetch(url + '?auth=' + encodeURIComponent(token), {...options, redirect:'error', cache:'no-store'});
+    if(!response.ok) throw Error('Inventori belum tersimpan');
+    return response;
+}
+
 async function ownerAddInventoryStock(){
     const svcId = document.getElementById('ownerInvServiceSelect')?.value || '';
     const pkgName = document.getElementById('ownerInvPackageSelect')?.value || 'all';
@@ -30500,7 +30412,7 @@ async function ownerAddInventoryStock(){
         createdAt: new Date().toISOString()
     };
     try {
-        await fetch(`${FB_URL}/service_overrides/__account_inventory/${encodeURIComponent(id)}.json`, {
+        await ownerInventoryRequest(`${FB_URL}/service_overrides/__account_inventory/${encodeURIComponent(id)}.json`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(item)
@@ -30547,7 +30459,7 @@ window.ownerBroadcastSelectedRestock = ownerBroadcastSelectedRestock;
 async function ownerToggleInventoryStatus(invId, status){
     if(!invId) return;
     try {
-        await fetch(`${FB_URL}/service_overrides/__account_inventory/${encodeURIComponent(invId)}.json`, {
+        await ownerInventoryRequest(`${FB_URL}/service_overrides/__account_inventory/${encodeURIComponent(invId)}.json`, {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ status, usedByOrderId: status === 'available' ? '' : undefined })
@@ -30560,7 +30472,7 @@ window.ownerToggleInventoryStatus = ownerToggleInventoryStatus;
 async function ownerDeleteInventoryItem(invId){
     if(!invId) return;
     try {
-        await fetch(`${FB_URL}/service_overrides/__account_inventory/${encodeURIComponent(invId)}.json`, {
+        await ownerInventoryRequest(`${FB_URL}/service_overrides/__account_inventory/${encodeURIComponent(invId)}.json`, {
             method: 'DELETE'
         });
         await ownerLoadInventory();
@@ -30574,94 +30486,15 @@ async function ownerClearUsedInventory(){
         showCustomAlert('Tidak Ada Stok Terpakai', 'Belum ada stok berstatus Terkirim yang perlu dibersihkan.');
         return;
     }
-    await Promise.allSettled(used.map(item => fetch(`${FB_URL}/service_overrides/__account_inventory/${encodeURIComponent(item.id)}.json`, { method: 'DELETE' })));
+    await Promise.allSettled(used.map(item => ownerInventoryRequest(`${FB_URL}/service_overrides/__account_inventory/${encodeURIComponent(item.id)}.json`, { method: 'DELETE' })));
     await ownerLoadInventory();
     showCustomAlert('Inventori Dibersihkan', `${used.length} stok yang sudah terpakai berhasil dihapus dari daftar.`);
 }
 window.ownerClearUsedInventory = ownerClearUsedInventory;
 
-async function tryAutoDeliverFromInventory(orderId, serviceId, packageName){
-    const code = normalizeOrderId(orderId);
-    if(!code || !serviceId || code.startsWith('TG-')) return false;
-    try {
-        const res = await fetch(`${FB_URL}/service_overrides/__account_inventory.json?ts=${Date.now()}`);
-        const raw = res && res.ok ? await res.json() : null;
-        if(!raw || typeof raw !== 'object' || raw.error) return false;
-        const candidates = Object.entries(raw)
-            .map(([id, item]) => ({ ...item, id }))
-            .filter(item => item && item.status === 'available' && item.serviceId === serviceId && item.email);
-        if(!candidates.length) return false;
-        const pkgClean = String(packageName || '').toLowerCase().trim();
-        const exactMatch = candidates.find(c => c.packageName && c.packageName !== 'all' && pkgClean.includes(String(c.packageName).toLowerCase()));
-        const chosen = exactMatch || candidates.find(c => !c.packageName || c.packageName === 'all') || candidates[0];
-        if(!chosen) return false;
-
-        let authQuery = '';
-        const currentUser = window.AMCFirebaseAccount?.currentUser || null;
-        if(currentUser && typeof currentUser.getIdToken === 'function'){
-            const token = await currentUser.getIdToken().catch(() => '');
-            if(token) authQuery = `?auth=${encodeURIComponent(token)}`;
-        }
-        let trackingKey = '';
-        try {
-            const waVal = document.getElementById('inputWa')?.value || '';
-            if(waVal && typeof orderTrackingKey === 'function') trackingKey = orderTrackingKey(code, waVal);
-            if(!trackingKey){
-                const last = JSON.parse(localStorage.getItem('amc_last_order') || 'null');
-                if(last && normalizeOrderId(last.orderId) === code && last.wa && typeof orderTrackingKey === 'function'){
-                    trackingKey = orderTrackingKey(code, last.wa);
-                }
-            }
-        } catch(e){}
-
-        const now = new Date().toISOString();
-        const accountData = {
-            email: chosen.email,
-            password: chosen.password || '',
-            profilePin: chosen.profilePin || '',
-            notes: chosen.notes || 'Dikirim otomatis dari Pusat Inventori Akun AMC.',
-            sentAt: now,
-            autoDelivered: true
-        };
-        const orderPatch = {
-            status: 'selesai',
-            statusLabel: 'Selesai',
-            accountData,
-            ownerNote: 'Pesanan selesai — Data akun telah dikirim otomatis.',
-            updatedAt: now
-        };
-        const patches = [
-            fetch(`${FB_URL}/service_overrides/__account_inventory/${encodeURIComponent(chosen.id)}.json${authQuery}`, {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ status: 'used', usedByOrderId: code, usedAt: now })
-            }),
-            fetch(`${FB_URL}/orders_by_code/${encodeURIComponent(code)}.json${authQuery}`, {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(orderPatch)
-            })
-        ];
-        if(trackingKey){
-            patches.push(fetch(`${FB_URL}/orders_public/${encodeURIComponent(trackingKey)}.json${authQuery}`, {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(orderPatch)
-            }));
-        }
-        if(currentUser?.uid){
-            patches.push(fetch(`${FB_URL}/user_orders/${encodeURIComponent(currentUser.uid)}/${encodeURIComponent(code)}.json${authQuery}`, {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(orderPatch)
-            }));
-        }
-        await Promise.allSettled(patches);
-        return { delivered: true, accountData };
-    } catch(e){
-        console.warn('Auto-deliver inventory skipped:', e);
-        return false;
-    }
+async function tryAutoDeliverFromInventory(){
+    // The browser cannot reserve stock atomically. Leave delivery to the verified owner workflow.
+    return false;
 }
 window.tryAutoDeliverFromInventory = tryAutoDeliverFromInventory;
 
@@ -31025,7 +30858,7 @@ setTimeout(() => {
     renderFavoriteServicesDashboard();
     if(typeof renderDashboardAppShowcase === 'function') renderDashboardAppShowcase();
     loadPublicBundlingConfig();
-    loadPublicUserLevels();
+    loadOwnUserLevel();
     syncAmcCoinsUI();
     updateMobileBuyBar();
     pollGlobalRestockAndBroadcastNotifications();
@@ -31069,8 +30902,7 @@ async function loadUserDepositSupportTicket(){
 
     const key = getDepositTicketKey();
     try {
-        const res = await fetch(`${FB_URL}/service_overrides/__deposit_tickets/${encodeURIComponent(key)}.json?t=${Date.now()}`);
-        const ticket = res && res.ok ? await res.json() : null;
+        const ticket = await readRtdbPathSafe(`service_overrides/__deposit_tickets/${encodeURIComponent(key)}`,{allowUnauthRest:false});
         if(!ticket || typeof ticket !== 'object' || !ticket.buyerMessage){
             area.classList.add('hidden');
             if(badge) badge.textContent = '1 Bubble Chat';
@@ -31126,12 +30958,9 @@ async function submitDepositSupportTicket(){
         status: 'open'
     };
     try {
+        if(!user?.uid || !await patchMuseRtdbJson('service_overrides/__deposit_tickets/'+encodeURIComponent(key), payload))
+            throw Error('Masuk untuk mengirim tiket bantuan.');
         await Promise.all([
-            fetch(`${FB_URL}/service_overrides/__deposit_tickets/${encodeURIComponent(key)}.json`, {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            }),
             fetch(`${FB_URL}/notifications_owner.json`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -31170,8 +30999,7 @@ async function ownerLoadSupportTickets(){
     if(!wrap) return;
     wrap.innerHTML = '<div class="text-xs text-slate-500 py-2">Memuat tiket bantuan...</div>';
     try {
-        const res = await fetch(`${FB_URL}/service_overrides/__deposit_tickets.json?t=${Date.now()}`);
-        const data = res && res.ok ? await res.json() : {};
+        const data = await window.AMCFirebaseOwner.readPath('service_overrides/__deposit_tickets');
         const entries = Object.entries(data || {})
             .filter(([k, v]) => v && typeof v === 'object' && v.buyerMessage)
             .sort((a, b) => String(b[1]?.updatedAt || '').localeCompare(String(a[1]?.updatedAt || '')));
@@ -31222,11 +31050,8 @@ async function ownerReplySupportTicket(ticketKey){
     }
     const now = new Date().toISOString();
     try {
-        await fetch(`${FB_URL}/service_overrides/__deposit_tickets/${encodeURIComponent(ticketKey)}.json`, {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ ownerReply: reply, ownerReplyAt: now, status: 'replied' })
-        });
+        if(!await patchMuseRtdbJson('service_overrides/__deposit_tickets/'+encodeURIComponent(ticketKey), {ownerReply:reply,ownerReplyAt:now,status:'replied'}))
+            throw Error('Balasan belum tersimpan');
         await ownerLoadSupportTickets();
         showCustomAlert('Tiket Dibalas', 'Bubble balasan tiket bantuan deposit berhasil dikirim.');
     } catch(err){
@@ -33752,18 +33577,6 @@ if (!configured) {
         };
         const cached = scanMap(window._amcPublicUsersCache);
         if(cached && cached.email) return cached;
-        const urls = [
-            `${FB_URL}/catalog_overrides/__users.json?ts=${Date.now()}`,
-            `${FB_URL}/service_overrides/__users.json?ts=${Date.now()}`,
-            `${FB_URL}/user_directory.json?ts=${Date.now()}`
-        ];
-        const maps = await Promise.all(urls.map(u => fetch(u, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null)));
-        for(const map of maps){
-            if(!map || typeof map !== 'object' || map.error) continue;
-            window._amcPublicUsersCache = { ...(window._amcPublicUsersCache || {}), ...map };
-            const found = scanMap(map);
-            if(found) return found;
-        }
         return cached;
     }
 
@@ -34426,6 +34239,13 @@ if (!configured) {
         currentUser = user || null;
         ownerUser = user && ownerUids.includes(user.uid) ? user : null;
         window.AMCFirebaseAccount.currentUser = currentUser;
+        window._amcUserLevelsMap = {};
+        window._amcPublicUsersCache = {};
+        window._amcInventoryList = [];
+        window._cachedOwnerUsers = [];
+        for(const svc of activeProductPool()) for(const opt of svc.options || []) delete opt.resellerPrice;
+        if(currentUser) loadOwnUserLevel();
+        else if(prevAuthUid) loadServiceOverrides();
         if(unsubWallet) { unsubWallet(); unsubWallet = null; }
         if(unsubMyDeposits) { unsubMyDeposits(); unsubMyDeposits = null; }
         if(unsubUserOrders) { unsubUserOrders(); unsubUserOrders = null; }
@@ -34766,6 +34586,14 @@ if (!configured) {
     window.AMCFirebaseAccount = {
         isConfigured: true,
         get currentUser(){ return currentUser; },
+        readMyLevel: async () => {
+            if(!currentUser) return null;
+            return (await get(ref(db, `service_overrides/__user_levels/${currentUser.uid}`))).val();
+        },
+        sendOrderMessage: async (code, msg, at) => {
+            if(!currentUser || !/^[a-zA-Z0-9_-]+$/.test(code)) throw Error('Masuk untuk mengirim pesan');
+            await update(ref(db, `service_overrides/__order_chats/${code}`), {buyerChat:msg,buyerChatAt:at});
+        },
         set currentUser(value){ currentUser = value; },
         login: async () => {
             window._amcPendingFreshLoginAt = Date.now();
@@ -35289,30 +35117,7 @@ if (!configured) {
                     if(opEntries[idx].name === 'orders_by_code') ordersByCodeSaved = true;
                 }
             });
-            // Non-PII order index anchor when orders_by_code rejects (never store raw phone/email in public service_overrides)
-            if(!ordersByCodeSaved && typeof FB_URL !== 'undefined' && FB_URL){
-                const idToken = typeof user.getIdToken === 'function' ? await user.getIdToken().catch(() => '') : '';
-                const authSuffix = idToken ? `?auth=${encodeURIComponent(idToken)}` : '';
-                const anchorRes = await fetch(`${FB_URL}/service_overrides/__order_chats/${encodeURIComponent(orderId)}.json${authSuffix}`, {
-                    method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        orderId,
-                        uid: user.uid,
-                        trackingKey: key,
-                        buyerName: fullBuyerName,
-                        service: payload.service || '',
-                        package: payload.package || '',
-                        total: payload.total || '',
-                        paymentMethod: payload.paymentMethod,
-                        status: payload.status,
-                        statusLabel: payload.statusLabel,
-                        createdAt: payload.createdAt || nowIso,
-                        updatedAt: nowIso
-                    })
-                }).catch(() => null);
-                if(anchorRes && anchorRes.ok) anyCoreSaved = true;
-            }
+            if(!ordersByCodeSaved) anyCoreSaved = false;
             const isFreeOrder = payload.paymentMethod === 'voucher_gratis';
             const notifOk = await pushOwnerNotification({
                 title: isFreeOrder ? `Order Gratis Rp 0 · ${fullBuyerName}` : `Order Saldo AMC · ${fullBuyerName}`,
@@ -35507,13 +35312,33 @@ if (!configured) {
                 });
             }
         },
+        replyOrderMessage: async (code,msg,now) => {
+            requireOwner();
+            if(!/^[a-zA-Z0-9_-]+$/.test(code)) throw Error('Kode order tidak valid');
+            const patch = {};
+            for(const field of ['ownerReplyChat','ownerReplyChatAt']){
+                const value = field === 'ownerReplyChat' ? msg : now;
+                patch[`service_overrides/__order_chats/${code}/${field}`] = value;
+                patch[`orders_by_code/${code}/${field}`] = value;
+            }
+            await update(ref(db),patch);
+        },
+        setLevel: async (uid, level) => {
+            requireOwner();
+            if(!/^[a-zA-Z0-9_-]+$/.test(uid) || !['Sahabat','Mitra','Keluarga'].includes(level)) throw Error('Level tidak valid');
+            await update(ref(db), {
+                [`service_overrides/__user_levels/${uid}`]:level,
+                [`catalog_overrides/__users/${uid}/customLevel`]:level
+            });
+        },
         saveServiceOverride: async (serviceId, patch) => {
             requireOwner();
-            await update(ref(db, `service_overrides/${serviceId}`), patch);
+            if(serviceId === '__product_order') return update(ref(db, 'service_overrides/__product_order'), patch);
+            await update(ref(db), window.AMCCatalog.changes(serviceId,null,patch));
         },
         saveOptionOverride: async (serviceId, optionId, patch) => {
             requireOwner();
-            await update(ref(db, `service_overrides/${serviceId}/options/${optionId}`), patch);
+            await update(ref(db), window.AMCCatalog.changes(serviceId,optionId,patch));
         },
         saveFlashSale: async (fsPayload) => {
             requireOwner();
@@ -35539,7 +35364,7 @@ if (!configured) {
         },
         deleteOptionOverride: async (serviceId, optionId) => {
             requireOwner();
-            await remove(ref(db, `service_overrides/${serviceId}/options/${optionId}`));
+            await update(ref(db), window.AMCCatalog.changes(serviceId,optionId,null));
         },
         saveVoucherOverride: async (code, patch) => {
             requireOwner();
@@ -37861,27 +37686,12 @@ async function loadDashboardLeaderboard(){
                 }
             };
         }
-        let authQuery = '';
-        if(currentUser && typeof currentUser.getIdToken === 'function'){
-            const token = await currentUser.getIdToken().catch(() => '');
-            if(token) authQuery = `?auth=${encodeURIComponent(token)}`;
-        }
-        const sep = authQuery ? '&' : '?';
         const isOwner = Boolean(window.AMCOwnerLoggedIn && typeof window.AMCFirebaseOwner?.readPath === 'function');
-        const safeFetchJson = (url) => fetch(url).then(r => r.ok ? r.json() : null).catch(() => null);
-        const [lbRes, ordersRes, usersRes, soUsersRes, dirUsersRes] = await Promise.all([
-            safeFetchJson(`${FB_URL}/leaderboard_orders.json${authQuery}${sep}ts=${Date.now()}`),
-            isOwner
-                ? window.AMCFirebaseOwner.readPath('orders_by_code').catch(() => safeFetchJson(`${FB_URL}/orders_by_code.json${authQuery}${sep}ts=${Date.now()}`))
-                : authQuery ? safeFetchJson(`${FB_URL}/orders_by_code.json${authQuery}${sep}ts=${Date.now()}`) : null,
-            isOwner
-                ? window.AMCFirebaseOwner.readPath('catalog_overrides/__users').catch(() => safeFetchJson(`${FB_URL}/catalog_overrides/__users.json${authQuery}${sep}ts=${Date.now()}`))
-                : safeFetchJson(`${FB_URL}/catalog_overrides/__users.json${authQuery}${sep}ts=${Date.now()}`),
-            safeFetchJson(`${FB_URL}/service_overrides/__users.json?ts=${Date.now()}`),
-            isOwner
-                ? window.AMCFirebaseOwner.readPath('user_directory').catch(() => safeFetchJson(`${FB_URL}/user_directory.json${authQuery}${sep}ts=${Date.now()}`))
-                : authQuery ? safeFetchJson(`${FB_URL}/user_directory.json${authQuery}${sep}ts=${Date.now()}`) : null
-        ]);
+        const [lbRes, ordersRes, usersRes, soUsersRes, dirUsersRes] = isOwner ? await Promise.all(
+            ['leaderboard_orders','orders_by_code','catalog_overrides/__users','service_overrides/__users','user_directory']
+                .map(path => window.AMCFirebaseOwner.readPath(path).catch(() => null))
+        ) : [null, null, null, null, null];
+        if(currentUser?.uid !== window.AMCFirebaseAccount?.currentUser?.uid) return;
         [soUsersRes, usersRes, dirUsersRes].forEach(dir => {
             if(dir && typeof dir === 'object' && !dir.error){
                 window._amcPublicUsersCache = { ...(window._amcPublicUsersCache || {}), ...dir };

@@ -142,59 +142,9 @@ self.addEventListener('notificationclick', (event) => {
   })());
 });
 
-self.addEventListener('pushsubscriptionchange', (event) => {
-  event.waitUntil((async () => {
-    try {
-      const appServerKey = (event.oldSubscription && event.oldSubscription.options && event.oldSubscription.options.applicationServerKey)
-        ? event.oldSubscription.options.applicationServerKey
-        : urlBase64ToUint8Array(AMC_VAPID_PUBLIC_KEY);
-      const newSub = await self.registration.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: appServerKey
-      });
-      const subJson = typeof newSub.toJSON === 'function' ? newSub.toJSON() : JSON.parse(JSON.stringify(newSub));
-      const cache = await caches.open(PUSH_META_CACHE);
-      const metaRes = await cache.match('/push-meta.json');
-      if (!metaRes) return;
-      const meta = await metaRes.json();
-      if (!meta || !meta.fbUrl || !meta.deviceId) return;
-
-      const fbBase = String(meta.fbUrl).replace(/\/$/, '');
-      const record = {
-        deviceId: meta.deviceId,
-        uid: meta.uid || '',
-        isOwner: Boolean(meta.isOwner),
-        endpoint: subJson.endpoint,
-        keys: subJson.keys || {},
-        updatedAt: new Date().toISOString(),
-        source: 'sw_rotation'
-      };
-      const puts = [
-        fetch(`${fbBase}/service_overrides/__push_subs/broadcast/${encodeURIComponent(meta.deviceId)}.json`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(record)
-        })
-      ];
-      if (meta.uid) {
-        puts.push(
-          fetch(`${fbBase}/service_overrides/__push_subs/users/${encodeURIComponent(meta.uid)}/${encodeURIComponent(meta.deviceId)}.json`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(record)
-          })
-        );
-      }
-      if (meta.isOwner) {
-        puts.push(
-          fetch(`${fbBase}/service_overrides/__push_subs/owner/${encodeURIComponent(meta.deviceId)}.json`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(record)
-          })
-        );
-      }
-      await Promise.allSettled(puts);
-    } catch (_) {}
-  })());
+// A service worker has no current Firebase user. A signed-in page handles renewal.
+self.addEventListener('pushsubscriptionchange', event => {
+  event.waitUntil(self.clients.matchAll({type:'window', includeUncontrolled:true}).then(clients => {
+    for(const client of clients) client.postMessage({type:'AMC_REFRESH_PUSH'});
+  }));
 });
