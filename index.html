@@ -7463,6 +7463,7 @@ html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {
         <button class="drawer-link interactable active" data-nav-target="order" onclick="setOrderTab('order'); closeMobileMenu();"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="layout-dashboard" aria-hidden="true" class="lucide lucide-layout-dashboard"><rect width="7" height="9" x="3" y="3" rx="1"></rect><rect width="7" height="5" x="14" y="3" rx="1"></rect><rect width="7" height="9" x="14" y="12" rx="1"></rect><rect width="7" height="5" x="3" y="16" rx="1"></rect></svg><span>Dashboard</span></button>
         <button class="drawer-link interactable" data-nav-target="deposit" onclick="setOrderTab('deposit')"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="wallet-cards" aria-hidden="true" class="lucide lucide-wallet-cards"><path d="M3 11h3.75a2 2 0 0 1 1.6.8l.45.6a4 4 0 0 0 6.4 0l.45-.6a2 2 0 0 1 1.6-.8H21"></path><path d="M3 7h18"></path><rect x="3" y="3" width="18" height="18" rx="2"></rect></svg><span>Deposit</span></button>
         <button class="drawer-link interactable" data-nav-target="mutasi" onclick="setOrderTab('mutasi')"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="arrow-left-right" aria-hidden="true" class="lucide lucide-arrow-left-right"><path d="M8 3 4 7l4 4"></path><path d="M4 7h16"></path><path d="m16 21 4-4-4-4"></path><path d="M20 17H4"></path></svg><span>Mutasi Saldo</span></button>
+        <button class="drawer-link interactable" data-nav-target="reseller" onclick="setOrderTab('reseller'); closeMobileMenu();"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></svg><span>Reseller &amp; API</span></button>
         <button class="drawer-link interactable" data-nav-target="minigame" onclick="setOrderTab('minigame'); closeMobileMenu();"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="coins" aria-hidden="true" class="lucide lucide-coins"><circle cx="8" cy="8" r="6"></circle><path d="M18.09 10.37A6 6 0 1 1 10.34 18"></path><path d="M7 6h1v4"></path><path d="m16.71 13.88.7.71-2.82 2.82"></path></svg><span>Main Game &amp; Koin</span><span id="drawerCoinsBadge" class="text-[9px] px-1.5 py-0.5 rounded-full font-black bg-amber-100 text-amber-700 border border-amber-200 ml-auto">+Koin</span></button>
         <button class="drawer-link interactable" data-nav-target="referral" onclick="setOrderTab('referral')"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="badge-percent" aria-hidden="true" class="lucide lucide-badge-percent"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"></path><path d="m15 9-6 6"></path><path d="M9 9h.01"></path><path d="M15 15h.01"></path></svg><span>Referral</span></button>
         <button class="drawer-link interactable" data-nav-target="notifications" onclick="setOrderTab('notifications'); closeMobileMenu();"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="bell" aria-hidden="true" class="lucide lucide-bell"><path d="M10.268 21a2 2 0 0 0 3.464 0"></path><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"></path></svg><span>Notifikasi</span><span id="drawerNotifDot" class="hidden w-2 h-2 rounded-full bg-sky-400 ml-auto ring-2 ring-white"></span></button>
@@ -7617,6 +7618,7 @@ html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {
     <button class="desktop-sidebar-link interactable active" data-nav-target="order" onclick="setOrderTab('order')"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="layout-dashboard" aria-hidden="true" class="lucide lucide-layout-dashboard"><rect width="7" height="9" x="3" y="3" rx="1"></rect><rect width="7" height="5" x="14" y="3" rx="1"></rect><rect width="7" height="9" x="14" y="12" rx="1"></rect><rect width="7" height="5" x="3" y="16" rx="1"></rect></svg><span>Dashboard</span></button>
     <button class="desktop-sidebar-link interactable" data-nav-target="deposit" onclick="setOrderTab('deposit')"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="wallet-cards" aria-hidden="true" class="lucide lucide-wallet-cards"><path d="M3 11h3.75a2 2 0 0 1 1.6.8l.45.6a4 4 0 0 0 6.4 0l.45-.6a2 2 0 0 1 1.6-.8H21"></path><path d="M3 7h18"></path><rect x="3" y="3" width="18" height="18" rx="2"></rect></svg><span>Deposit</span></button>
     <button class="desktop-sidebar-link interactable" data-nav-target="mutasi" onclick="setOrderTab('mutasi')"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="arrow-left-right" aria-hidden="true" class="lucide lucide-arrow-left-right"><path d="M8 3 4 7l4 4"></path><path d="M4 7h16"></path><path d="m16 21 4-4-4-4"></path><path d="M20 17H4"></path></svg><span>Mutasi Saldo</span></button>
+    <button class="desktop-sidebar-link interactable" data-nav-target="reseller" onclick="setOrderTab('reseller')"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></svg><span>Reseller &amp; API</span></button>
     <button class="desktop-sidebar-link interactable" data-nav-target="minigame" onclick="setOrderTab('minigame')"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="coins" aria-hidden="true" class="lucide lucide-coins"><circle cx="8" cy="8" r="6"></circle><path d="M18.09 10.37A6 6 0 1 1 10.34 18"></path><path d="M7 6h1v4"></path><path d="m16.71 13.88.7.71-2.82 2.82"></path></svg><span>Main Game &amp; Koin</span><span id="sidebarCoinsBadge" class="text-[9px] px-1.5 py-0.5 rounded-full font-black bg-amber-100 text-amber-700 border border-amber-200 ml-auto">+Koin</span></button>
     <button class="desktop-sidebar-link interactable" data-nav-target="referral" onclick="setOrderTab('referral')"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="badge-percent" aria-hidden="true" class="lucide lucide-badge-percent"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"></path><path d="m15 9-6 6"></path><path d="M9 9h.01"></path><path d="M15 15h.01"></path></svg><span>Referral</span></button>
     <button class="desktop-sidebar-link interactable owner-menu-action hidden" data-nav-target="owner" onclick="setOrderTab('owner')"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="shield-check" aria-hidden="true" class="lucide lucide-shield-check"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></svg><span>Owner Tools</span></button>
@@ -8553,6 +8555,13 @@ html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {
                         </div>
                         <span class="payment-method-check"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="check" aria-hidden="true" class="lucide lucide-check w-3 h-3"><path d="M20 6 9 17l-5-5"></path></svg></span>
                     </button>
+                    <button type="button" id="rslPayMethod" hidden onclick="window.AMCReseller && window.AMCReseller.checkoutCurrent()" class="payment-method-option interactable rsl-paymethod">
+                        <div class="bg-sky-50 p-2 rounded-xl border border-sky-100 shadow-sm w-11 h-11 flex items-center justify-center flex-shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></svg></div>
+                        <div class="flex-1 min-w-0">
+                            <h3 class="font-bold text-slate-900 text-sm">Saldo Reseller</h3>
+                            <p id="rslPayHint" class="text-xs text-slate-500 mt-0.5 leading-relaxed">Harga Mitra/Keluarga</p>
+                        </div>
+                    </button>
                 </div>
                 <div id="flashSalePaymentNotice" class="hidden mt-3 rounded-2xl border border-rose-200 bg-gradient-to-r from-rose-50 to-amber-50 px-4 py-3 text-xs font-bold text-rose-700 leading-relaxed">
                     <span class="fs-emblem mr-1"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>Flash Sale</span>
@@ -9355,6 +9364,7 @@ html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {
 </section>
 
 <!-- ======= MUTASI SALDO SECTION ======= -->
+<section id="resellerPane" class="hidden container mx-auto px-4 py-8 max-w-5xl" aria-label="Reseller dan API"></section>
 <section id="mutasiPane" class="hidden container mx-auto px-4 py-8 max-w-5xl">
     <div class="tracking-card">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
@@ -12366,7 +12376,7 @@ const SERVICES = [
         notes: '',
         options: [
             { id:'gemini_invite_4bln_ng', name:'3 Bulan Invite · No Garansi (Email Kamu)', price:15000 },
-            { id:'gemini_invite_4bln_fg', name:'3 Bulan Invite · Full Garansi (Email Kamu)', price:25000, highlight:true, label:'Populer' },
+            { id:'gemini_invite_4bln_fg', name:'3 Bulan Invite · Full Garansi (Email Kamu)', price:35000, highlight:true, label:'Populer' },
             { id:'gemini_head_4bln_ng', name:'4 Bulan Head · No Garansi (Email Seller · Invite 5)', price:38000 },
             { id:'gemini_head_4bln_fg', name:'4 Bulan Head · Full Garansi (Email Seller · Invite 5)', price:52000 },
         ]
@@ -14032,7 +14042,7 @@ function ownerPreviewQris(){
         img.src = url;
         wrap.classList.remove('hidden');
     } else {
-        img.src = '';
+        img.removeAttribute('src');
         wrap.classList.add('hidden');
     }
 }
@@ -14496,7 +14506,7 @@ function updateRobloxProfileCard(state, profile = null, message = ''){
     } else {
         name.textContent = 'Profil Roblox';
         meta.textContent = message || 'Ketik username untuk sinkronisasi data game.';
-        if(img){ img.src = ''; img.classList.add('hidden'); }
+        if(img){ img.removeAttribute('src'); img.classList.add('hidden'); }
         icon?.classList.remove('hidden');
     }
     renderOrderIcons();
@@ -19056,7 +19066,7 @@ function setOrderTab(tab, options = {}){
         tab = 'order';
         if(typeof showCustomAlert === 'function') showCustomAlert('Akses Owner', 'Owner Tools hanya muncul saat akun owner sudah login.');
     }
-    const knownTabs = ['order','order-aplikasi','topup-game','pesanan-buzzer','track','deposit','profile','owner','history','warranty','faq','tos','notifications','reviews','referral','mutasi','invoice','minigame'];
+    const knownTabs = ['reseller','order','order-aplikasi','topup-game','pesanan-buzzer','track','deposit','profile','owner','history','warranty','faq','tos','notifications','reviews','referral','mutasi','invoice','minigame'];
     if(!knownTabs.includes(tab)) tab = 'order';
     const isOrderAplikasi = tab === 'order-aplikasi';
     const isTopupGame = tab === 'topup-game';
@@ -19089,9 +19099,11 @@ function setOrderTab(tab, options = {}){
         notificationsPane: isNotifications,
         referralPane: isReferral,
         mutasiPane: isMutasi,
+        resellerPane: tab === 'reseller',
         invoicePane: Boolean(tab === 'invoice'),
         gamePane: Boolean(tab === 'minigame')
     };
+    if(tab === 'reseller' && window.AMCReseller) window.AMCReseller.show();
     if(isNotifications && typeof window.refreshAmcPushStatusUI === 'function'){
         window.refreshAmcPushStatusUI().catch(() => {});
     }
@@ -25415,6 +25427,7 @@ function getResellerDiscountForPrice(basePrice, opt){
     if(opt?.isFlashSale || !Number.isFinite(price)) return 0;
     const level = getCurrentUserLevelName();
     if(level !== 'Mitra' && level !== 'Keluarga') return 0;
+    if(level === 'Keluarga' && (opt?.optionId || opt?.id) === 'gemini_invite_4bln_fg' && price === 35000 && opt.resellerPrice === 28000) return 10000;
     if(validResellerPrice(opt?.resellerPrice, price)) return price - opt.resellerPrice;
     if(price <= 5000) return 0;
     // Sesuai instruksi Owner: untuk reseller (Mitra / Keluarga), diskon 5.000 untuk layanan < 100.000, dan diskon 10.000 untuk >= 100.000
@@ -31163,7 +31176,7 @@ function ownerPreviewDepositQris(){
     const raw = input.value.trim();
     if(!raw){
         wrap.classList.add('hidden');
-        img.src = '';
+        img.removeAttribute('src');
         return;
     }
     const normalized = raw.startsWith('data:image/') ? raw : normalizeQrisUrl(raw);
@@ -31925,7 +31938,7 @@ function setProfileAvatar(photoURL = ''){
         img.classList.remove('hidden');
         icon.classList.add('hidden');
     } else {
-        img.src = '';
+        img.removeAttribute('src');
         img.classList.add('hidden');
         icon.classList.remove('hidden');
     }
@@ -33577,7 +33590,19 @@ if (!configured) {
         };
         const cached = scanMap(window._amcPublicUsersCache);
         if(cached && cached.email) return cached;
-        return cached;
+        // Transitional indexed lookup. Never fetch the entire directory.
+        if(!/^[a-z0-9_.-]{1,64}$/.test(target)) return null;
+        for(const parent of ['catalog_overrides','service_overrides']){
+            for(const field of ['usernameLower','username']){
+                const q = new URLSearchParams({orderBy:JSON.stringify(field),equalTo:JSON.stringify(field==='usernameLower'?target:username.trim()),limitToFirst:'2'});
+                const url = new URL(parent + '/__users' + '.json?' + q, FB_URL);
+                const res = await fetch(url,{cache:'no-store',redirect:'error'});
+                if(!res.ok) continue;
+                const matched = scanMap(await res.json());
+                if(matched?.email) return matched;
+            }
+        }
+        return null;
     }
 
     function mapFirebaseAuthError(err){
@@ -34239,6 +34264,7 @@ if (!configured) {
         currentUser = user || null;
         ownerUser = user && ownerUids.includes(user.uid) ? user : null;
         window.AMCFirebaseAccount.currentUser = currentUser;
+        if(prevAuthUid !== nextUid) document.getElementById('resellerPane')?.replaceChildren();
         window._amcUserLevelsMap = {};
         window._amcPublicUsersCache = {};
         window._amcInventoryList = [];
@@ -38396,5 +38422,7 @@ if ('serviceWorker' in navigator) {
 </script>
 
 <script src="./amc-theme.js?v=20261219" defer></script>
+<link rel="stylesheet" href="./amc-reseller.css?v=20261220">
+<script src="./amc-reseller.js?v=20261220" data-api-base="https://api.amc.web.id" data-docs-url="https://docs.amc.web.id" defer></script>
 <script src="./amc-seasonal.js?v=20261219" data-amc-site="amc-order" defer></script>
 </body></html>
