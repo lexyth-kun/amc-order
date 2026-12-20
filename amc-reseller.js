@@ -273,7 +273,7 @@
     if (state.topup?.status === 'pending' && !isMember()) showQr(state.topup);
   }
 
-  const joinCopy = () => 'Daftar gratis dengan deposit awal minimal <b>Rp50.000</b> yang seluruhnya menjadi saldo belanja, atau bayar <b>Rp25.000</b> sekali untuk akses seumur hidup.';
+  const joinCopy = () => 'Daftar gratis dengan deposit awal minimal <b>Rp100.000</b> yang seluruhnya menjadi saldo belanja, atau bayar <b>Rp25.000</b> sekali untuk akses seumur hidup.';
   const keluargaCopy = () => 'Berlaku saat total belanja selesai mencapai <b>Rp500.000</b> setelah refund dari website, bot, WhatsApp, atau pesanan manual terverifikasi. Isi saldo dan biaya daftar tidak dihitung. Owner juga dapat menaikkan tier secara manual.';
   const tierCard = (name, copy) => '<div class="rsl-box"><span class="rsl-pill"' + (name === 'Keluarga' ? ' data-tone="brand"' : '') + '>' + name + '</span><p class="rsl-note rsl-mt">' + copy + '</p></div>';
 

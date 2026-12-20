@@ -86,18 +86,11 @@
     } catch (_) {}
     if (cached && !forceRefresh) return cached;
 
-    try {
-      const res = await fetch(`${AMC_FB_URL}/service_overrides/__push_worker_cfg.json?ts=${Date.now()}`, { cache: 'no-store' });
-      if (res.ok) {
-        const data = await res.json();
-        const remote = sanitizeWorkerUrl(typeof data === 'string' ? data : (data && data.url) || '');
-        if (remote) {
-          try { localStorage.setItem(WORKER_STORAGE_KEY, remote); } catch (_) {}
-          return remote;
-        }
-      }
-    } catch (_) {}
-
+    if (window.AMCOwnerLoggedIn && window.AMCFirebaseOwner?.readPath) {
+      const cfg = await window.AMCFirebaseOwner.readPath('service_overrides/__push_worker_cfg').catch(() => null);
+      const remote = sanitizeWorkerUrl(typeof cfg === 'string' ? cfg : cfg?.url || '');
+      if (remote) return remote;
+    }
     return cached || DEFAULT_PUSH_WORKER_URL;
   };
 

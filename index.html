@@ -30,7 +30,7 @@
     <script defer src="./lucide.js"></script>
     <script defer fetchpriority="low" src="./confetti.browser.min.js"></script>
     <script src="./amc-catalog.js" defer></script>
-    <script src="./pwa-features.js" defer=""></script>
+    <script src="./pwa-features.js?v=strict1" defer=""></script>
     <style>
         .hidden { display: none !important; }
         :root {
@@ -16193,14 +16193,12 @@ async function loadFlashSaleState(){
         }
         // Fetch from Firebase Realtime Database (service_overrides/__flash_sale has public read/write access)
         if(typeof FB_URL !== 'undefined'){
-            const [resServiceOv, resMain, resCatalog] = await Promise.all([
+            const [resServiceOv, resMain] = await Promise.all([
                 fetch(`${FB_URL}/service_overrides/__flash_sale.json?t=${Date.now()}`).then(r => r.ok ? r.json() : null).catch(() => null),
                 fetch(`${FB_URL}/flash_sale.json?t=${Date.now()}`).then(r => r.ok ? r.json() : null).catch(() => null),
-                fetch(`${FB_URL}/catalog_overrides/__flash_sale.json?t=${Date.now()}`).then(r => r.ok ? r.json() : null).catch(() => null)
             ]);
             const candidates = [
                 normalizeFlashSaleData(resServiceOv),
-                normalizeFlashSaleData(resCatalog),
                 normalizeFlashSaleData(resMain),
                 localParsed
             ].filter(c => c && Array.isArray(c.items) && c.items.length);
@@ -16532,19 +16530,15 @@ async function recordFlashSaleSold(itemId){
     const item = fs.items[idx];
     let nextSold = Number(item.stockSold || 0) + 1;
     try {
-        if(typeof FB_URL !== 'undefined'){
+        if(window.AMCOwnerLoggedIn){
             const base = String(FB_URL).replace(/\/$/, '');
             const urlOv = `${base}/service_overrides/__flash_sale/items/${idx}/stockSold.json`;
-            const urlMain = `${base}/flash_sale/items/${idx}/stockSold.json`;
             const res = await fetch(urlOv).catch(() => null);
             if(res && res.ok){
                 const remote = await res.json().catch(() => null);
                 if(remote !== null && !isNaN(Number(remote))) nextSold = Number(remote) + 1;
             }
-            await Promise.allSettled([
-                fetch(urlOv, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(nextSold) }),
-                fetch(urlMain, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(nextSold) })
-            ]);
+            await window.AMCFirebaseOwner.saveServiceOverride('__flash_sale', { [`items/${idx}/stockSold`]: nextSold });
         }
     } catch(err) {
         console.warn('Stok flash sale gagal disinkronkan:', err);
@@ -18521,27 +18515,12 @@ async function pushOwnerNotificationGuest({ orderId, buyerName, customerPhone, c
     };
     const token = await getActiveFirebaseIdToken().catch(() => '');
     const authSuffix = token ? `?auth=${encodeURIComponent(token)}` : '';
-    let res = await fetch(`${FB_URL}/notifications_owner.json${authSuffix}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+    const result = { name: crypto.randomUUID() };
+    payload.id = result.name;
+    const res = await fetch(`${FB_URL}/notifications_owner/${result.name}.json${authSuffix}`, {
+        method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)
     });
-    if((!res || !res.ok) && authSuffix){
-        res = await fetch(`${FB_URL}/notifications_owner.json`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-        });
-    }
-    if(!res.ok) throw new Error(`Notif owner REST gagal: ${res.status}`);
-    const result = await res.json();
-    if(result && result.name){
-        await fetch(`${FB_URL}/notifications_owner/${result.name}/id.json${authSuffix}`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(result.name)
-        }).catch(() => {});
-    }
+    if(!res.ok) throw new Error(`Notif owner gagal: ${res.status}`);
     if(typeof window.dispatchAmcBackgroundPush === 'function'){
         window.dispatchAmcBackgroundPush({
             target: 'owner',
@@ -19768,7 +19747,7 @@ async function openUserOrderDetailModal(orderId, event){
             const [remoteOrder, userOrder, indexOrder, fetchedChat] = await Promise.all([
                 readRtdbPathSafe(`orders_by_code/${encodedCode}`, { useOwnerReader }),
                 activeUid ? readRtdbPathSafe(`user_orders/${encodeURIComponent(activeUid)}/${encodedCode}`, { useOwnerReader }) : Promise.resolve(null),
-                readRtdbPathSafe(`order_index/${encodedCode}`, { useOwnerReader }),
+                useOwnerReader ? readRtdbPathSafe(`order_index/${encodedCode}`) : null,
                 readRtdbPathSafe(`service_overrides/__order_chats/${encodedCode}`, { useOwnerReader })
             ]);
             chatOverride = fetchedChat;
@@ -20475,7 +20454,8 @@ async function saveAmcPushWorkerUrlFromUI(){
         const cfg = { url: raw, updatedAt: new Date().toISOString() };
         const fbBase = String(FB_URL || '').replace(/\/+$/, '');
         const token = typeof getActiveFirebaseIdToken === 'function' ? await getActiveFirebaseIdToken().catch(() => '') : '';
-        const authQ = token ? `?auth=${encodeURIComponent(token)}` : '';
+        if(!token || !window.AMCOwnerLoggedIn) throw new Error('Login Owner diperlukan.');
+        const authQ = `?auth=${encodeURIComponent(token)}`;
         const res = await fetch(`${fbBase}/service_overrides/__push_worker_cfg.json${authQ}`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
@@ -20485,7 +20465,7 @@ async function saveAmcPushWorkerUrlFromUI(){
             throw new Error(`Firebase mengembalikan HTTP ${res ? res.status : 'network error'}`);
         }
         await refreshAmcPushStatusUI();
-        showCustomAlert('URL Worker Tersimpan', 'URL Cloudflare Worker berhasil disimpan dan otomatis tersinkron ke seluruh perangkat pelanggan.');
+        showCustomAlert('URL Worker Tersimpan', 'URL Cloudflare Worker tersimpan di pengaturan Owner.');
     } catch(err){
         showCustomAlert('Gagal Menyimpan', err?.message || 'Tidak dapat menyimpan URL Cloudflare Worker.');
     }
@@ -20807,6 +20787,7 @@ function renderNotifications(){
 
 window._prunedExpiredNotifIds = window._prunedExpiredNotifIds || new Set();
 async function pruneExpiredNotificationsFromFirebase(target, rawMap){
+    if(!window.AMCOwnerLoggedIn) return;
     if(!rawMap || typeof rawMap !== 'object' || typeof FB_URL === 'undefined') return;
     const uid = window.AMCFirebaseAccount?.currentUser?.uid || '';
     const currentUser = window.AMCFirebaseAccount?.currentUser;
@@ -20849,6 +20830,13 @@ function syncNotificationData(target, data, options = {}){
     maybeShowDeviceNotification(target, list, options);
 }
 
+async function publicOrderStatus(code){
+    if(!/^[A-Z0-9_-]{1,128}$/.test(code)) return null;
+    const res = await fetch(`${FB_URL}/orders_by_code/${code}/status.json`, { cache:'no-store', signal:AbortSignal.timeout(6000) });
+    const status = res.ok ? await res.json() : null;
+    return typeof status === 'string' ? status : null;
+}
+
 async function trackOrder(){
     const orderId = normalizeOrderId(document.getElementById('trackOrderId').value);
     if(!orderId){
@@ -20861,51 +20849,17 @@ async function trackOrder(){
     result.innerHTML = '<div class="text-sm text-slate-500 py-3">Mencari status order...</div>';
 
     try {
-        let authQuery = '';
-        const currentUser = window.AMCFirebaseAccount?.currentUser || null;
-        if(currentUser && typeof currentUser.getIdToken === 'function'){
-            const token = await currentUser.getIdToken().catch(() => '');
-            if(token) authQuery = `?auth=${encodeURIComponent(token)}`;
+        if(!/^[A-Z0-9_-]{1,128}$/.test(orderId)) {
+            result.textContent = 'Periksa kembali kode pesanan.';
+            return;
         }
-        let order = null;
-        let denied = false;
-        const res = await fetch(`${FB_URL}/orders_by_code/${encodeURIComponent(orderId)}.json${authQuery}`);
-        if(res && res.ok){
-            const raw = await res.json();
-            if(raw && !raw.error) order = raw;
-        } else if(res && (res.status === 401 || res.status === 403)){
-            denied = true;
-        }
+        const user = window.AMCFirebaseAccount?.currentUser;
+        const order = window.AMCOwnerLoggedIn
+            ? await window.AMCFirebaseOwner.readPath('orders_by_code/' + orderId)
+            : user ? await readRtdbPathSafe('user_orders/' + user.uid + '/' + orderId, {useOwnerReader:false, allowUnauthRest:false}) : null;
         if(!order){
-            const rawWaInput = String(document.getElementById('trackWaLast4')?.value || '').trim();
-            let fullWa = normalizePhone(rawWaInput).length >= 8 ? normalizePhone(rawWaInput) : '';
-            if(!fullWa){
-                try {
-                    const last = JSON.parse(localStorage.getItem('amc_last_order') || 'null');
-                    if(last && normalizeOrderId(last.orderId) === orderId && last.wa) fullWa = normalizePhone(last.wa);
-                } catch(e){}
-            }
-            if(fullWa){
-                const key = orderTrackingKey(orderId, fullWa);
-                const pubRes = await fetch(`${FB_URL}/orders_public/${encodeURIComponent(key)}.json${authQuery}`);
-                if(pubRes && pubRes.ok){
-                    const pubRaw = await pubRes.json();
-                    if(pubRaw && !pubRaw.error) order = pubRaw;
-                } else if(pubRes && (pubRes.status === 401 || pubRes.status === 403)){
-                    denied = true;
-                }
-            }
-        }
-        if(!order){
-            const statusResponse = await fetch(`${FB_URL}/orders_by_code/${encodeURIComponent(orderId)}/status.json`, {cache:'no-store',signal:AbortSignal.timeout(6000)});
-            const status = statusResponse.ok ? await statusResponse.json() : null;
-            if(typeof status === 'string'){
-                result.textContent = 'Status pesanan ' + status.replaceAll('_',' ') + '. Masuk untuk melihat detail.';
-                return;
-            }
-            result.innerHTML = denied
-                ? '<div class="text-sm text-amber-700 py-3 leading-relaxed">Akses publik tracking order belum dibuka di Firebase Rules, atau silakan login / hubungi Admin via WhatsApp dengan Kode Order <b>' + escapeHtml(orderId) + '</b>.</div>'
-                : '<div class="text-sm text-slate-500 py-3">Order tidak ditemukan. Pastikan kode order sudah benar.</div>';
+            const status = await publicOrderStatus(orderId);
+            result.textContent = status ? 'Status pesanan ' + status.replaceAll('_',' ') + '. Masuk untuk melihat detail.' : 'Pesanan tidak ditemukan. Periksa kembali kodenya.';
             return;
         }
         renderTrackResult(order);
@@ -22082,23 +22036,6 @@ async function collectAllKnownGoogleUsers(readPathFn){
                 }
             } catch(e){}
         }
-        try {
-            const r2 = await fetch(`${FB_URL}/${path}.json`);
-            if(r2 && r2.ok){
-                const j2 = await r2.json();
-                if(j2 && typeof j2 === 'object' && !j2.error){
-                    if(trackStatus) diagnostics.readableSources.push(path);
-                    return j2;
-                }
-                if(j2 === null){
-                    if(trackStatus) diagnostics.readableSources.push(path);
-                    return {};
-                }
-                if(isPermDeniedErr(j2)) sawPermissionDenied = true;
-            } else if(r2 && (r2.status === 401 || r2.status === 403)){
-                sawPermissionDenied = true;
-            }
-        } catch(e){}
         if(trackStatus && sawPermissionDenied && !diagnostics.blockedSources.includes(path)){
             diagnostics.blockedSources.push(path);
         }
@@ -22847,12 +22784,7 @@ async function ownerLoadBuzzerOrderList(){
                 readPath('orders_by_code').catch(()=>({}))
             ]);
         } else {
-            const [bRes, oRes] = await Promise.all([
-                fetch(`${FB_URL}/buzzer_orders_by_code.json?ts=${Date.now()}`).then(r=>r.json()).catch(()=>({})),
-                fetch(`${FB_URL}/orders_by_code.json?ts=${Date.now()}`).then(r=>r.json()).catch(()=>({}))
-            ]);
-            buzzerDataRaw = bRes || {};
-            orderDataRaw = oRes || {};
+            throw new Error('Sesi Owner belum siap.');
         }
 
         const merged = { ...(buzzerDataRaw || {}) };
@@ -25336,11 +25268,7 @@ async function ownerSaveBundlingConfig(){
         updatedAt: new Date().toISOString()
     };
     try {
-        await fetch(`${FB_URL}/service_overrides/__bundling_config.json`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-        });
+        await window.AMCFirebaseOwner.saveServiceOverride('__bundling_config', payload);
         window._amcBundlingConfig = payload;
         renderBundlingPackages();
         updateMobileBuyBar();
@@ -28934,6 +28862,10 @@ async function lookupAmcOrderForCrisp(rawCode){
         : String(rawCode || '').trim().toUpperCase();
     if(!code || code.length < 4) return null;
 
+    if(!window.AMCOwnerLoggedIn){
+        const status = await publicOrderStatus(code);
+        return status ? {orderId:code, status} : null;
+    }
     const paths = [
         `orders_by_code/${encodeURIComponent(code)}`,
         `buzzer_orders_by_code/${encodeURIComponent(code)}`,
@@ -30536,6 +30468,9 @@ async function subscribeBackInStock(serviceId, optionId, event){
     const key = `${serviceId}__${optionId}`;
     const subs = getBackInStockSubs();
     const idx = subs.indexOf(key);
+    if(window.AMCFirebaseAccount?.currentUser){
+        await window.AMCFirebaseAccount.restockInterest(key, serviceId, optionId, idx < 0);
+    }
     if(idx >= 0){
         subs.splice(idx, 1);
         try { localStorage.setItem(AMC_BACK_IN_STOCK_KEY, JSON.stringify(subs)); } catch(e){}
@@ -30551,14 +30486,6 @@ async function subscribeBackInStock(serviceId, optionId, event){
     if('Notification' in window && Notification.permission === 'default'){
         try { await Notification.requestPermission(); } catch(e){}
     }
-
-    // Catat minat restock ke Firebase agar Owner tahu & seluruh subscriber terdata
-    const uid = window.AMCFirebaseAccount?.currentUser?.uid || localStorage.getItem('amc_guest_ticket_id') || 'guest';
-    fetch(`${FB_URL}/service_overrides/__back_in_stock_subs/${encodeURIComponent(key)}/${encodeURIComponent(uid)}.json`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ serviceId, optionId, uid, subscribedAt: new Date().toISOString() })
-    }).catch(() => null);
 
     showCustomAlert('Pengingat Restock Aktif 🔔', 'Izin Push Notifikasi telah diaktifkan! Kamu & seluruh customer akan langsung menerima Push Notifikasi di aplikasi begitu layanan ini kembali Ready Stock.');
 }
@@ -30591,18 +30518,6 @@ async function broadcastRestockNotificationToAllCustomers({ serviceId, serviceNa
         }
     } catch(e){}
 
-    await Promise.all([
-        fetch(`${FB_URL}/notifications_broadcast/${encodeURIComponent(alertId)}.json`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-        }).catch(() => null),
-        fetch(`${FB_URL}/service_overrides/__restock_alerts/${encodeURIComponent(alertId)}.json`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-        }).catch(() => null)
-    ]);
     return payload;
 }
 window.broadcastRestockNotificationToAllCustomers = broadcastRestockNotificationToAllCustomers;
@@ -30612,18 +30527,12 @@ async function pollGlobalRestockAndBroadcastNotifications(){
     if(_amcRestockPollBusy) return;
     _amcRestockPollBusy = true;
     try {
-        const [restockRes, broadcastRes] = await Promise.all([
-            fetch(`${FB_URL}/service_overrides/__restock_alerts.json?ts=${Date.now()}`).then(r => r.ok ? r.json() : null).catch(() => null),
-            fetch(`${FB_URL}/notifications_broadcast.json?ts=${Date.now()}`).then(r => r.ok ? r.json() : null).catch(() => null)
-        ]);
-
+        const broadcastRes = await fetch(`${FB_URL}/notifications_broadcast.json?ts=${Date.now()}`).then(r => r.ok ? r.json() : null);
         const combined = {};
         if(broadcastRes && typeof broadcastRes === 'object' && !broadcastRes.error){
             Object.assign(combined, broadcastRes);
         }
-        if(restockRes && typeof restockRes === 'object' && !restockRes.error){
-            Object.assign(combined, restockRes);
-        }
+
 
         // Sinkronkan hanya saat guest; saat user sudah login, listenUserNotifications(uid) menangani stream real-time
         if(!window.AMCFirebaseAccount?.currentUser && Object.keys(combined).length && typeof syncNotificationData === 'function'){
@@ -31483,43 +31392,27 @@ function fillReferralInputs(code){
     return normalized;
 }
 
+async function accountRequest(action, data, user = null){
+    const headers = { 'Content-Type': 'application/json' };
+    if(user) headers.Authorization = 'Bearer ' + await user.getIdToken();
+    const res = await fetch('https://pay.amc.web.id/api/v1/account', {
+        method:'POST', cache:'no-store', redirect:'error', credentials:'omit',
+        headers, body: JSON.stringify({ ...data, action })
+    });
+    if(!res.ok) throw new Error(res.status === 429 ? 'Terlalu banyak percobaan. Tunggu sebentar.' : 'Layanan akun belum tersedia. Coba lagi sebentar.');
+    return res.json();
+}
+
 async function recordReferralLinkVisit(code){
     const normalized = normalizeReferralCode(code);
     if(!normalized) return;
     const visitKey = `amc_ref_visit_sent_${normalized}`;
     if(sessionStorage.getItem(visitKey)) return;
-    sessionStorage.setItem(visitKey, '1');
+    if(!/^[A-Z0-9_-]{3,64}$/.test(normalized)) return;
     try {
-        if(window.AMCFirebaseAccount?.recordReferralVisit){
-            await window.AMCFirebaseAccount.recordReferralVisit(normalized);
-        }
-    } catch(e){}
-    try {
-        const [r1, r2] = await Promise.all([
-            fetch(`${FB_URL}/referral_codes/${encodeURIComponent(normalized)}.json?ts=${Date.now()}`).then(r => r.ok ? r.json() : null).catch(() => null),
-            fetch(`${FB_URL}/catalog_overrides/__ref_clicks/${encodeURIComponent(normalized)}.json?ts=${Date.now()}`).then(r => r.ok ? r.json() : null).catch(() => null)
-        ]);
-        const currentClicks = Math.max(Number(r1?.clicks || 0), Number(r2?.clicks || 0));
-        const nextClicks = currentClicks + 1;
-        const now = new Date().toISOString();
-        await Promise.allSettled([
-            fetch(`${FB_URL}/referral_codes/${encodeURIComponent(normalized)}.json`, {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ clicks: nextClicks, lastClickedAt: now })
-            }),
-            fetch(`${FB_URL}/catalog_overrides/__ref_clicks/${encodeURIComponent(normalized)}.json`, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ code: normalized, clicks: nextClicks, lastClickedAt: now })
-            })
-        ]);
-        if(normalizeReferralCode(window.AMCReferralData?.ownCode) === normalized){
-            loadReferralClickStats(normalized);
-        }
-    } catch(err){
-        console.warn('Kunjungan referral gagal dicatat:', err);
-    }
+        await accountRequest('visit', { code: normalized });
+        sessionStorage.setItem(visitKey, '1');
+    } catch {}
 }
 
 async function loadReferralClickStats(ownCode){
@@ -31532,21 +31425,12 @@ async function loadReferralClickStats(ownCode){
         return;
     }
     try {
-        const [r1, r2, mAlt] = await Promise.all([
-            fetch(`${FB_URL}/referral_codes/${encodeURIComponent(normalized)}.json?ts=${Date.now()}`).then(r => r.ok ? r.json() : null).catch(() => null),
-            fetch(`${FB_URL}/catalog_overrides/__ref_clicks/${encodeURIComponent(normalized)}.json?ts=${Date.now()}`).then(r => r.ok ? r.json() : null).catch(() => null),
-            fetch(`${FB_URL}/catalog_overrides/__ref_members_by_code/${encodeURIComponent(normalized)}.json?ts=${Date.now()}`).then(r => r.ok ? r.json() : null).catch(() => null)
-        ]);
-        if(mAlt && typeof mAlt === 'object' && !mAlt.error){
-            window.AMCReferralMembers = { ...(window.AMCReferralMembers || {}), ...mAlt };
-            renderReferralMembersList(window.AMCReferralMembers);
-        }
+        const r1 = await window.AMCFirebaseAccount?.ownReferralStats?.(normalized);
         const members = Object.values(window.AMCReferralMembers || {});
         const rewardedCount = members.filter(m => Boolean(m?.firstRewardAt || m?.lastRewardAt || Number(m?.lastRewardAmount || 0) > 0 || m?.depositCompleted)).length;
         // Jika ada member yang sudah terhubung/kunjungan sebelumnya, minimal clicks >= jumlah member
         let clicks = Math.max(
             Number(r1?.clicks || 0),
-            Number(r2?.clicks || 0),
             Number(window.AMCReferralData?.clicks || 0),
             members.length
         );
@@ -32421,8 +32305,8 @@ async function triggerPasswordResetFromGate(){
         if(!window.AMCFirebaseAccount?.isConfigured || typeof window.AMCFirebaseAccount.sendPasswordReset !== 'function'){
             throw new Error('Sistem Firebase belum siap. Coba lagi sebentar.');
         }
-        const sentToEmail = await window.AMCFirebaseAccount.sendPasswordReset(identifier);
-        setAmcAuthFeedback(`Link reset password sudah dikirim ke ${sentToEmail}. Cek folder Inbox atau Spam email kamu.`, 'ok');
+        await window.AMCFirebaseAccount.sendPasswordReset(identifier);
+        setAmcAuthFeedback('Jika akun terdaftar, cek tautan reset di kotak masuk atau folder spam.', 'ok');
     } catch(err) {
         triggerAmcAuthFailReaction();
         setAmcAuthFeedback(err?.message || 'Gagal mengirim email reset password.', 'err');
@@ -32545,8 +32429,7 @@ async function ownerRefreshDeposits(){
             await window.AMCFirebaseOwner.refreshDeposits();
         } else {
             // Fallback: baca langsung dari REST
-            const res = await fetch(`${FB_URL}/deposits.json?orderBy="status"&equalTo="pending"&ts=${Date.now()}`);
-            const data = await res.json() || {};
+            const data = await readRtdbPathSafe('deposits', {allowUnauthRest:false}) || {};
             const wrap = document.getElementById('ownerDepositList');
             if(wrap){
                 const entries = Object.entries(data);
@@ -33496,33 +33379,10 @@ if (!configured) {
         return clean;
     }
 
-    async function findPublicUserByUsername(username){
-        const target = String(username || '').trim().toLowerCase();
-        if(!target) return null;
-        const scanMap = (map) => {
-            if(!map || typeof map !== 'object') return null;
-            for(const [uid, info] of Object.entries(map)){
-                if(!info || typeof info !== 'object') continue;
-                const u = String(info.usernameLower || info.username || '').trim().toLowerCase();
-                if(u && u === target) return { uid, ...info };
-            }
-            return null;
-        };
-        const cached = scanMap(window._amcPublicUsersCache);
-        if(cached && cached.email) return cached;
-        // Transitional indexed lookup. Never fetch the entire directory.
-        if(!/^[a-z0-9_.-]{1,64}$/.test(target)) return null;
-        for(const parent of ['catalog_overrides','service_overrides']){
-            for(const field of ['usernameLower','username']){
-                const q = new URLSearchParams({orderBy:JSON.stringify(field),equalTo:JSON.stringify(field==='usernameLower'?target:username.trim()),limitToFirst:'2'});
-                const url = new URL(parent + '/__users' + '.json?' + q, FB_URL);
-                const res = await fetch(url,{cache:'no-store',redirect:'error'});
-                if(!res.ok) continue;
-                const matched = scanMap(await res.json());
-                if(matched?.email) return matched;
-            }
-        }
-        return null;
+    async function claimUsername(user, username){
+        if(!username || /^tg_/.test(user.uid)) return;
+        const result = await accountRequest('claim', { username }, user);
+        if(!result.ok) throw new Error('Username sudah dipakai. Pilih username lain.');
     }
 
     function mapFirebaseAuthError(err){
@@ -33679,18 +33539,6 @@ if (!configured) {
         const profile = currentProfileData(user);
         const now = new Date().toISOString();
         if(existing.ownCode){
-            const codeEntry = {
-                code: existing.ownCode,
-                uid: user.uid,
-                name: profile.name || user.displayName || 'User AMC',
-                emailMasked: user.email ? user.email.replace(/^(.{2}).*(@.*)$/, '$1***$2') : '',
-                userNumber: existing.ownNumber || 1,
-                updatedAt: now
-            };
-            await Promise.allSettled([
-                update(ref(db, `referral_codes/${existing.ownCode}`), codeEntry),
-                update(ref(db, `catalog_overrides/__ref_codes/${existing.ownCode}`), codeEntry)
-            ]);
             syncUserToPublicDirectory(user, { referralCode: existing.ownCode, referredByCode: existing.referredByCode || '' });
             if(typeof syncReferralUI === 'function') syncReferralUI(existing);
             return existing;
@@ -33861,68 +33709,7 @@ if (!configured) {
         });
     }
 
-    const _autoCreditedReferralKeys = new Set();
-    async function autoCreditUnclaimedReferralRewards(uid, membersMap = {}){
-        if(!uid || !currentUser || currentUser.uid !== uid) return;
-        for(const [memberUid, member] of Object.entries(membersMap || {})){
-            if(!member || typeof member !== 'object') continue;
-            const depositId = member.lastDepositId || '';
-            const rewardAmt = Number(member.lastRewardAmount || 0);
-            if(!depositId || rewardAmt <= 0 || !member.depositCompleted) continue;
-            if(member.walletCredited === true) continue;
-            const claimKey = `${uid}:${depositId}`;
-            if(_autoCreditedReferralKeys.has(claimKey)) continue;
-            _autoCreditedReferralKeys.add(claimKey);
-            try {
-                const rewardSnap = await get(ref(db, `referral_rewards/${uid}/${depositId}`)).catch(() => null);
-                const rewardVal = rewardSnap && rewardSnap.exists() ? (rewardSnap.val() || {}) : {};
-                if(rewardVal.walletCredited === true){
-                    await Promise.allSettled([
-                        update(ref(db, `referral_members/${uid}/${memberUid}`), { walletCredited: true }),
-                        update(ref(db, `catalog_overrides/__ref_members/${uid}/${memberUid}`), { walletCredited: true })
-                    ]);
-                    continue;
-                }
-                const balTx = await runTransaction(ref(db, `users/${uid}/wallet/balance`), cur => Number(cur || 0) + rewardAmt);
-                if(balTx.committed){
-                    const balanceAfter = Number(balTx.snapshot.val() || 0);
-                    const now = new Date().toISOString();
-                    await runTransaction(ref(db, `users/${uid}/referral/totalEarned`), cur => Number(cur || 0) + rewardAmt).catch(() => {});
-                    await runTransaction(ref(db, `users/${uid}/referral/totalInvited`), cur => Number(cur || 0) + 1).catch(() => {});
-                    const mutRef = push(ref(db, `balance_mutations/${uid}`));
-                    await Promise.allSettled([
-                        update(ref(db, `users/${uid}/wallet`), { updatedAt: now }),
-                        update(ref(db, `balance_mutations/${uid}/${mutRef.key}`), {
-                            id: mutRef.key,
-                            type: 'referral_bonus',
-                            depositId,
-                            referredUid: memberUid,
-                            code: member.code || window.AMCReferralData?.ownCode || '',
-                            amount: rewardAmt,
-                            balanceAfter,
-                            createdAt: now,
-                            createdBy: uid
-                        }),
-                        update(ref(db, `referral_rewards/${uid}/${depositId}`), {
-                            id: depositId,
-                            depositId,
-                            referredUid: memberUid,
-                            rewardAmount: rewardAmt,
-                            balanceAfter,
-                            walletCredited: true,
-                            createdAt: now
-                        }),
-                        update(ref(db, `referral_members/${uid}/${memberUid}`), { walletCredited: true }),
-                        update(ref(db, `catalog_overrides/__ref_members/${uid}/${memberUid}`), { walletCredited: true })
-                    ]);
-                }
-            } catch(e){
-                _autoCreditedReferralKeys.delete(claimKey);
-                console.warn('Auto-credit referral bonus tertunda:', e);
-            }
-        }
-    }
-
+    // Referral credits are issued only by the approving Owner. Never increase a wallet from a member record.
     function listenUserReferralMembers(uid){
         if(unsubReferralMembers) unsubReferralMembers();
         let primaryMembers = {};
@@ -33935,7 +33722,6 @@ if (!configured) {
                 }
             });
             if(typeof renderReferralMembersList === 'function') renderReferralMembersList(merged);
-            autoCreditUnclaimedReferralRewards(uid, merged);
         };
         const u1 = onValue(ref(db, `referral_members/${uid}`), snap => {
             primaryMembers = snap.val() || {};
@@ -34061,16 +33847,11 @@ if (!configured) {
         };
         onValue(ref(db, 'service_overrides/__flash_sale'), snap => applyIncomingFlashSale(snap.val()), () => {});
         onValue(ref(db, 'flash_sale'), snap => applyIncomingFlashSale(snap.val()), () => {});
-        onValue(ref(db, 'catalog_overrides/__flash_sale'), snap => applyIncomingFlashSale(snap.val()), () => {});
+
     } catch(e) {}
 
     // Real-time listener untuk Push Notifikasi Restock ke seluruh customer (baik login Google maupun guest)
     try {
-        onValue(ref(db, 'service_overrides/__restock_alerts'), () => {
-            if(typeof window.pollGlobalRestockAndBroadcastNotifications === 'function'){
-                window.pollGlobalRestockAndBroadcastNotifications();
-            }
-        }, () => {});
         onValue(ref(db, 'notifications_broadcast'), () => {
             if(typeof window.pollGlobalRestockAndBroadcastNotifications === 'function'){
                 window.pollGlobalRestockAndBroadcastNotifications();
@@ -34078,25 +33859,7 @@ if (!configured) {
         }, () => {});
     } catch(e) {}
 
-    // Real-time listener untuk Transaksi Terbaru agar order baru langsung muncul instan tanpa refresh
-    try {
-        const handleLiveTransactionsSnap = (sourceKey, snap) => {
-            try {
-                const val = snap && snap.exists() ? snap.val() : null;
-                if(!val || typeof val !== 'object') return;
-                if(typeof window.ingestRealtimeLatestBuyers === 'function'){
-                    window.ingestRealtimeLatestBuyers(sourceKey, val);
-                } else {
-                    window._amcPendingLatestBuyerSources = window._amcPendingLatestBuyerSources || {};
-                    window._amcPendingLatestBuyerSources[sourceKey] = val;
-                }
-            } catch(err) {}
-        };
-        onValue(ref(db, 'service_overrides/__latest_transactions'), snap => handleLiveTransactionsSnap('latest_transactions', snap), () => {});
-        onValue(ref(db, 'leaderboard_orders'), snap => handleLiveTransactionsSnap('leaderboard_orders', snap), () => {});
-        onValue(ref(db, 'orders_by_code'), snap => handleLiveTransactionsSnap('orders_by_code', snap), () => {});
-    } catch(e) {}
-
+    // The private feed is fetched only while an Owner session is active.
     // Background Web Worker ticker agar notifikasi & chime tetap jalan otomatis di latar belakang (saat tidak dihapus dari recent app)
     try {
         if(typeof Worker !== 'undefined' && !window._amcBgNotifWorker){
@@ -34179,6 +33942,11 @@ if (!configured) {
         if (prevAuthUid !== nextUid) {
             window.AMCUserOrders = [];
             window._userOrderPage = 1;
+        }
+        if(prevAuthUid && prevAuthUid !== nextUid){
+            window.AMCLeaderboardOrders = [];
+            for(const source of ['orders_by_code','leaderboard_orders','latest_transactions','local']) latestBuyersSourceMaps[source] = {};
+            syncRealSourcesToFeed(true);
         }
         window._amcLastObservedAuthUid = nextUid;
         currentUser = user || null;
@@ -34374,13 +34142,8 @@ if (!configured) {
     async function resolveReferralCodeOwner(code){
         const normalized = normalizeReferralCode(code);
         if(!normalized) return null;
-        const [s1, s2] = await Promise.all([
-            get(ref(db, `referral_codes/${normalized}`)).catch(() => null),
-            get(ref(db, `catalog_overrides/__ref_codes/${normalized}`)).catch(() => null)
-        ]);
-        if(s1 && s1.exists()) return s1.val();
-        if(s2 && s2.exists()) return s2.val();
-        return null;
+        const result = await accountRequest('referrer', { code: normalized }, requireUser());
+        return result.uid ? result : null;
     }
 
     async function resolveDepositReferral(dep){
@@ -34442,7 +34205,7 @@ if (!configured) {
                 walletCreditedDirectly = true;
             }
         } catch(err){
-            console.warn('Direct tx ke wallet referrer gagal, akan memakai fallback/self-claim:', err);
+            console.warn('Direct tx ke wallet referrer gagal, perlu pemeriksaan Owner:', err);
         }
 
         if(walletCreditedDirectly){
@@ -34541,6 +34304,13 @@ if (!configured) {
     window.AMCFirebaseAccount = {
         isConfigured: true,
         get currentUser(){ return currentUser; },
+        restockInterest: async (key, serviceId, optionId, active) => {
+            const { uid } = requireUser();
+            if(!/^[a-zA-Z0-9_-]+$/.test(key)) return;
+            await update(ref(db, `service_overrides/__back_in_stock_subs/${key}`), {
+                [uid]: active ? { uid, serviceId, optionId, subscribedAt:new Date().toISOString() } : null
+            });
+        },
         readPartnerPrices: async () => (await get(ref(db, 'amc_partner_prices'))).val(),
         readMyLevel: async () => {
             if(!currentUser) return null;
@@ -34571,8 +34341,8 @@ if (!configured) {
             if(pw.length < 6){
                 throw new Error('Password minimal 6 karakter.');
             }
-            const existingUser = await findPublicUserByUsername(cleanUsername).catch(() => null);
-            if(existingUser){
+            const check = await accountRequest('available', { username: cleanUsername });
+            if(!check.available){
                 throw new Error(`Username "${cleanUsername}" sudah dipakai. Silakan pilih username lain.`);
             }
             const emailLower = cleanEmail.toLowerCase();
@@ -34587,6 +34357,7 @@ if (!configured) {
             try {
                 window._amcPendingFreshLoginAt = Date.now();
                 const cred = await createUserWithEmailAndPassword(auth, cleanEmail, pw);
+                await claimUsername(cred.user, cleanUsername);
                 if(typeof resetAmcLoginNotificationBaseline === 'function'){
                     resetAmcLoginNotificationBaseline(cred.user.uid, { isOwner: ownerUids.includes(cred.user.uid) });
                 }
@@ -34606,7 +34377,7 @@ if (!configured) {
                     updatedAt: now
                 };
                 window._amcCurrentUsername = cleanUsername;
-                await Promise.allSettled([
+                await Promise.all([
                     update(ref(db, `users/${cred.user.uid}/profile`), initialProfile),
                     syncUserToPublicDirectory(cred.user, initialProfile)
                 ]);
@@ -34624,11 +34395,9 @@ if (!configured) {
             if(!pw) throw new Error('Masukkan password akun kamu.');
             let loginEmail = rawId;
             if(!rawId.includes('@')){
-                const matched = await findPublicUserByUsername(rawId).catch(() => null);
-                if(!matched?.email){
-                    throw new Error('Username belum terdaftar atau tidak ditemukan. Coba masuk menggunakan alamat email.');
-                }
-                loginEmail = String(matched.email).trim();
+                const matched = await accountRequest('login', { username: rawId, password: pw });
+                if(!matched.email) throw new Error('Username atau password salah.');
+                loginEmail = matched.email;
             }
             try {
                 window._amcPendingFreshLoginAt = Date.now();
@@ -34647,19 +34416,11 @@ if (!configured) {
         sendPasswordReset: async (identifier) => {
             const rawId = String(identifier || '').trim();
             if(!rawId) throw new Error('Masukkan email atau username akun kamu.');
-            let targetEmail = rawId;
-            if(!rawId.includes('@')){
-                const matched = await findPublicUserByUsername(rawId).catch(() => null);
-                if(!matched?.email){
-                    throw new Error('Username tidak ditemukan. Masukkan alamat email yang terdaftar untuk reset password.');
-                }
-                targetEmail = String(matched.email).trim();
-            }
+            if(!rawId.includes('@')) return accountRequest('reset', { username: rawId });
             try {
-                await sendPasswordResetEmail(auth, targetEmail);
-                return targetEmail;
+                await sendPasswordResetEmail(auth, rawId);
             } catch(err) {
-                throw new Error(mapFirebaseAuthError(err));
+                if(err.code !== 'auth/user-not-found') throw new Error(mapFirebaseAuthError(err));
             }
         },
         logout: async () => {
@@ -34683,6 +34444,7 @@ if (!configured) {
             const currentProfile = currentSnap && currentSnap.exists() ? (currentSnap.val() || {}) : {};
             const username = String(profile?.username || currentProfile.username || window._amcCurrentUsername || '').trim();
             const authMethod = currentProfile.authMethod || (user.providerData?.[0]?.providerId === 'password' ? 'email_password' : 'google');
+            if(username && user.email) await claimUsername(user, username);
             const updatedProfile = {
                 name: String(profile?.name || '').trim(),
                 username,
@@ -34774,15 +34536,18 @@ if (!configured) {
                 updatedAt: clearedAt
             });
         },
-        recordReferralVisit: async (code) => {
-            const normalized = normalizeReferralCode(code);
-            if(!normalized) return;
-            try {
-                await runTransaction(ref(db, `referral_codes/${normalized}/clicks`), cur => Number(cur || 0) + 1);
-            } catch(e){}
-            try {
-                await runTransaction(ref(db, `catalog_overrides/__ref_clicks/${normalized}/clicks`), cur => Number(cur || 0) + 1);
-            } catch(e){}
+        ownReferralStats: async code => {
+            const user = requireUser();
+            const mine = (await get(ref(db, `users/${user.uid}/referral/ownCode`))).val();
+            if(mine !== code) return null;
+            return (await get(ref(db, `referral_codes/${code}`))).val();
+        },
+        voucherCount: async (code, increment = false) => {
+            const user = requireUser();
+            if(!/^[A-Z0-9_-]{1,64}$/.test(code)) throw new Error('Kode voucher tidak valid.');
+            const target = ref(db, `voucher_counts/${user.uid}/${code}`);
+            if(increment) return runTransaction(target, n => Number(n || 0) + 1);
+            return Number((await get(target)).val() || 0);
         },
         applyReferralCode: async (code) => {
             const user = requireUser();
@@ -34847,23 +34612,8 @@ if (!configured) {
                     }
                 }
             }
-            const makeCode = () => {
-                if(typeof window.generateDepositCode === 'function') return window.generateDepositCode();
-                const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-                let s = '';
-                for(let i = 0; i < 4; i++) s += chars.charAt(Math.floor(Math.random() * chars.length));
-                return `AMC-DP-${s}`;
-            };
-            let depositId = makeCode();
-            for(let attempt = 0; attempt < 5; attempt++){
-                try {
-                    const existingSnap = await get(ref(db, `deposits/${depositId}`));
-                    if(!existingSnap.exists()) break;
-                    depositId = makeCode();
-                } catch(e) {
-                    break;
-                }
-            }
+            // Avoid probing another customer's deposit. Creation is guarded by !data.exists().
+            const depositId = 'AMC-DP-' + crypto.randomUUID().replaceAll('-', '').slice(0,16).toUpperCase();
             const now = new Date().toISOString();
             const payload = {
                 id: depositId,
@@ -34880,17 +34630,10 @@ if (!configured) {
                 createdAt: now,
                 updatedAt: now
             };
-            await Promise.allSettled([
-                update(ref(db, `deposits/${depositId}`), payload),
-                update(ref(db, `user_deposits/${user.uid}/${depositId}`), payload),
-                update(ref(db, `users/${user.uid}/profile`), {
-                    name: payload.userName,
-                    email: payload.email,
-                    wa: payload.wa,
-                    photoURL: user.photoURL || '',
-                    updatedAt: now
-                })
-            ]);
+            await update(ref(db), {
+                [`deposits/${depositId}`]: payload,
+                [`user_deposits/${user.uid}/${depositId}`]: payload
+            });
             if(payload.referredByUid){
                 const depMemberPatch = {
                     uid: user.uid,
@@ -34957,7 +34700,6 @@ if (!configured) {
             const m2 = s2 && s2.exists() ? (s2.val() || {}) : {};
             const merged = { ...m2, ...m1 };
             renderReferralMembersList(merged);
-            await autoCreditUnclaimedReferralRewards(user.uid, merged);
         },
         saveUserOrder: async (order) => {
             const user = requireUser();
@@ -34988,17 +34730,6 @@ if (!configured) {
                 customerEmail: fullBuyerEmail,
                 createdAt: now
             });
-        },
-        saveLeaderboardOrder: async (item) => {
-            try {
-                requireUser();
-                const orderId = String(item?.orderId || '').trim().toUpperCase().replace(/\s+/g, '');
-                if(!orderId || !item || typeof item !== 'object') return false;
-                await update(ref(db, `leaderboard_orders/${orderId}`), { ...item, orderId });
-                return true;
-            } catch(err) {
-                return false;
-            }
         },
         savePaidOrderTracking: async (order, trackingKey) => {
             const user = requireUser();
@@ -35044,12 +34775,6 @@ if (!configured) {
                 } },
                 { name: 'user_orders', isCore: true, path: `user_orders/${user.uid}/${orderId}`, data: payload }
             ];
-            if(typeof window.leaderboardOrderFromPayload === 'function'){
-                const lbItem = window.leaderboardOrderFromPayload(orderId, payload);
-                if(lbItem?.orderId && lbItem?.customerKey){
-                    opEntries.push({ name: 'leaderboard_orders', isCore: false, path: `leaderboard_orders/${orderId}`, data: lbItem });
-                }
-            }
             if(payload.orderType === 'topup_game' || payload.gameData?.type === 'topup_game'){
                 const ownerGamePayload = window.buildOwnerGameOrderPayload ? window.buildOwnerGameOrderPayload(payload) : payload;
                 opEntries.push({ name: 'game_orders_by_code', isCore: true, path: `game_orders_by_code/${orderId}`, data: ownerGamePayload });
@@ -35281,7 +35006,7 @@ if (!configured) {
         },
         saveServiceOverride: async (serviceId, patch) => {
             requireOwner();
-            if(serviceId === '__product_order') return update(ref(db, 'service_overrides/__product_order'), patch);
+            if(['__product_order','__bundling_config','__flash_sale'].includes(serviceId)) return update(ref(db, 'service_overrides/' + serviceId), patch);
             await update(ref(db), window.AMCCatalog.changes(serviceId,null,patch));
         },
         saveOptionOverride: async (serviceId, optionId, patch) => {
@@ -35641,11 +35366,6 @@ function buyerKey() {
     return simpleHash(n + '|' + w + '|' + e);
 }
 
-// Firebase path untuk tracking
-function usagePath(code, key) {
-    return `${FB_URL}/voucher_usage/${code}/${key}.json`;
-}
-
 var activeVoucher = window.activeVoucher || null;   // { code, pct }
 let originalPrice = 0;      // harga sebelum diskon
 
@@ -35703,12 +35423,7 @@ async function applyVoucher() {
     btn.textContent = '...';
 
     try {
-        // Cek usage di Firebase
-        const key  = buyerKey();
-        const resp = await fetch(usagePath(code, key));
-        const data = await resp.json();
-        const usedCount = data && data.count ? data.count : 0;
-
+        const usedCount = await window.AMCFirebaseAccount.voucherCount(code);
         const maxUse = Number(voucher.maxUse || 3);
         if (usedCount >= maxUse) {
             setVoucherMsg(`Voucher ini sudah mencapai batas penggunaan untuk akun Anda (maks. ${maxUse}×).`, 'err');
@@ -35795,19 +35510,7 @@ function resetDiskon() {
 // Catat penggunaan voucher ke Firebase setelah konfirmasi bayar
 async function recordVoucherUsage(code) {
     try {
-        const key  = buyerKey();
-        const path = usagePath(code, key);
-        const resp = await fetch(path);
-        const data = await resp.json();
-        const newCount = (data && data.count ? data.count : 0) + 1;
-        const n = document.getElementById('inputName').value.trim();
-        const w = document.getElementById('inputWa').value.trim();
-        const e = document.getElementById('inputEmail').value.trim();
-        await fetch(path, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ count: newCount, nama: n, wa: w, email: e, lastUsed: new Date().toISOString() })
-        });
+        await window.AMCFirebaseAccount.voucherCount(code, true);
     } catch(err) { console.warn('Gagal catat usage voucher:', err); }
 }
 </script>
@@ -36544,26 +36247,6 @@ async function publishLatestTransactionFeed(orderId, payload = {}){
         if(typeof isOwnerLeaderboardOrder === 'function' && isOwnerLeaderboardOrder(feedRecord)) return;
         window.pushRealtimeLatestBuyer(feedRecord);
 
-        const fbBase = String(FB_URL || '').replace(/\/+$/, '');
-        if(!fbBase) return;
-        let authQuery = '';
-        try {
-            const tok = typeof getActiveFirebaseIdToken === 'function' ? await getActiveFirebaseIdToken().catch(() => '') : '';
-            if(tok) authQuery = `?auth=${encodeURIComponent(tok)}`;
-        } catch(e) {}
-        const url = `${fbBase}/service_overrides/__latest_transactions/${encodeURIComponent(cleanId)}.json`;
-        let res = await fetch(`${url}${authQuery}`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(feedRecord)
-        }).catch(() => null);
-        if((!res || !res.ok) && authQuery){
-            await fetch(url, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(feedRecord)
-            }).catch(() => null);
-        }
     } catch(err) {
         console.warn('Live feed transaksi gagal dipublikasikan:', err);
     }
@@ -36662,32 +36345,12 @@ async function refreshLatestBuyersFeed(force = false){
     latestBuyersFetchBusy = true;
     latestBuyersLastFetch = Date.now();
     try {
-        const fbBase = String(FB_URL || '').replace(/\/+$/, '');
-        let authQuery = '';
-        try {
-            const tok = typeof getActiveFirebaseIdToken === 'function' ? await getActiveFirebaseIdToken().catch(() => '') : '';
-            if(tok) authQuery = `?auth=${encodeURIComponent(tok)}`;
-        } catch(e) {}
-        const sep = authQuery ? '&' : '?';
-        const safeJson = async (path, useAuth = false) => {
-            const url = useAuth && authQuery
-                ? `${fbBase}/${path}.json${authQuery}${sep}ts=${Date.now()}`
-                : `${fbBase}/${path}.json?ts=${Date.now()}`;
-            let res = await fetch(url, { cache: 'no-store' }).catch(() => null);
-            if((!res || !res.ok) && useAuth && authQuery){
-                res = await fetch(`${fbBase}/${path}.json?ts=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
-            }
-            return res && res.ok ? res.json().catch(() => null) : null;
-        };
-
+        if(!window.AMCOwnerLoggedIn || !window.AMCFirebaseOwner?.readPath) return;
         const [liveFeedRes, ordersRes, lbRes, usersRes, soUsersRes] = await Promise.all([
-            safeJson('service_overrides/__latest_transactions', false),
-            // Guests use the public transaction feed. Private collections reject anonymous reads.
-            authQuery ? safeJson('orders_by_code', true) : null,
-            safeJson('leaderboard_orders', true),
-            safeJson('catalog_overrides/__users', true),
-            safeJson('service_overrides/__users', false)
-        ]);
+            'service_overrides/__latest_transactions', 'orders_by_code', 'leaderboard_orders',
+            'catalog_overrides/__users', 'service_overrides/__users'
+        ].map(path => window.AMCFirebaseOwner.readPath(path)));
+        if(!window.AMCOwnerLoggedIn) return;
         if(soUsersRes && typeof soUsersRes === 'object' && !soUsersRes.error){
             window._amcPublicUsersCache = { ...(window._amcPublicUsersCache || {}), ...soUsersRes };
         }
@@ -37593,25 +37256,6 @@ async function saveLeaderboardOrder(orderId, payload = {}){
         const item = leaderboardOrderFromPayload(orderId, payload);
         if(!item.orderId || !item.customerKey || isOwnerLeaderboardOrder(item)) return;
         writeLocalLeaderboardCache(item);
-        let savedViaSdk = false;
-        if(currentUser && typeof window.AMCFirebaseAccount?.saveLeaderboardOrder === 'function'){
-            savedViaSdk = await window.AMCFirebaseAccount.saveLeaderboardOrder(item).catch(() => false);
-        }
-        if(!savedViaSdk){
-            let authQuery = '';
-            if(currentUser && typeof currentUser.getIdToken === 'function'){
-                const token = await currentUser.getIdToken().catch(() => '');
-                if(token) authQuery = `?auth=${encodeURIComponent(token)}`;
-            }
-            const res = await fetch(`${FB_URL}/leaderboard_orders/${encodeURIComponent(item.orderId)}.json${authQuery}`, {
-                method:'PUT',
-                headers:{'Content-Type':'application/json'},
-                body: JSON.stringify(item)
-            });
-            if(!res.ok){
-                console.warn(`Leaderboard REST write ditolak (${res.status}), menggunakan cache lokal & sinkronisasi owner.`);
-            }
-        }
         await loadDashboardLeaderboard();
     } catch(err) {
         console.warn('Leaderboard customer gagal disimpan:', err);
@@ -38348,6 +37992,6 @@ if ('serviceWorker' in navigator) {
 
 <script src="./amc-theme.js?v=20261219" defer></script>
 <link rel="stylesheet" href="./amc-reseller.css?v=20261220-wallet2">
-<script src="./amc-reseller.js?v=20261220-mitra100" data-api-base="https://api.amc.web.id" data-docs-url="https://docs.amc.web.id" defer></script>
+<script src="./amc-reseller.js?v=20261220-strict1" data-api-base="https://api.amc.web.id" data-docs-url="https://docs.amc.web.id" defer></script>
 <script src="./amc-seasonal.js?v=20261219" data-amc-site="amc-order" defer></script>
 </body></html>
