@@ -22188,6 +22188,20 @@ function referralInitials(name, email){
     return initials.toUpperCase().replace(/[^A-Z0-9]/g, '') || 'US';
 }
 
+async function claimReferralOnServer(user, code, device){
+    try {
+        const res = await fetch('https://pay.amc.web.id/api/v1/referral/claim', {
+            method:'POST', cache:'no-store', redirect:'error', credentials:'omit',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await user.getIdToken() },
+            body: JSON.stringify({ code, device_id: device }), signal: AbortSignal.timeout(8000)
+        });
+        const data = await res.json().catch(() => ({}));
+        if(res.ok) return { ok: true };
+        if([400,403,404,409].includes(res.status)) return { ok: false, error: data.error };
+    } catch {}
+    return null;
+}
+
 async function accountRequest(action, data, user = null){
     const headers = { 'Content-Type': 'application/json' };
     if(user) headers.Authorization = 'Bearer ' + await user.getIdToken();
@@ -25026,6 +25040,10 @@ if (!configured) {
             ]);
             if(central || AMCReferral.deposited(deposits.val())) throw Error(AMCReferral.depositMessage);
             if(currentUser?.uid !== user.uid) throw Error('Sesi akun berubah.');
+            // Pemeriksaan anti-abuse server (IP, perangkat, email) di amc-pay. Penolakan 4xx menghentikan klaim;
+            // gangguan jaringan/5xx tidak memblokir alur lama.
+            const verdict = await claimReferralOnServer(user, code, device);
+            if(verdict && !verdict.ok) throw Error(verdict.error || 'Kode referral belum bisa dipakai.');
             const now = new Date().toISOString();
             const result = await runTransaction(target, current => {
                 if(AMCReferral.used(current) || current?.hasDeposited || current?.firstDepositAt || current?.ownCode === code) return;
