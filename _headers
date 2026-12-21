@@ -1,0 +1,6 @@
+# Bump the version in index.html whenever either stylesheet changes.
+/order-core.css
+  Cache-Control: public, max-age=604800
+
+/order-theme.css
+  Cache-Control: public, max-age=604800
