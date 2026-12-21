@@ -67,8 +67,6 @@
       '.summary-card',
       '.game-profile-card',
       '.owner-panel',
-      '.referral-stat-item',
-      '.referral-stat-card',
       '.desktop-sidebar-user',
       '.banner-inner',
       '.modal-card',

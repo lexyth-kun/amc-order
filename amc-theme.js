@@ -204,7 +204,7 @@
   var BLOB_SEL = [
     '.header-icon-btn', '.owner-login-icon', '.install-app-btn',
     '.cat-tab', '.page-tab', '.desktop-nav-btn', '.owner-tool-tab',
-    '.amc-studio-pill', '.amc-muse-chip', '.quick-amount', '.amc-arcade-tab', '.user-filter-pill',
+    '.amc-studio-pill', '.amc-muse-chip', '.quick-amount', '.user-filter-pill',
     '.order-type-pill', '.order-pay-pill', '.warranty-filter-btn', '.amc-auth-tab',
     '.amc-auth-submit-btn', '.deposit-tab-btn', '.mobile-order-choice-btn', '.amc-notif-scope-pill',
     '.amc-chime-pill', '.amc-crisp-nav-btn', '.amc-crisp-icon-btn',

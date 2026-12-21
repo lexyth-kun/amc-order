@@ -106,13 +106,8 @@ html[data-theme="dark"] .mutasi-search-input{background:#0d121c;border:1.5px sol
 html[data-theme="dark"] .mutasi-row{border-bottom:1px solid rgba(34,78,101,0.4)}
 html[data-theme="dark"] .mutasi-badge.masuk{background:#0e2f1f;color:#84f5d2;border:1px solid #287954}
 html[data-theme="dark"] .mutasi-badge.keluar{background:#2a0c0c;color:#ed8d8d;border:1px solid #5a1e1e}
-html[data-theme="dark"] .referral-stat-item{background:rgba(13,18,28,0.84);border:1px solid rgba(34,78,101,0.78)}
-html[data-theme="dark"] .referral-stat-item .stat-icon{background:#0c1f2b;border:1px solid #224e65;color:#84cff5}
 html[data-theme="dark"] .layanan-favorit-item{border-bottom:1px solid rgba(34,78,101,0.4)}
 html[data-theme="dark"] .layanan-id-badge{color:#84cff5;background:#0c1f2b;border:1px solid #1a314f}
-html[data-theme="dark"] .referral-stat-card{background:rgba(13,18,28,0.84);border:1px solid rgba(34,78,101,0.78)}
-html[data-theme="dark"] .referral-member-card{background:rgba(13,18,28,0.82);border:1px solid rgba(34,78,101,0.72)}
-html[data-theme="dark"] .referral-avatar-mini{color:#84cff5;background:#0c1f2b;border:1px solid #224e65}
 html[data-theme="dark"] [class*="text-emerald"]{color:#84cff5 !important}
 html[data-theme="dark"] [class*="border-emerald"]{border-color:#224e65 !important}
 html[data-theme="dark"] [class*="bg-emerald"]{background-color:#102837 !important}
@@ -210,22 +205,6 @@ html[data-theme="dark"] #waLiveSwitcherWrap[data-mode="cs"] .amc-wa-bubble-tail 
   border-top-color:rgba(52,211,153,0.62);
   border-right-color:rgba(52,211,153,0.62);
 }
-html[data-theme="dark"] #amcGameArena{background:radial-gradient(circle at 18% 16%,rgba(56,189,248,0.22),transparent 48%),radial-gradient(circle at 86% 24%,rgba(251,191,36,0.16),transparent 44%),linear-gradient(180deg,#0c4a6e 0%,#075985 45%,#0f172a 100%)}
-html[data-theme="dark"] .amc-catcher-paddle{border:2px solid #19374b}
-html[data-theme="dark"] .amc-catcher-paddle.is-magnet{color:#b4c2e4}
-html[data-theme="dark"] .amc-mem-face-front{background:linear-gradient(155deg,rgba(14,165,233,0.28),rgba(15,23,42,0.78));border:2px solid rgba(125,211,252,0.42)}
-html[data-theme="dark"] .amc-mem-card:hover .amc-mem-face-front{border-color:rgba(34,78,101,0.85);background:linear-gradient(155deg,rgba(56,189,248,0.36),rgba(15,23,42,0.72))}
-html[data-theme="dark"] .amc-mem-face-back{background:#0d121c;color:#b4c2e4}
-html[data-theme="dark"] .amc-mem-card.is-matched .amc-mem-face-back{background:linear-gradient(180deg,#0e2f1f 0%,#0d121c 100%)}
-html[data-theme="dark"] .amc-arcade-tab{background:#0d121c;color:#c3cddb;border:1.5px solid #263549}
-html[data-theme="dark"] .amc-arcade-tab:hover{background:#0c1f2b}
-html[data-theme="dark"] .amc-arcade-tab-ico{background:rgba(14,165,233,0.1);color:#84cff5}
-html[data-theme="dark"] .amc-arcade-tab.is-active .amc-arcade-tab-ico{background:rgba(13,18,28,0.22)}
-html[data-theme="dark"] .amc-mission-check{background:#1c2736;color:#a7b1bf}
-html[data-theme="dark"] .amc-arcade-tab.is-active .amc-mission-check{background:rgba(13,18,28,0.22)}
-html[data-theme="dark"] .amc-mission-check.is-done{background:#14452c !important;color:#84f5d5 !important}
-html[data-theme="dark"] .amc-game-touch-btn{background:#0c1f2b;border:1.5px solid #224e65;color:#84cdf5}
-html[data-theme="dark"] .amc-game-touch-btn:active{background:#183f54}
 html[data-theme="dark"] .amc-studio-split{background:rgba(13,18,28,0.94);border:1.5px solid rgba(34,78,101,0.9)}
 html[data-theme="dark"] .amc-studio-panel{background:rgba(13,18,28,0.96)}
 html[data-theme="dark"] .amc-studio-search-input{background:#0f1923;border:1.5px solid #263549;color:#b4c2e4}

@@ -1,0 +1,155 @@
+#referralPane, #amcInviteBanner {
+    --ref-ink: #102d44;
+    --ref-muted: #456176;
+    --ref-accent: #03699e;
+    --ref-line: #cce5f3;
+    --ref-surface: #fff;
+    --ref-tint: #edf8ff;
+    color: var(--ref-ink);
+    line-height: 1.55;
+    font-size: 14px;
+}
+html[data-theme="dark"] :is(#referralPane, #amcInviteBanner) {
+    --ref-ink: #eef8ff;
+    --ref-muted: #b8cada;
+    --ref-accent: #81d6ff;
+    --ref-line: #22465c;
+    --ref-surface: #0d1926;
+    --ref-tint: #112e42;
+}
+#referralPane [hidden], #amcInviteBanner[hidden] { display: none; }
+#amcInviteBanner {
+    background: var(--ref-tint);
+    border-bottom: 1px solid var(--ref-line);
+    color: var(--ref-accent);
+    padding: 4px 12px 4px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 600;
+}
+#amcInviteBanner button { flex: none; width: 44px; height: 44px; display: grid; place-items: center; }
+#amcInviteCode { overflow-wrap: anywhere; font-weight: 800; }
+@media (min-width: 1024px) { #amcInviteBanner { margin-left: 304px; } }
+body:has(#referralPane:not(.hidden)) #bannerSlider { display: none; }
+.ref-wrap { max-width: 1100px; margin-inline: auto; display: grid; gap: 18px; }
+.ref-wrap :is(h2,h3), #refClaimLabel { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 16px; letter-spacing: -.025em; }
+.ref-wrap svg, #amcInviteBanner svg { width: 19px; height: 19px; flex: none; }
+.ref-wrap h3 svg { color: var(--ref-accent); }
+.ref-hero, .ref-panel { border: 1px solid var(--ref-line); background: var(--ref-surface); border-radius: 20px; }
+.ref-hero { display: grid; grid-template-columns: minmax(230px, 32%) 1fr; overflow: hidden; }
+.ref-balance {
+    background: linear-gradient(115deg, #074874, #026eaa);
+    color: white;
+    display: grid;
+    align-content: center;
+    padding: clamp(20px, 2vw, 32px);
+}
+.ref-balance h2 { font-size: 14px; }
+.ref-balance strong { font-size: clamp(30px, 3vw, 44px); letter-spacing: -.05em; font-weight: 800; line-height: 1.25; margin: 8px 0; overflow-wrap: anywhere; }
+.ref-balance p { color: #d4f2ff; font-size: 13px; }
+.ref-benefits, .ref-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.ref-benefits { align-items: center; padding-block: 22px; }
+.ref-benefits > div { padding-inline: clamp(18px,2vw,32px); }
+.ref-benefits > div + div { border-inline-start: 1px dashed var(--ref-line); }
+.ref-benefits h3, .ref-progress h3 { color: var(--ref-accent); font-size: clamp(18px,1.6vw,24px); line-height: 1.3; }
+.ref-benefits p { margin-top: 6px; }
+.ref-note, .ref-panel p, .ref-benefits p, .ref-records { color: var(--ref-muted); }
+.ref-note { font-size: 12px; line-height: 1.65; margin: -5px 3px 2px; }
+.ref-grid { gap: 18px; }
+.ref-panel { min-width: 0; padding: 22px; }
+.ref-panel h3, .ref-panel b { color: var(--ref-ink); }
+#profileReferralCode { margin: 10px 0 14px; color: var(--ref-accent); font-weight: 700; overflow-wrap: anywhere; user-select: all; }
+.ref-actions, #referralClaim { display: flex; align-items: center; gap: 10px; }
+.ref-btn, #profileReferralInput {
+    padding: 10px 16px;
+    border-radius: 12px;
+    min-height: 46px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+}
+.ref-btn { color: #fff; background: #03699e; font-size: 13px; font-weight: 800; }
+.ref-btn:hover { background: #07547d; }
+.ref-wa { background: #09704f; }
+.ref-wa:hover { background: #055439; }
+.ref-btn:disabled { opacity: .68; cursor: wait; }
+.ref-wrap :focus-visible, #amcInviteBanner button:focus-visible { outline: 3px solid var(--ref-accent); outline-offset: 3px; }
+.ref-progress { background: var(--ref-tint); }
+.ref-progress p { margin-top: 4px; }
+#referralProgress { display: grid; grid-template-columns: repeat(10,1fr); gap: 4px; margin: 18px 0 12px; }
+#referralProgress span { background: var(--ref-surface); border: 1px solid var(--ref-line); border-radius: 4px; height: 14px; }
+#referralProgress .ref-filled { background: var(--ref-accent); border-color: var(--ref-accent); }
+#referralProgressDetail, #profileReferralState { font-size: 13px; }
+#referralClaim { justify-content: space-between; gap: 14px; }
+#profileReferralInput { min-width: 0; width: 100%; max-width: 260px; background: var(--ref-tint); color: var(--ref-ink); border: 1px solid var(--ref-muted); font-size: 16px; }
+#profileReferralInput::placeholder { color: var(--ref-muted); }
+.ref-records h3 { margin-bottom: 12px; }
+.ref-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-block: 12px; border-top: 1px solid var(--ref-line); }
+.ref-row > div { overflow-wrap: anywhere; }
+.ref-row small { display: block; margin-top: 2px; }
+.ref-badge { font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 30px; color: #475569; background: #eef2f6; white-space: nowrap; }
+.ref-badge.ref-active { background: #d1fae5; color: #066348; }
+html[data-theme="dark"] .ref-badge { background: #263345; color: #e2e8f0; }
+html[data-theme="dark"] .ref-active { background: #0a4339; color: #91f5cd; }
+.ref-amount { white-space: nowrap; color: var(--ref-accent); font-weight: 800; }
+#amcReferralToast {
+    position: fixed; inset: auto 0 100px; margin: auto; width: max-content; max-width: calc(100% - 32px);
+    z-index: 100010; background: #0b3858; color: white; border-radius: 14px; padding: 12px 18px;
+    font-size: 14px; font-weight: 700; pointer-events: none; box-shadow: 0 6px 18px #071f3833;
+}
+#amcReferralToast:empty { display: none; }
+@media (max-width: 800px), (min-width: 1024px) and (max-width: 1180px) {
+    .ref-hero, .ref-grid { grid-template-columns: minmax(0,1fr); }
+    .ref-wrap, .ref-grid { gap: 14px; }
+    .ref-panel { padding: 18px; }
+    .ref-benefits { padding-block: 18px; font-size: 13px; align-items: start; }
+    .ref-benefits h3 { font-size: 17px; }
+    .ref-benefits > div { padding-inline: 14px; }
+    #referralClaim { align-items: stretch; flex-direction: column; }
+    #profileReferralInput { max-width: none; }
+    #referralPane { padding-top: 16px; padding-bottom: 96px; }
+}
+@media (max-width: 470px) {
+    #referralShare { flex-wrap: wrap; gap: 8px; }
+    #referralShare .ref-btn { flex: auto; padding-inline: 9px; font-size: 12px; gap: 5px; }
+    #referralShare svg { width: 16px; }
+    .ref-note { font-size: 12px; }
+    .ref-balance strong { margin: 4px 0; }
+}
+
+/* Keep the submit button in view on short screens and the support links clear of the meter. */
+@media (max-width: 879px) {
+    .amc-auth-gate-card:has(#amcAuthRegisterPanel:not(.hidden)) .amc-auth-stage {
+        min-height: 0;
+        flex-direction: row;
+        align-items: center;
+        padding-inline: 12px;
+    }
+    .amc-auth-gate-card:has(#amcAuthRegisterPanel:not(.hidden)) .amc-auth-stage-top { padding: 0; }
+    .amc-auth-gate-card:has(#amcAuthRegisterPanel:not(.hidden)) .amc-auth-mood-badge { display: none; }
+    .amc-auth-gate-card:has(#amcAuthRegisterPanel:not(.hidden)) .amc-auth-stage-canvas { max-width: 96px; }
+    #amcRegReferral::placeholder { font-size: 12px; }
+}
+@media (max-width: 1023px) {
+    #referralPane:not(.hidden) ~ #waLiveSwitcherWrap {
+        position: relative !important;
+        inset: auto !important;
+        display: flex;
+        justify-content: flex-end;
+        margin: 0 18px 16px;
+    }
+    #referralPane { padding-bottom: 24px; }
+}
+@media (max-width: 470px) {
+    .ref-balance { padding: 15px 18px; }
+    .ref-balance p { display: none; }
+    .ref-benefits { padding-block: 14px; }
+    .ref-panel { padding: 15px; }
+    .ref-wrap, .ref-grid { gap: 12px; }
+    #profileReferralCode { margin-block: 7px 12px; }
+    #referralProgress { margin-block: 12px 8px; }
+}
