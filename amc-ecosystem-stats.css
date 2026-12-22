@@ -1,0 +1,69 @@
+#amcEcosystemStats {
+    --eco-ink: #0f172a;
+    --eco-muted: #475569;
+    --eco-accent: #0369a1;
+    --eco-line: #cfe8f7;
+    --eco-surface: #fff;
+    --eco-tint: #f0f9ff;
+    --eco-shimmer: #dbeffb;
+    color: var(--eco-ink);
+}
+html[data-theme="dark"] #amcEcosystemStats {
+    --eco-ink: #eef8ff;
+    --eco-muted: #b1c3d3;
+    --eco-accent: #84cff5;
+    --eco-line: #224e65;
+    --eco-surface: #0d1622;
+    --eco-tint: #0c1f2b;
+    --eco-shimmer: #18364a;
+}
+#amcEcosystemStats [hidden] { display: none; }
+
+.eco-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px 16px; flex-wrap: wrap; margin-bottom: 14px; }
+.eco-head h3 { font-size: 16px; font-weight: 800; line-height: 1.4; }
+.eco-head p { margin-top: 2px; font-size: 12px; line-height: 1.5; color: var(--eco-muted); }
+.eco-status { display: flex; align-items: center; gap: 8px; min-height: 22px; }
+
+.eco-cards { display: grid; grid-template-columns: 1fr 1fr 1.35fr; gap: 12px; }
+/* Subgrid keeps the numbers level when one label wraps. */
+.eco-card { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; min-width: 0; padding: 14px 16px; border: 1px solid var(--eco-line); border-radius: 16px; background: var(--eco-surface); }
+.eco-card dt { display: flex; align-items: center; gap: 7px; min-height: 23px; font-size: 12px; font-weight: 700; line-height: 1.4; color: var(--eco-muted); }
+.eco-card dt svg { flex: none; width: 16px; height: 16px; color: var(--eco-accent); }
+.eco-live { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; padding: 2px 8px; border: 1px solid var(--eco-line); border-radius: 999px; background: var(--eco-tint); color: var(--eco-accent); font-size: 11px; font-weight: 800; }
+.eco-value { margin-top: 6px; font-size: 24px; font-weight: 800; line-height: 1.3; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.eco-hint { margin-top: 2px; font-size: 12px; line-height: 1.45; color: var(--eco-muted); }
+#amcEcosystemStats [data-eco] { font-variant-numeric: tabular-nums; }
+
+.eco-toggle { display: none; }
+.eco-channels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 12px; padding: 12px 0; border-radius: 16px; background: var(--eco-tint); }
+.eco-channel { min-width: 0; padding-inline: 16px; font-size: 12px; line-height: 1.55; color: var(--eco-muted); }
+.eco-channel + .eco-channel { border-left: 1px solid var(--eco-line); }
+.eco-channel dt { font-weight: 800; color: var(--eco-ink); }
+.eco-channel dd { overflow-wrap: anywhere; }
+
+#amcEcosystemStats[data-state="loading"] [data-eco] { color: transparent; border-radius: 7px; background: var(--eco-shimmer); animation: ecoPulse 1.4s ease-in-out infinite; }
+@keyframes ecoPulse { 50% { opacity: .5; } }
+
+.eco-retry { min-height: 44px; padding: 0 14px; border: 1px solid var(--eco-line); border-radius: 12px; background: var(--eco-surface); color: var(--eco-accent); font-size: 12px; font-weight: 800; }
+#amcEcosystemStats button:focus-visible { outline: 3px solid var(--eco-accent); outline-offset: 2px; }
+
+@media (max-width: 639px) {
+    #amcEcosystemStats { padding: 14px; margin-bottom: 14px; border-radius: 18px; }
+    .eco-head { margin-bottom: 10px; }
+    .eco-head h3 { font-size: 14px; }
+    .eco-cards { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .eco-card { padding: 11px 12px; }
+    .eco-card:last-child { grid-column: 1 / -1; }
+    .eco-value { margin-top: 3px; font-size: 21px; }
+    .eco-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; margin-top: 6px; padding: 0 4px; color: var(--eco-accent); font-size: 12px; font-weight: 800; }
+    .eco-toggle svg { width: 16px; height: 16px; transition: transform .2s ease; }
+    .eco-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+    .eco-toggle[aria-expanded="false"] + .eco-channels { display: none; }
+    .eco-channels { grid-template-columns: 1fr 1fr; gap: 12px 0; margin-top: 2px; }
+    .eco-channel { padding-inline: 12px; }
+    .eco-channel:nth-child(odd) { border-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    #amcEcosystemStats [data-eco] { animation: none; }
+    .eco-toggle svg { transition: none; }
+}

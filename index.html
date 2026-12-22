@@ -56,6 +56,8 @@
 <link rel="stylesheet" href="./order-mobile.css?v=20261219">
 <link rel="stylesheet" href="./amc-referral.css?v=20261221">
 <script src="./amc-referral.js?v=20261221" defer></script>
+<link rel="stylesheet" href="./amc-ecosystem-stats.css?v=20261222">
+<script src="./amc-ecosystem-stats.js?v=20261222" defer></script>
 </head>
 <body class="min-h-screen text-slate-800 pb-28 selection:bg-sky-200">
 
@@ -973,6 +975,64 @@
         <div id="flashSaleCardsScroll" class="fs-scroll">
             <!-- Dynamically populated -->
         </div>
+    </section>
+
+    <!-- ── STATISTIK EKOSISTEM AMC (WEBSITE + BOT + ARSIP MANUAL) ── -->
+    <section id="amcEcosystemStats" class="tracking-card mb-6" data-state="loading" aria-busy="true" aria-labelledby="ecoTitle">
+        <div class="eco-head">
+            <div>
+                <h3 id="ecoTitle">Statistik Ekosistem AMC</h3>
+                <p>Gabungan website, bot, dan arsip penjualan manual.</p>
+            </div>
+            <div class="eco-status">
+                <p class="eco-status-text">Memuat data</p>
+                <button type="button" class="eco-retry interactable" hidden>Muat ulang</button>
+            </div>
+        </div>
+        <dl class="eco-cards">
+            <div class="eco-card">
+                <dt><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"></circle><path d="M2 21a7 7 0 0 1 14 0"></path><path d="M16 4.2a4 4 0 0 1 0 7.6"></path><path d="M18.5 15a7 7 0 0 1 3.5 6"></path></svg>Total Pengguna</dt>
+                <dd class="eco-value"><span data-eco="totals.users">000</span></dd>
+                <dd class="eco-hint">Website + Bot Telegram + Bot WhatsApp</dd>
+            </div>
+            <div class="eco-card">
+                <dt><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12 2.5 2.5 4.5-5"></path></svg>Total Transaksi Sukses</dt>
+                <dd class="eco-value"><span data-eco="totals.orders_sold">000</span></dd>
+                <dd class="eco-hint">Semua kanal + arsip manual</dd>
+            </div>
+            <div class="eco-card">
+                <dt><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h13v4"></path><path d="M3 7v11a2 2 0 0 0 2 2h16V9H5a2 2 0 0 1-2-2Z"></path><path d="M17 14.5h.01"></path></svg>Total Nilai Transaksi<span class="eco-live" hidden><span class="latest-live-dot" aria-hidden="true"></span>Live</span></dt>
+                <dd class="eco-value"><span data-eco="totals.revenue_rp">000</span></dd>
+                <dd class="eco-hint">Nilai semua transaksi sukses</dd>
+            </div>
+        </dl>
+        <button type="button" class="eco-toggle interactable" aria-expanded="false" aria-controls="ecoChannels">Rincian per kanal<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+        <dl id="ecoChannels" class="eco-channels">
+            <div class="eco-channel">
+                <dt>Website</dt>
+                <dd><span data-eco="website.orders_sold">00</span> transaksi</dd>
+                <dd><span data-eco="website.revenue_rp">Rp 000</span></dd>
+                <dd><span data-eco="website.users">00</span> pengguna</dd>
+            </div>
+            <div class="eco-channel">
+                <dt>Bot Telegram</dt>
+                <dd><span data-eco="telegram.orders_sold">00</span> transaksi</dd>
+                <dd><span data-eco="telegram.revenue_rp">Rp 000</span></dd>
+                <dd><span data-eco="telegram.users">00</span> pengguna</dd>
+            </div>
+            <div class="eco-channel">
+                <dt>Bot WhatsApp</dt>
+                <dd><span data-eco="whatsapp.orders_sold">00</span> transaksi</dd>
+                <dd><span data-eco="whatsapp.revenue_rp">Rp 000</span></dd>
+                <dd><span data-eco="whatsapp.users">00</span> pengguna</dd>
+            </div>
+            <div class="eco-channel">
+                <dt>Arsip Manual <span class="whitespace-nowrap">(Pra-Bot)</span></dt>
+                <dd><span data-eco="manual_legacy.orders_sold">00</span> transaksi</dd>
+                <dd><span data-eco="manual_legacy.revenue_rp">Rp 000</span></dd>
+                <dd>Sebelum ada bot</dd>
+            </div>
+        </dl>
     </section>
 
     <!-- ── TRANSAKSI TERBARU LIVE ── -->
