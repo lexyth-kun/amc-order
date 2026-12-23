@@ -7,14 +7,14 @@ window.AMCReferral = (() => {
         'amc.web.id', 'mail.amc.web.id', 'tempmail.amc.web.id', 'mailinator.com',
         'guerrillamail.com', '10minutemail.com', 'yopmail.com', 'temp-mail.org', 'sharklasers.com'
     ]);
-    const deviceMessage = 'Kode referral tidak dapat digunakan dari perangkat yang sama.';
+    const deviceMessage = 'Kode referral tidak dapat digunakan dari perangkat yang sama. Akunmu tetap aktif dan bisa dipakai belanja.';
     const depositMessage = 'Kode referral hanya bisa dipakai sebelum deposit pertama.';
     const used = data => Boolean(data?.referredByUid || data?.referredByCode || data?.referredBy);
     const paid = status => ['paid','accepted','approved','success','sukses','completed','lunas'].includes(String(status).toLowerCase());
     const deposited = entries => Object.values(entries || {}).some(d => paid(d?.status));
     const money = amount => 'Rp' + Number(amount || 0).toLocaleString('id-ID');
     const claimed = new Set();
-    let noticeTimer, centralCheck;
+    let noticeTimer, centralCheck, seenUid = '';
     let historyReady = false;
     const centralDeposit = row => row?.entry_type === 'DEPOSIT' ||
         (['membership_deposit','deposit'].includes(row?.type) && paid(row.status));
@@ -30,6 +30,37 @@ window.AMCReferral = (() => {
         el('amcReferralToast').textContent = text;
         noticeTimer = setTimeout(() => { el('amcReferralToast').textContent = ''; }, 4000);
     }
+
+    // Setiap penolakan memberi langkah berikutnya: perbaiki kode, coba lagi, atau lanjut belanja.
+    function guide(err, code){
+        const shop = { label: 'Lanjut Belanja', run: () => setOrderTab('order-aplikasi') };
+        const admin = { label: 'Chat Admin', run: () => window.open('https://wa.me/6285117120101', '_blank', 'noopener,noreferrer') };
+        const back = label => ({ label, run: () => { setOrderTab('referral'); el('profileReferralInput').focus(); } });
+        const message = err.message || 'Kode referral belum bisa dipakai.';
+        const steps = {
+            code: [back('Perbaiki Kode'), shop],
+            reload: [{ label: 'Muat Ulang Halaman', run: () => location.reload() }, shop],
+            blocked: [shop, admin],
+            verify: [{ label: 'Kirim Email Verifikasi', run: () => void verify(code) }, shop],
+            used: [shop, { label: 'Kembali' }],
+        }[err.reason] || [{ label: 'Coba Lagi', run: () => void claim(current(), code) }, shop];
+        showCustomAlert('Kode Referral Belum Terpasang', message, steps);
+    }
+
+    async function verify(code){
+        const user = current();
+        const shop = { label: 'Lanjut Belanja', run: () => setOrderTab('order-aplikasi') };
+        try {
+            await window.AMCFirebaseAccount.sendVerification();
+            showCustomAlert('Cek Email Kamu', 'Link verifikasi dikirim ke ' + user.email + '. Buka linknya, lalu kembali ke sini. Cek folder spam kalau belum muncul.',
+                [{ label: 'Sudah Verifikasi, Pakai Kode', run: () => void claim(current(), code) }, shop]);
+        } catch {
+            showCustomAlert('Email Belum Terkirim', 'Tunggu sekitar satu menit, lalu coba lagi. Kode referralmu masih tersimpan.',
+                [{ label: 'Coba Lagi', run: () => void verify(code) }, shop]);
+        }
+    }
+
+    function fail(message, reason){ return Object.assign(Error(message), { reason }); }
 
     function deviceId(){
         let id = localStorage.getItem('amc_device_id');
@@ -69,20 +100,20 @@ window.AMCReferral = (() => {
     }
 
     async function validate(user, code, mine, inviter, reverse){
-        if(!normalize(code)) throw Error('Gunakan 3–24 huruf, angka, tanda hubung atau garis bawah.');
-        if(used(mine)) throw Error('Akun ini sudah memakai kode referral.');
-        if(mine.firstDepositAt || mine.hasDeposited || knownDeposit(user.uid)) throw Error(depositMessage);
-        if(!inviter?.uid) throw Error('Kode referral tidak ditemukan.');
-        if(inviter.uid === user.uid || normalize(mine.ownCode) === code) throw Error('Tidak bisa memakai kode referral sendiri.');
+        if(!normalize(code)) throw fail('Gunakan 3–24 huruf, angka, tanda hubung atau garis bawah.', 'code');
+        if(used(mine)) throw fail('Akun ini sudah memakai kode referral.', 'used');
+        if(mine.firstDepositAt || mine.hasDeposited || knownDeposit(user.uid)) throw fail(depositMessage, 'used');
+        if(!inviter?.uid) throw fail('Kode referral tidak ditemukan.', 'code');
+        if(inviter.uid === user.uid || normalize(mine.ownCode) === code) throw fail('Tidak bisa memakai kode referral sendiri.', 'blocked');
         if(reverse || inviter.referredByUid === user.uid || inviter.referredBy === user.uid ||
            (mine.ownCode && normalize(inviter.referredByCode) === normalize(mine.ownCode))){
-            throw Error('Kamu dan temanmu tidak bisa saling memakai kode referral.');
+            throw fail('Kamu dan temanmu tidak bisa saling memakai kode referral.', 'blocked');
         }
         const email = canonicalEmail(user.email);
-        if(!email || temporaryDomains.has(email.split('@')[1])) throw Error('Gunakan email pribadi untuk mengklaim referral.');
+        if(!email || temporaryDomains.has(email.split('@')[1])) throw fail('Gunakan email pribadi untuk mengklaim referral.', 'blocked');
         const info = await remember(user);
         if(!info) throw Error('Aktifkan penyimpanan browser untuk memakai kode referral.');
-        if(info.seen.includes(inviter.uid) || info.duplicate || email === canonicalEmail(inviter.email)) throw Error(deviceMessage);
+        if(info.seen.includes(inviter.uid) || info.duplicate || email === canonicalEmail(inviter.email)) throw fail(deviceMessage, 'blocked');
         return info.device;
     }
 
@@ -196,6 +227,11 @@ window.AMCReferral = (() => {
         render();
         const user = current();
         if(user && !el('referralClaim').hidden) void checkCentral(user, true).catch(() => {});
+        // Beri tahu server jaringan pengundang, agar akun lain di jaringan yang sama tidak bisa memakai kodenya.
+        if(user && seenUid !== user.uid){
+            seenUid = user.uid;
+            accountRequest('seen', {}, user).catch(() => { seenUid = ''; });
+        }
     }
 
     function sync(data){
@@ -287,7 +323,7 @@ window.AMCReferral = (() => {
         renderClaim();
         try {
             const code = normalize(raw);
-            if(!code) throw Error('Gunakan 3–24 huruf, angka, tanda hubung atau garis bawah.');
+            if(!code) throw fail('Gunakan 3–24 huruf, angka, tanda hubung atau garis bawah.', 'code');
             const result = await window.AMCFirebaseAccount.applyReferralCode(code);
             if(current()?.uid !== user.uid) return '';
             clear(pendingAtStart);
@@ -295,7 +331,10 @@ window.AMCReferral = (() => {
             notice('Kode ' + code + ' berhasil terhubung.');
             return code;
         } catch(err) {
-            if(current()?.uid === user.uid) notice(err.message || 'Kode referral belum bisa dipakai.');
+            if(current()?.uid === user.uid){
+                if(err.reason === 'blocked' || err.reason === 'used') clear(pendingAtStart);
+                guide(err, normalize(raw));
+            }
             return '';
         } finally {
             claimed.delete(user.uid);
@@ -332,7 +371,7 @@ window.AMCReferral = (() => {
         });
     }
 
-    return { capture, reset, show, sync, normalize, validate, deposited, used, depositMessage, checkCentral,
+    return { fail, capture, reset, show, sync, normalize, validate, deposited, used, depositMessage, checkCentral,
         pending, onboard, renderMembers,
         depositsReady(entries){
             const user = current();

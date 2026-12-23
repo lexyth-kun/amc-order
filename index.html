@@ -68,7 +68,7 @@
 <link rel="stylesheet" href="./order-utilities.css?v=20261219">
 <link rel="stylesheet" href="./order-mobile.css?v=20261219">
 <link rel="stylesheet" href="./amc-referral.css?v=20261221">
-<script src="./amc-referral.js?v=20261221" defer></script>
+<script src="./amc-referral.js?v=20261223" defer></script>
 <link rel="stylesheet" href="./amc-ecosystem-stats.css?v=20261222">
 <script src="./amc-ecosystem-stats.js?v=20261222" defer></script>
 </head>
@@ -4831,9 +4831,8 @@
         </div>
         <div class="p-6">
             <p id="customAlertMessage" class="text-slate-600 text-sm leading-relaxed">Pesan notifikasi.</p>
-            <button onclick="closeCustomAlert()" class="interactable mt-5 w-full py-3 bg-gradient-to-r from-sky-300 to-sky-400 hover:from-sky-400 hover:to-sky-500 text-white font-bold rounded-xl transition-all duration-200 active:scale-[0.98] shadow-lg shadow-sky-200">
-                OK
-            </button>
+            <button type="button" id="customAlertPrimary" class="interactable mt-5 w-full py-3 bg-gradient-to-r from-sky-300 to-sky-400 hover:from-sky-400 hover:to-sky-500 text-white font-bold rounded-xl transition-all duration-200 active:scale-[0.98] shadow-lg shadow-sky-200">OK</button>
+            <button type="button" id="customAlertSecondary" class="interactable mt-2.5 w-full py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition-all text-sm" hidden>Kembali</button>
         </div>
     </div>
 </div>
@@ -10628,10 +10627,42 @@ function parseCurrencyNumber(v){
 window.parseCurrencyNumber = parseCurrencyNumber;
 globalThis.parseCurrencyNumber = parseCurrencyNumber;
 
-function showCustomAlert(title, message){
+const alertGoTo = tab => () => { setOrderTab(tab); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+const alertChatAdmin = () => { window.open('https://wa.me/6285117120101', '_blank', 'noopener,noreferrer'); };
+const ALERT_BACK = { label: 'Kembali' };
+const ALERT_ADMIN = { label: 'Chat Admin', run: alertChatAdmin };
+// Langkah berikutnya untuk pelanggan, dipilih dari judul. Aturan pertama yang cocok dipakai.
+const ALERT_STEPS = [
+    [/^(Wajib Login|Login Diperlukan)/, { label: 'Masuk atau Daftar', run: () => openAmcAuthGate('register') }, ALERT_BACK],
+    [/^Login (Gagal|Telegram)/i, { label: 'Coba Masuk Lagi', run: () => openAmcAuthGate('login') }, ALERT_ADMIN],
+    [/^Saldo.*Tidak Cukup/, { label: 'Isi Saldo', run: alertGoTo('deposit') }, ALERT_BACK],
+    [/^PIN Belum Dibuat/, { label: 'Buat PIN', run: alertGoTo('profile') }, ALERT_BACK],
+    [/^(Stok (Habis|Kosong)|Sedang Maintenance|Layanan Tidak Tersedia|Paket Tidak Valid|Flash Sale Berakhir)/,
+        { label: 'Pilih Produk Lain', run: alertGoTo('order-aplikasi') }, ALERT_BACK],
+    [/^Keranjang Kosong/, { label: 'Lihat Produk', run: alertGoTo('order-aplikasi') }, ALERT_BACK],
+    [/^(Pesanan Tidak Ditemukan|Waktu Habis|Pembayaran Saldo Gagal|Order Gratis Gagal)/,
+        { label: 'Cek Riwayat Pesanan', run: alertGoTo('history') }, ALERT_ADMIN],
+    [/^(Deposit Gagal|Pembayaran Gagal)/, { label: 'Kembali ke Deposit', run: alertGoTo('deposit') }, ALERT_ADMIN],
+    [/^(Gagal|Koneksi)|Gagal$|Bermasalah/, { label: 'Kembali & Coba Lagi' }, ALERT_ADMIN],
+    [/(Kosong|Belum (Dipilih|Lengkap|Diisi)|Tidak (Valid|Sama|Ditemukan|Berlaku)|Terlalu Pendek|Kurang Tepat|Melebihi Stok|Paket Habis)$|^(Lengkapi|Pilih|Verifikasi|Voucher Pakai|Khusus Saldo)/,
+        { label: 'Kembali & Perbaiki' }],
+];
+function alertSteps(title){
+    const [, primary, secondary] = ALERT_STEPS.find(([match]) => match.test(title)) || [null, { label: 'OK' }];
+    // Owner tidak perlu diarahkan ke WhatsApp miliknya sendiri.
+    return [primary, secondary === ALERT_ADMIN && window.AMCOwnerLoggedIn ? null : secondary];
+}
+
+function showCustomAlert(title, message, steps = alertSteps(String(title))){
     const modal = document.getElementById('customAlertModal');
     document.getElementById('customAlertTitle').textContent = title;
     document.getElementById('customAlertMessage').textContent = message;
+    ['customAlertPrimary', 'customAlertSecondary'].forEach((id, i) => {
+        const button = document.getElementById(id);
+        button.hidden = !steps[i];
+        button.textContent = steps[i]?.label || '';
+        button.onclick = () => { closeCustomAlert(); steps[i]?.run?.(); };
+    });
     modal.classList.remove('hidden');
     requestAnimationFrame(() => modal.classList.add('show'));
 }
@@ -11575,7 +11606,7 @@ function startTimer(dur){
     timerInterval=setInterval(()=>{
         let m=parseInt(t/60),s=parseInt(t%60);
         d.textContent=(m<10?'0'+m:m)+':'+(s<10?'0'+s:s);
-        if(--t<0){ clearInterval(timerInterval); closeModal(); showCustomAlert('Waktu Habis', 'Waktu pembayaran habis!'); }
+        if(--t<0){ clearInterval(timerInterval); closeModal(); showCustomAlert('Waktu Habis', 'Batas waktu pembayaran sudah lewat. Kalau kamu sudah telanjur bayar, jangan bayar lagi. Cek riwayat pesanan atau chat admin.'); }
     },1000);
 }
 
@@ -22435,7 +22466,7 @@ async function claimReferralOnServer(user, code, device){
         });
         const data = await res.json().catch(() => ({}));
         if(res.ok) return { ok: true };
-        if([400,403,404,409].includes(res.status)) return { ok: false, error: data.error };
+        if([400,403,404,409].includes(res.status)) return { ok: false, error: data.error, reason: data.reason };
     } catch {}
     return null;
 }
@@ -23197,7 +23228,7 @@ async function ownerApproveDeposit(depositId){
             'Deposit Berhasil',
             result?.referralReward
                 ? `Pembayaran deposit (${depositId}) dikonfirmasi Berhasil. Saldo user bertambah otomatis & bonus referral ${fmtMoney(result.referralReward.amount)} masuk ke pemberi referral.`
-                : `Pembayaran deposit (${depositId}) dikonfirmasi Berhasil dan saldo user otomatis ditambahkan.`
+                : `Pembayaran deposit (${depositId}) dikonfirmasi Berhasil dan saldo user otomatis ditambahkan.${result?.held ? ` Bonus referral ditahan: ${result.held}.` : ''}`
         );
     } catch(err) {
         showCustomAlert('Gagal Verifikasi Deposit', err.message || 'Deposit tidak bisa dikonfirmasi.');
@@ -23212,7 +23243,13 @@ async function ownerSyncReferralBonus(){
         return;
     }
     try {
-        const result = await window.AMCFirebaseOwner.syncReferralBonus(depositId);
+        let result = await window.AMCFirebaseOwner.syncReferralBonus(depositId);
+        if(result?.held){
+            const ok = await showCustomConfirm('Bonus Ditahan', `Alasan: ${result.held}. Kreditkan hanya kalau kamu yakin ini teman sungguhan.`,
+                { confirmText: 'Tetap Kreditkan', cancelText: 'Jangan Kreditkan' });
+            if(!ok) return;
+            result = await window.AMCFirebaseOwner.syncReferralBonus(depositId, true);
+        }
         if(result?.alreadyRewarded){
             showCustomAlert('Bonus Sudah Masuk', 'Deposit ini sudah pernah diberi bonus referral, jadi tidak ditambahkan lagi.');
             return;
@@ -24090,7 +24127,7 @@ if (!configured) {
             import('https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js'),
             import('https://www.gstatic.com/firebasejs/10.12.5/firebase-storage.js')
         ]);
-    const { getAuth, GoogleAuthProvider, signInWithPopup, signInWithCustomToken, signOut, onAuthStateChanged, updateProfile, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail } = authMod;
+    const { getAuth, GoogleAuthProvider, signInWithPopup, signInWithCustomToken, signOut, onAuthStateChanged, updateProfile, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification } = authMod;
     const { getDatabase, ref, get, update, remove, push, onValue, runTransaction, query, orderByChild, limitToLast } = dbMod;
     const { getStorage, ref: storageRef, uploadBytes, getDownloadURL } = storageMod;
     const pendingRegistrationMeta = new Map();
@@ -24908,7 +24945,7 @@ if (!configured) {
 
     // Only an Owner-confirmed payment may activate a friend. Never use client-writable
     // membership mirrors as proof of payment or as a source of wallet credits.
-    async function settleReferral(id, payment, kind){
+    async function settleReferral(id, payment, kind, approved = false){
         const owner = requireOwner();
         const uid = payment.uid;
         const deposit = kind === 'deposit';
@@ -24934,6 +24971,11 @@ if (!configured) {
         const profile = (await get(parent)).val();
         if(profile?.ownCode !== code || profile.referredByUid === uid ||
             (invite.ownCode && profile.referredByCode === invite.ownCode)) return skip;
+        // Customers can write their own invitation link, so amc-pay must confirm it before any credit.
+        if(!approved){
+            const check = await accountRequest('referral_check', { uid, inviter }, owner);
+            if(!check.ok) return { ...skip, held: check.reason };
+        }
 
         // Syncing an older deposit must not turn a later payment into the first.
         let first = false;
@@ -25259,16 +25301,17 @@ if (!configured) {
             if(increment) return runTransaction(target, n => Number(n || 0) + 1);
             return Number((await get(target)).val() || 0);
         },
+        sendVerification: () => sendEmailVerification(requireUser()),
         applyReferralCode: async (raw) => {
             const user = requireUser();
             const code = AMCReferral.normalize(raw);
-            if(!code) throw Error('Format kode referral tidak valid.');
+            if(!code) throw AMCReferral.fail('Format kode referral tidak valid.', 'code');
             const target = ref(db, `users/${user.uid}/referral`);
             const mine = (await get(target)).val() || {};
-            if(AMCReferral.used(mine)) throw Error('Akun ini sudah memakai kode referral.');
-            if(code === mine.ownCode) throw Error('Tidak bisa memakai kode referral sendiri.');
+            if(AMCReferral.used(mine)) throw AMCReferral.fail('Akun ini sudah memakai kode referral.', 'used');
+            if(code === mine.ownCode) throw AMCReferral.fail('Tidak bisa memakai kode referral sendiri.', 'blocked');
             const inviter = await resolveReferralCodeOwner(code);
-            if(!inviter?.uid || /[.#$\[\]\/]/.test(inviter.uid)) throw Error('Kode referral tidak ditemukan.');
+            if(!inviter?.uid || /[.#$\[\]\/]/.test(inviter.uid)) throw AMCReferral.fail('Kode referral tidak ditemukan.', 'code');
             // Read only the signed-in user's own invitations to detect A <-> B.
             const reverse = await get(ref(db, `referral_members/${user.uid}/${inviter.uid}`));
             const device = await AMCReferral.validate(user, code, mine, inviter,
@@ -25276,19 +25319,19 @@ if (!configured) {
             const [deposits, central] = await Promise.all([
                 get(ref(db, `user_deposits/${user.uid}`)), AMCReferral.checkCentral(user, true)
             ]);
-            if(central || AMCReferral.deposited(deposits.val())) throw Error(AMCReferral.depositMessage);
+            if(central || AMCReferral.deposited(deposits.val())) throw AMCReferral.fail(AMCReferral.depositMessage, 'used');
             if(currentUser?.uid !== user.uid) throw Error('Sesi akun berubah.');
-            // Pemeriksaan anti-abuse server (IP, perangkat, email) di amc-pay. Penolakan 4xx menghentikan klaim;
-            // gangguan jaringan/5xx tidak memblokir alur lama.
+            // Kode hanya terhubung setelah amc-pay memeriksa IP, perangkat, dan email. Server sibuk berarti coba lagi, bukan lolos.
             const verdict = await claimReferralOnServer(user, code, device);
-            if(verdict && !verdict.ok) throw Error(verdict.error || 'Kode referral belum bisa dipakai.');
+            if(!verdict) throw Object.assign(Error('Kode referral belum bisa diperiksa. Kodemu masih tersimpan, coba lagi sebentar.'), { reason: 'busy' });
+            if(!verdict.ok) throw Object.assign(Error(verdict.error || 'Kode referral belum bisa dipakai.'), { reason: verdict.reason });
             const now = new Date().toISOString();
             const result = await runTransaction(target, current => {
                 if(AMCReferral.used(current) || current?.hasDeposited || current?.firstDepositAt || current?.ownCode === code) return;
                 return { ...current, referredByCode: code, referredByUid: inviter.uid, referrerName: inviter.name || '',
                     referralDeviceId: device, linkedAt: now, updatedAt: now };
             }, { applyLocally: false });
-            if(!result.committed) throw Error('Kode referral sudah terkunci.');
+            if(!result.committed) throw AMCReferral.fail('Kode referral sudah terkunci.', 'used');
             const member = {
                 uid: user.uid, referrerUid: inviter.uid, code, createdAt: now,
                 name: user.displayName || currentProfileData(user).name || 'User AMC',
@@ -25827,7 +25870,7 @@ if (!configured) {
                 return { balanceAfter, needsReview: true };
             }
         },
-        syncReferralBonus: async (depositId) => {
+        syncReferralBonus: async (depositId, approved = false) => {
             requireOwner();
             const id = String(depositId || '').trim();
             if(!/^[A-Za-z0-9_-]+$/.test(id)) throw new Error('ID deposit tidak valid.');
@@ -25840,7 +25883,7 @@ if (!configured) {
             const amount = Number(dep.amount || 0);
             if(amount < 10000) return { referralReward: null, alreadyRewarded: false };
 
-            const result = await settleReferral(id, dep, 'deposit');
+            const result = await settleReferral(id, dep, 'deposit', approved);
             if(result.referralReward && !dep.referralReward){
                 await update(ref(db), {
                     [`deposits/${id}/referralReward`]: result.referralReward,
