@@ -46,6 +46,19 @@
     scroll-behavior: auto !important;
   }
 }
+/* Jumlah produk (form order & keranjang) */
+.amc-qty-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.amc-qty-row[hidden],.rsl-locked .amc-qty-row{display:none}
+.amc-qty-row label{font-size:12px;font-weight:800;color:#0f172a}
+.amc-qty-row small{display:block;font-size:11px;font-weight:600;color:#475569}
+.amc-qty{display:inline-flex;flex-shrink:0;border:1px solid #bae6fd;border-radius:12px;background:#fff;overflow:hidden}
+.amc-qty button{width:36px;height:40px;font-size:16px;font-weight:800;color:#0369a1;background:#f0f9ff}
+.amc-qty button:disabled{color:#94a3b8;background:#f8fafc;cursor:not-allowed}
+.amc-qty input{width:44px;height:40px;border:0;text-align:center;font-size:16px;font-weight:800;color:#0f172a;background:#fff;font-variant-numeric:tabular-nums}
+.amc-qty button:focus-visible,.amc-qty input:focus-visible{outline:2px solid #0284c7;outline-offset:-2px}
+.amc-qty-cart{margin-top:6px}
+.amc-qty-cart button{width:32px;height:32px}
+.amc-qty-cart input{width:40px;height:32px}
 </style>
 <link rel="stylesheet" href="./amc-seasonal.css?v=20261218fx1">
 <!-- AMC-PAY:v2 -->
@@ -1601,6 +1614,14 @@
                         <div id="summaryNoteRow" class="hidden flex justify-between items-center">
                             <span class="text-slate-500">Catatan</span>
                             <span id="summaryBuyerNote" class="font-semibold text-slate-800 text-right max-w-[60%] text-xs truncate select-all">-</span>
+                        </div>
+                        <div id="orderQtyRow" class="amc-qty-row" hidden>
+                            <label for="orderQtyInput">Jumlah<small>Beli 5 paket yang sama, diskon Rp&nbsp;10.000</small></label>
+                            <span class="amc-qty">
+                                <button type="button" data-qty-step="-1" aria-label="Kurangi jumlah" onclick="setOrderQty(getOrderQty() - 1)">−</button>
+                                <input id="orderQtyInput" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" value="1" onfocus="this.select()" oninput="typeOrderQty(this)" onblur="setOrderQty(getOrderQty())">
+                                <button type="button" data-qty-step="1" aria-label="Tambah jumlah" onclick="setOrderQty(getOrderQty() + 1)">+</button>
+                            </span>
                         </div>
                         <div id="summaryResellerRow" class="hidden flex justify-between items-center bg-emerald-50/90 border border-emerald-200 rounded-xl px-2.5 py-1.5">
                             <span id="summaryResellerLabel" class="text-[11px] font-extrabold text-emerald-700">Harga Reseller (Mitra)</span>
@@ -10347,6 +10368,7 @@ function selectVariant(optId){
             if(typeof setVoucherMsg === 'function') setVoucherMsg('Voucher dilepas: harga Flash Sale tidak bisa digabung voucher.', 'err');
         }
     }
+    if(currentOptionId !== optId) orderQty = 1;
     currentOptionId=optId;
     document.getElementById('variantLogo').innerHTML=`<img decoding="async" loading="lazy" src="${catalogImage(getOptionLogo(opt, currentService.logo))}" alt="${currentService.name}" class="w-full h-full object-cover">`;
     renderVariants();
@@ -10384,6 +10406,18 @@ function updateOrderBuyerNoteSummary(){
     if(typeof updateMobileBuyBar === 'function') updateMobileBuyBar();
 }
 window.updateOrderBuyerNoteSummary = updateOrderBuyerNoteSummary;
+
+function orderQtyLine(opt){
+    return {
+        serviceId: currentService.id,
+        serviceName: currentService.name,
+        optionId: opt.id,
+        optionName: opt.name,
+        price: Number(opt.price || 0),
+        resellerPrice: opt.resellerPrice ?? null,
+        qty: getOrderQty()
+    };
+}
 
 function updateSummary(){
     if(!currentService||!currentOptionId) return;
@@ -10424,8 +10458,25 @@ function updateSummary(){
         flashInfoEl.textContent = '';
         flashInfoEl.classList.add('hidden');
     }
-    let workingPrice = Number(opt.price || 0);
     resellerRow?.classList.add('hidden');
+    if(getOrderQty() > 1){
+        if(activeVoucher){
+            resetDiskon();
+            if(typeof setVoucherMsg === 'function') setVoucherMsg('Voucher dilepas: hanya untuk pembelian 1 item.', 'err');
+        }
+        const { subtotal, resellerDisc, multiDisc, finalTotal } = getCartTotals([orderQtyLine(opt)]);
+        document.getElementById('summaryPrice').innerText = formatRp(finalTotal);
+        const qtyInfoEl = document.getElementById('summaryDiskonInfo');
+        if(qtyInfoEl){
+            const cut = multiDisc + resellerDisc;
+            qtyInfoEl.textContent = `${getOrderQty()} × ${formatRp(opt.price)}` + (cut > 0 ? ` · Hemat ${formatRp(subtotal - finalTotal)}` : '');
+            qtyInfoEl.classList.remove('hidden');
+        }
+        if(typeof syncVoucherPaymentLock === 'function') syncVoucherPaymentLock();
+        if(typeof updatePaymentMethodUI === 'function') updatePaymentMethodUI();
+        return;
+    }
+    let workingPrice = Number(opt.price || 0);
     const discountNotes = [];
 
     // Reset diskon jika layanan/paket diganti atau voucher tidak berlaku untuk produk ini
@@ -10864,6 +10915,7 @@ function processPayment(){
             return;
         }
     }
+    if(getOrderQty() > 1) return checkoutMultiCart(currentPaymentMethod === 'saldo' ? 'saldo' : 'qris', [orderQtyLine(opt)]);
     let computedPrice = Number(opt.price || 0);
     let coinDiscAmt = 0;
     if(!isFlashOption(opt) && activeVoucher){
@@ -17194,11 +17246,36 @@ const AMC_FAV_SERVICES_KEY = 'amc_favorite_services';
 const AMC_COINS_KEY = 'amc_user_coins';
 const AMC_BACK_IN_STOCK_KEY = 'amc_back_in_stock_subs';
 
+const CART_MAX_QTY = 50;
+const SAME_PRODUCT_MIN_QTY = 5;
+const SAME_PRODUCT_DISCOUNT = 10000; // amc-pay (verifyOrderAmount) memakai angka yang sama
+const cartLineKey = (it) => it.serviceId + '|' + it.optionId;
+const cartQty = (it) => it.isFlashSale ? 1 : Math.min(CART_MAX_QTY, Math.max(1, Math.floor(Number(it.qty)) || 1));
+const cartUnits = (items) => items.reduce((s, it) => s + cartQty(it), 0);
+
+// Batas ketik mengikuti stok paket bila Owner mengisi angka stok.
+function maxCartQty(serviceId, optionId){
+    const stock = getOptionStockNumber(getSelectedOptionForService(findOwnerServiceById(serviceId), optionId));
+    return stock === null ? CART_MAX_QTY : Math.min(CART_MAX_QTY, Math.max(1, stock));
+}
+
+// Paket yang sama digabung jadi satu baris, termasuk keranjang lama tanpa qty.
+function mergeCartLines(items){
+    const merged = [];
+    for(const it of items){
+        const same = !it.isFlashSale && !it.bundleId && merged.find(m => !m.isFlashSale && !m.bundleId &&
+            cartLineKey(m) === cartLineKey(it) && (m.buyerNote || '') === (it.buyerNote || ''));
+        if(same) same.qty = Math.min(CART_MAX_QTY, same.qty + cartQty(it));
+        else merged.push({ ...it, qty: cartQty(it) });
+    }
+    return merged;
+}
+
 function getMultiCartItems(){
     try {
         const raw = localStorage.getItem(AMC_MULTI_CART_KEY);
         const parsed = raw ? JSON.parse(raw) : [];
-        return Array.isArray(parsed) ? parsed.filter(it => it && it.serviceId && it.optionId) : [];
+        return Array.isArray(parsed) ? mergeCartLines(parsed.filter(it => it && it.serviceId && it.optionId)) : [];
     } catch(e){
         return [];
     }
@@ -17224,6 +17301,7 @@ function getPendingCartDraft(){
                 isFlashSale: Boolean(opt.isFlashSale),
                 orderMode: typeof currentOrderMode !== 'undefined' ? currentOrderMode : 'aplikasi',
                 buyerNote: (document.getElementById('inputOrderNote')?.value || '').trim(),
+                qty: opt.isFlashSale ? 1 : getOrderQty(),
                 updatedAt: new Date().toISOString()
             };
             try { localStorage.setItem(AMC_CART_STORAGE_KEY, JSON.stringify(draft)); } catch(e){}
@@ -17252,6 +17330,7 @@ function addCurrentSelectionToCart(){
     }
     const items = getMultiCartItems();
     const noteVal = (document.getElementById('inputOrderNote')?.value || '').trim();
+    const qty = opt.isFlashSale ? 1 : getOrderQty();
     items.push({
         cartItemId: 'ci_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         serviceId: currentService.id,
@@ -17263,11 +17342,13 @@ function addCurrentSelectionToCart(){
         isFlashSale: Boolean(opt.isFlashSale),
         orderMode: typeof currentOrderMode !== 'undefined' ? currentOrderMode : 'aplikasi',
         buyerNote: noteVal,
+        qty,
         addedAt: new Date().toISOString()
     });
-    saveMultiCartItems(items);
+    saveMultiCartItems(mergeCartLines(items));
+    setOrderQty(1);
     updateMobileBuyBar();
-    showCustomAlert('Ditambahkan ke Keranjang', `${currentService.name} (${opt.name}) berhasil dimasukkan ke Keranjang Multi-Layanan! Kamu bisa memilih aplikasi lain lalu checkout semuanya sekaligus.`);
+    showCustomAlert('Ditambahkan ke Keranjang', `${qty > 1 ? qty + '× ' : ''}${currentService.name} (${opt.name}) berhasil dimasukkan ke Keranjang Multi-Layanan! Kamu bisa memilih aplikasi lain lalu checkout semuanya sekaligus.`);
 }
 window.addCurrentSelectionToCart = addCurrentSelectionToCart;
 
@@ -17306,6 +17387,73 @@ function addServiceDefaultToCart(serviceId, event){
 }
 window.addServiceDefaultToCart = addServiceDefaultToCart;
 
+function setMultiCartItemQty(idx, value){
+    const items = getMultiCartItems();
+    const it = items[idx];
+    if(!it || it.isFlashSale) return;
+    it.qty = Math.min(maxCartQty(it.serviceId, it.optionId), Math.max(1, Math.floor(Number(value)) || 1));
+    saveMultiCartItems(items);
+    updateMobileBuyBar();
+}
+
+// idx -1 = pesanan di form yang belum masuk keranjang.
+function setCartLineQty(idx, value){
+    if(idx >= 0) return setMultiCartItemQty(idx, value);
+    if(currentService && currentOptionId) return setOrderQty(value);
+    const draft = getPendingCartDraft();
+    if(!draft) return;
+    draft.qty = Math.min(maxCartQty(draft.serviceId, draft.optionId), Math.max(1, Math.floor(Number(value)) || 1));
+    try { localStorage.setItem(AMC_CART_STORAGE_KEY, JSON.stringify(draft)); } catch(e){}
+    updateMobileBuyBar();
+}
+function cartLineQty(idx){
+    const it = idx >= 0 ? getMultiCartItems()[idx] : getPendingCartDraft();
+    return it ? cartQty(it) : 1;
+}
+function typeCartLineQty(input, idx){
+    input.value = input.value.replace(/\D/g, '');
+    if(Number(input.value) >= 1) setCartLineQty(idx, input.value);
+}
+function stepCartLineQty(idx, step, event){
+    if(event && typeof event.stopPropagation === 'function') event.stopPropagation();
+    const pop = event?.currentTarget?.closest('#headerCartPopover, #desktopCartPopover');
+    setCartLineQty(idx, cartLineQty(idx) + step);
+    // Isi popover digambar ulang, jadi fokus keyboard dikembalikan ke tombol yang sama.
+    const line = pop?.querySelector(`[data-cart-line="${idx}"]`);
+    (line?.querySelector(`[data-qty-step="${step}"]:not(:disabled)`) || line?.querySelector('input'))?.focus({ preventScroll: true });
+}
+Object.assign(window, { stepCartLineQty, typeCartLineQty, cartLineQty });
+
+let orderQty = 1;
+const canPickOrderQty = () => {
+    const opt = getCurrentOption();
+    return Boolean(opt && !isFlashOption(opt) && currentOrderMode === 'aplikasi' && !window.AMCReseller?.locked());
+};
+function getOrderQty(){ return canPickOrderQty() ? orderQty : 1; }
+function setOrderQty(value){
+    orderQty = currentService && currentOptionId
+        ? Math.min(maxCartQty(currentService.id, currentOptionId), Math.max(1, Math.floor(Number(value)) || 1))
+        : 1;
+    updateSummary(); // berujung di updateMobileBuyBar, yang menyamakan kotak jumlah
+}
+function typeOrderQty(input){
+    input.value = input.value.replace(/\D/g, '');
+    if(Number(input.value) >= 1) setOrderQty(input.value);
+}
+function syncOrderQtyRow(){
+    const row = document.getElementById('orderQtyRow');
+    const input = document.getElementById('orderQtyInput');
+    if(!row || !input) return;
+    row.hidden = !canPickOrderQty();
+    if(row.hidden) return;
+    const max = maxCartQty(currentService.id, currentOptionId);
+    // Kotak yang sedang dikosongkan untuk diketik ulang dibiarkan kosong.
+    if(document.activeElement !== input || input.value) input.value = String(orderQty);
+    row.querySelector('[data-qty-step="-1"]').disabled = orderQty <= 1;
+    row.querySelector('[data-qty-step="1"]').disabled = orderQty >= max;
+}
+Object.assign(window, { getOrderQty, setOrderQty, typeOrderQty });
+
 function removeMultiCartItem(idx, event){
     if(event && typeof event.stopPropagation === 'function') event.stopPropagation();
     const items = getMultiCartItems();
@@ -17331,6 +17479,7 @@ function clearCartDraft(resetSelection = true){
         }
     }
     closeCartPopover();
+    setOrderQty(1);
     updateMobileBuyBar();
 }
 window.clearCartDraft = clearCartDraft;
@@ -17407,6 +17556,7 @@ function resumeCartOrder(itemIndex){
         if(targetItem.optionId && typeof selectVariant === 'function'){
             selectVariant(targetItem.optionId);
         }
+        if(targetItem === draft) setOrderQty(cartQty(draft));
         if(targetItem.buyerNote){
             const noteInput = document.getElementById('inputOrderNote');
             if(noteInput && !noteInput.value) {
@@ -17446,11 +17596,34 @@ function getEffectiveCartList(draft){
 }
 
 function getMultiCartAutomaticDiscount(items){
-    if(!Array.isArray(items) || items.length < 2) return 0;
+    if(!Array.isArray(items) || cartUnits(items) < 2) return 0;
     const bundleDisc = items.reduce((s, it) => s + Number(it.bundleDiscount || 0), 0);
-    if(bundleDisc > 0) return bundleDisc;
     const cfgDisc = Number(window._amcBundlingConfig?.multiCartDiscount ?? 3000);
-    return Math.max(0, cfgDisc);
+    const perProduct = new Map();
+    items.forEach(it => perProduct.set(cartLineKey(it), (perProduct.get(cartLineKey(it)) || 0) + cartQty(it)));
+    const sameProductDisc = Math.max(...perProduct.values()) >= SAME_PRODUCT_MIN_QTY ? SAME_PRODUCT_DISCOUNT : 0;
+    return Math.max(0, bundleDisc > 0 ? bundleDisc : cfgDisc, sameProductDisc);
+}
+
+function getCartTotals(list){
+    const subtotal = list.reduce((s, it) => s + Number(it.price || 0) * cartQty(it), 0);
+    const resellerDisc = list.reduce((s, it) => s + (it.isFlashSale ? 0 : getResellerDiscountForPrice(Number(it.price || 0), it) * cartQty(it)), 0);
+    const multiDisc = resellerDisc || list.some(it=>it.isFlashSale) ? 0 : getMultiCartAutomaticDiscount(list);
+    return { subtotal, resellerDisc, multiDisc, finalTotal: Math.max(1000, subtotal - multiDisc - resellerDisc) };
+}
+
+function renderCartTotals(list){
+    const { subtotal, resellerDisc, multiDisc, finalTotal } = getCartTotals(list);
+    return `<div class="flex justify-between text-slate-500">
+                <span>Subtotal (${cartUnits(list)} item)</span>
+                <span class="font-bold text-slate-700">${formatRp(subtotal)}</span>
+            </div>
+            ${multiDisc > 0 ? `<div class="flex justify-between text-emerald-600 font-bold"><span>Diskon Keranjang</span><span>-${formatRp(multiDisc)}</span></div>` : ''}
+            ${resellerDisc > 0 ? `<div class="flex justify-between text-purple-600 font-bold"><span>Diskon Reseller (${getCurrentUserLevelName()})</span><span>-${formatRp(resellerDisc)}</span></div>` : ''}
+            <div class="flex justify-between text-xs font-black text-slate-900 pt-1 border-t border-slate-200">
+                <span>Total Checkout</span>
+                <span class="text-sky-600">${formatRp(finalTotal)}</span>
+            </div>`;
 }
 
 function renderCartPopoverMarkup(draft){
@@ -17461,7 +17634,7 @@ function renderCartPopoverMarkup(draft){
                 <i data-lucide="shopping-cart" class="w-5 h-5"></i>
             </div>
             <p class="text-xs font-extrabold text-slate-700">Keranjang Masih Kosong</p>
-            <p class="text-[11px] text-slate-400 mt-0.5">Tambahkan beberapa layanan berbeda ke keranjang untuk checkout sekaligus atau lanjutkan pesanan yang tertunda.</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">Tambahkan satu atau beberapa layanan ke keranjang untuk checkout sekaligus atau lanjutkan pesanan yang tertunda.</p>
         </div>`;
     }
     // The central order endpoint accepts one variant per confirmation.
@@ -17470,18 +17643,14 @@ function renderCartPopoverMarkup(draft){
           list.map((it,i) => `<div class="rsl-grid"><button class="rsl-btn" onclick="resumeCartOrder(${i})">${escapeHtml(it.serviceName)} · ${escapeHtml(it.optionName)} ${formatRp(it.price - getResellerDiscountForPrice(it.price,it))}</button>
           ${it.isDraftOnly ? '' : `<button onclick="removeMultiCartItem(${i},event)">Hapus</button>`}</div>`).join('') + '</div>';
     }
-    const subtotal = list.reduce((s, it) => s + Number(it.price || 0), 0);
-    const resellerDisc = list.reduce((s, it) => s + (it.isFlashSale ? 0 : getResellerDiscountForPrice(Number(it.price || 0), it)), 0);
-    const multiDisc = resellerDisc || list.some(it=>it.isFlashSale) ? 0 : getMultiCartAutomaticDiscount(list);
-    const finalTotal = Math.max(1000, subtotal - multiDisc - resellerDisc);
-    const multiItems = getMultiCartItems();
-
     return `<div class="space-y-2.5">
         <div class="max-h-56 overflow-y-auto space-y-2 pr-0.5">
             ${list.map((item, idx) => {
                 const isSaved = !item.isDraftOnly;
                 const savedIdx = isSaved ? idx : -1;
-                return `<div class="flex items-center gap-2.5 p-2 rounded-2xl ${item.isDraftOnly ? 'bg-amber-50/60 border border-amber-200/80' : 'bg-sky-50/70 border border-sky-100'}">
+                const qty = cartQty(item);
+                const max = maxCartQty(item.serviceId, item.optionId);
+                return `<div data-cart-line="${savedIdx}" class="flex items-center gap-2.5 p-2 rounded-2xl ${item.isDraftOnly ? 'bg-amber-50/60 border border-amber-200/80' : 'bg-sky-50/70 border border-sky-100'}">
                     <img decoding="async" loading="lazy" src="${escapeHtml(catalogImage(normalizeAssetUrl(item.serviceLogo || '')))}" alt="${escapeHtml(item.serviceName || '')}" class="w-9 h-9 rounded-xl object-cover bg-white border border-sky-100 flex-shrink-0" onerror="this.onerror=null;this.src='./amc-logo-v2.png'">
                     <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-1 flex-wrap">
@@ -17490,23 +17659,19 @@ function renderCartPopoverMarkup(draft){
                         <p class="text-xs font-extrabold text-slate-900 truncate mt-0.5">${escapeHtml(item.serviceName || '-')}</p>
                         <p class="text-[10px] text-slate-500 truncate">${escapeHtml(item.optionName || '-')}</p>
                         <p class="text-[11px] font-black text-sky-600">${formatRp(item.price || 0)}</p>
+                        ${item.isFlashSale ? '' : `<span class="amc-qty amc-qty-cart">
+                            <button type="button" data-qty-step="-1" aria-label="Kurangi jumlah ${escapeHtml(item.serviceName || '')}" onclick="stepCartLineQty(${savedIdx}, -1, event)" ${qty <= 1 ? 'disabled' : ''}>−</button>
+                            <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" data-cart-qty value="${qty}" aria-label="Jumlah ${escapeHtml(item.serviceName || '')}" onfocus="this.select()" oninput="typeCartLineQty(this, ${savedIdx})" onblur="this.value = cartLineQty(${savedIdx})">
+                            <button type="button" data-qty-step="1" aria-label="Tambah jumlah ${escapeHtml(item.serviceName || '')}" onclick="stepCartLineQty(${savedIdx}, 1, event)" ${qty >= max ? 'disabled' : ''}>+</button>
+                        </span>`}
                     </div>
                     ${isSaved ? `<button type="button" onclick="removeMultiCartItem(${savedIdx}, event)" class="p-1.5 rounded-xl bg-white hover:bg-rose-50 text-rose-500 border border-slate-200 text-[10px]" title="Hapus item">✕</button>` : `<button type="button" onclick="clearCartDraft(false)" class="p-1.5 rounded-xl bg-white hover:bg-rose-50 text-rose-500 border border-amber-200 text-[10px]" title="Hapus draft">✕</button>`}
                 </div>`;
             }).join('')}
         </div>
 
-        <div class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200/80 text-[11px] space-y-1">
-            <div class="flex justify-between text-slate-500">
-                <span>Subtotal (${list.length} layanan)</span>
-                <span class="font-bold text-slate-700">${formatRp(subtotal)}</span>
-            </div>
-            ${multiDisc > 0 ? `<div class="flex justify-between text-emerald-600 font-bold"><span>Diskon Bundling / Multi-Cart</span><span>-${formatRp(multiDisc)}</span></div>` : ''}
-            ${resellerDisc > 0 ? `<div class="flex justify-between text-purple-600 font-bold"><span>Diskon Reseller (${getCurrentUserLevelName()})</span><span>-${formatRp(resellerDisc)}</span></div>` : ''}
-            <div class="flex justify-between text-xs font-black text-slate-900 pt-1 border-t border-slate-200">
-                <span>Total Checkout</span>
-                <span class="text-sky-600">${formatRp(finalTotal)}</span>
-            </div>
+        <div data-cart-totals class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200/80 text-[11px] space-y-1">
+            ${renderCartTotals(list)}
         </div>
 
         <div class="grid grid-cols-2 gap-1.5">
@@ -17528,15 +17693,14 @@ function renderCartPopoverMarkup(draft){
     </div>`;
 }
 
-async function checkoutMultiCart(payMethod = 'saldo'){
+async function checkoutMultiCart(payMethod = 'saldo', onlyItems = null){
     if(window.AMCReseller?.locked()) return resumeCartOrder();
-    const draft = getPendingCartDraft();
-    const list = getEffectiveCartList(draft);
+    const list = onlyItems || getEffectiveCartList(getPendingCartDraft());
     if(!list.length){
         showCustomAlert('Keranjang Kosong', 'Tambahkan layanan terlebih dahulu ke keranjang.');
         return;
     }
-    if(list.length === 1 && list[0].isDraftOnly){
+    if(!onlyItems && list.length === 1 && list[0].isDraftOnly){
         resumeCartOrder();
         return;
     }
@@ -17559,12 +17723,12 @@ async function checkoutMultiCart(payMethod = 'saldo'){
         return;
     }
 
-    const subtotal = list.reduce((s, it) => s + Number(it.price || 0), 0);
-    const resellerDisc = list.reduce((s, it) => s + (it.isFlashSale ? 0 : getResellerDiscountForPrice(Number(it.price || 0), it)), 0);
-    const multiDisc = resellerDisc || list.some(it=>it.isFlashSale) ? 0 : getMultiCartAutomaticDiscount(list);
-    const finalTotal = Math.max(1000, subtotal - multiDisc - resellerDisc);
-    const combinedServices = list.map(it => it.serviceName).join(' + ');
-    const combinedPackages = list.map(it => `${it.serviceName} (${it.optionName})`).join(', ');
+    const { resellerDisc, multiDisc, finalTotal } = getCartTotals(list);
+    const units = cartUnits(list);
+    // amc-pay membaca format "Layanan ×N" dan "Layanan (Paket) ×N" ini untuk mencocokkan harga.
+    const times = (it) => cartQty(it) > 1 ? ` ×${cartQty(it)}` : '';
+    const combinedServices = list.map(it => it.serviceName + times(it)).join(' + ');
+    const combinedPackages = units === 1 ? list[0].optionName : list.map(it => `${it.serviceName} (${it.optionName})${times(it)}`).join(', ');
 
     // Populate form inputs so confirmPayment / confirmSaldoPayment works seamlessly with multi-cart
     const pool = typeof activeProductPool === 'function' ? activeProductPool() : PRODUCTS;
@@ -17579,19 +17743,27 @@ async function checkoutMultiCart(payMethod = 'saldo'){
         return;
     }
 
+    const overStock = list.find(it => !it.isFlashSale && cartQty(it) > maxCartQty(it.serviceId, it.optionId));
+    if(overStock){
+        showCustomAlert('Jumlah Melebihi Stok', `Stok ${overStock.serviceName} (${overStock.optionName}) tersisa ${maxCartQty(overStock.serviceId, overStock.optionId)}. Kurangi jumlahnya terlebih dahulu.`);
+        return;
+    }
+
     closeCartPopover();
     const firstSvc = pool.find(s => s.id === list[0].serviceId) || pool[0];
     if(firstSvc){
         currentService = firstSvc;
         currentOptionId = list[0].optionId || (firstSvc.options?.[0]?.id);
     }
-    document.getElementById('inputPaket').value = `Multi-Order (${list.length} Layanan): ${combinedServices}`;
+    document.getElementById('inputPaket').value = units === 1 ? list[0].serviceName : `Multi-Order (${units} Item): ${combinedServices}`;
     document.getElementById('inputDurasi').value = combinedPackages;
     document.getElementById('inputHarga').value = formatRp(finalTotal);
     const discInfo = [];
-    if(multiDisc > 0) discInfo.push(`Bundling -${formatRp(multiDisc)}`);
+    if(multiDisc > 0) discInfo.push(`Diskon keranjang -${formatRp(multiDisc)}`);
     if(resellerDisc > 0) discInfo.push(`Reseller -${formatRp(resellerDisc)}`);
     document.getElementById('inputDiskon').value = discInfo.join(' · ');
+    document.getElementById('inputKupon').value = '';
+    window._lastCheckoutCoinDiscAmt = 0; // koin hanya untuk pesanan 1 item dari form
     ensureOrderId();
 
     if(payMethod === 'saldo'){
@@ -17601,11 +17773,11 @@ async function checkoutMultiCart(payMethod = 'saldo'){
             return;
         }
         if(Number(window.AMCWalletBalance || 0) < finalTotal){
-            showCustomAlert('Saldo Tidak Cukup', `Total checkout ${list.length} layanan adalah ${formatRp(finalTotal)}, sedangkan saldo kamu ${formatRp(Number(window.AMCWalletBalance || 0))}. Silakan deposit atau pilih Bayar QRIS.`);
+            showCustomAlert('Saldo Tidak Cukup', `Total checkout ${units} item adalah ${formatRp(finalTotal)}, sedangkan saldo kamu ${formatRp(Number(window.AMCWalletBalance || 0))}. Silakan deposit atau pilih Bayar QRIS.`);
             return;
         }
         await confirmSaldoPayment(finalTotal);
-        saveMultiCartItems([]);
+        if(!onlyItems) saveMultiCartItems([]);
         updateMobileBuyBar();
     } else {
         setPaymentMethod('qris');
@@ -17618,9 +17790,10 @@ window.checkoutMultiCart = checkoutMultiCart;
 function updateMobileBuyBar(){
     const bar = document.getElementById('mobileBuyBar');
     if(bar) bar.classList.add('hidden');
+    syncOrderQtyRow();
     const draft = getPendingCartDraft();
     const list = getEffectiveCartList(draft);
-    const totalCount = list.length;
+    const totalCount = cartUnits(list);
     ['headerCartBadge', 'desktopCartBadge'].forEach(id => {
         const badge = document.getElementById(id);
         if(badge){
@@ -17631,6 +17804,11 @@ function updateMobileBuyBar(){
     document.querySelectorAll('.multi-cart-count-inline').forEach(el => {
         el.textContent = String(totalCount);
     });
+    // Jangan gambar ulang saat pembeli masih mengetik jumlah: fokus dan klik Bayar bisa hilang.
+    if(document.activeElement?.hasAttribute?.('data-cart-qty')){
+        document.querySelectorAll('[data-cart-totals]').forEach(el => { el.innerHTML = renderCartTotals(list); });
+        return;
+    }
     const html = renderCartPopoverMarkup(draft);
     const mobContent = document.getElementById('headerCartPopoverContent');
     const deskContent = document.getElementById('desktopCartPopoverContent');
