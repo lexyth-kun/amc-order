@@ -3,10 +3,11 @@ window.AMCReferral = (() => {
     const el = id => document.getElementById(id);
     const current = () => window.AMCFirebaseAccount?.currentUser;
     const normalize = raw => typeof raw === 'string' && /^[A-Za-z0-9_-]{3,24}$/.test(raw) ? raw.toUpperCase() : '';
-    const temporaryDomains = new Set([
-        'amc.web.id', 'mail.amc.web.id', 'tempmail.amc.web.id', 'mailinator.com',
-        'guerrillamail.com', '10minutemail.com', 'yopmail.com', 'temp-mail.org', 'sharklasers.com'
-    ]);
+    // Sama dengan EMAIL_DOMAINS di amc-pay/src/lib/referral.ts.
+    const allowedDomains = new Set(['gmail.com', 'googlemail.com', 'outlook.com', 'outlook.co.id', 'hotmail.com',
+        'hotmail.co.id', 'yahoo.com', 'yahoo.co.id', 'icloud.com']);
+    const emailMessage = 'Kode referral hanya untuk akun dengan email Gmail, Outlook, Yahoo, Hotmail, atau iCloud.';
+    const allowedEmail = email => allowedDomains.has(canonicalEmail(email).split('@')[1]);
     const deviceMessage = 'Kode referral tidak dapat digunakan dari perangkat yang sama. Akunmu tetap aktif dan bisa dipakai belanja.';
     const depositMessage = 'Kode referral hanya bisa dipakai sebelum deposit pertama.';
     const used = data => Boolean(data?.referredByUid || data?.referredByCode || data?.referredBy);
@@ -36,27 +37,84 @@ window.AMCReferral = (() => {
         const shop = { label: 'Lanjut Belanja', run: () => setOrderTab('order-aplikasi') };
         const admin = { label: 'Chat Admin', run: () => window.open('https://wa.me/6285117120101', '_blank', 'noopener,noreferrer') };
         const back = label => ({ label, run: () => { setOrderTab('referral'); el('profileReferralInput').focus(); } });
+        if(err.reason === 'verify') return verify(code);
         const message = err.message || 'Kode referral belum bisa dipakai.';
         const steps = {
             code: [back('Perbaiki Kode'), shop],
             reload: [{ label: 'Muat Ulang Halaman', run: () => location.reload() }, shop],
             blocked: [shop, admin],
-            verify: [{ label: 'Kirim Email Verifikasi', run: () => void verify(code) }, shop],
+            email: [{ label: 'Daftar Email Lain', run: async () => { await window.AMCFirebaseAccount.logout(); openAmcAuthGate('register'); } }, shop],
             used: [shop, { label: 'Kembali' }],
         }[err.reason] || [{ label: 'Coba Lagi', run: () => void claim(current(), code) }, shop];
         showCustomAlert('Kode Referral Belum Terpasang', message, steps);
     }
 
-    async function verify(code){
-        const user = current();
-        const shop = { label: 'Lanjut Belanja', run: () => setOrderTab('order-aplikasi') };
+    // Kode OTP dikirim ke email akun. Setelah benar, kode referral langsung dicoba lagi.
+    let otpCode = '', otpTimer = 0;
+    function otpState(text, bad = false){
+        el('emailOtpState').textContent = text;
+        el('emailOtpState').classList.toggle('otp-bad', bad);
+    }
+    function closeOtp(){
+        clearInterval(otpTimer);
+        el('emailOtpModal').classList.remove('show');
+        setTimeout(() => el('emailOtpModal').classList.add('hidden'), 220);
+    }
+    function otpCooldown(seconds){
+        clearInterval(otpTimer);
+        const button = el('emailOtpResend');
+        const until = Date.now() + seconds * 1000;
+        const tick = () => {
+            const left = Math.ceil((until - Date.now()) / 1000);
+            button.disabled = left > 0;
+            button.textContent = left > 0 ? 'Kirim Ulang (' + left + ')' : 'Kirim Ulang';
+            if(left <= 0) clearInterval(otpTimer);
+        };
+        otpTimer = setInterval(tick, 1000);
+        tick();
+    }
+    function otpDone(){
+        closeOtp();
+        void claim(current(), otpCode);
+    }
+    async function sendOtp(){
+        el('emailOtpResend').disabled = true;
+        otpState('Mengirim kode…');
         try {
-            await window.AMCFirebaseAccount.sendVerification();
-            showCustomAlert('Cek Email Kamu', 'Link verifikasi dikirim ke ' + user.email + '. Buka linknya, lalu kembali ke sini. Cek folder spam kalau belum muncul.',
-                [{ label: 'Sudah Verifikasi, Pakai Kode', run: () => void claim(current(), code) }, shop]);
-        } catch {
-            showCustomAlert('Email Belum Terkirim', 'Tunggu sekitar satu menit, lalu coba lagi. Kode referralmu masih tersimpan.',
-                [{ label: 'Coba Lagi', run: () => void verify(code) }, shop]);
+            const result = await accountRequest('otp_send', {}, current());
+            if(result.verified) return otpDone();
+            otpState('Kode berlaku 10 menit. Cek folder spam kalau belum muncul.');
+            otpCooldown(result.wait || 60);
+        } catch(err) {
+            otpState(err.message, true);
+            otpCooldown(err.reason === 'otp_limit' ? 0 : 5);
+        }
+    }
+    function verify(code){
+        const user = current();
+        if(!user) return;
+        otpCode = code;
+        el('emailOtpHint').textContent = 'Kami mengirim 6 angka ke ' + user.email + '. Masukkan di sini untuk memakai kode referral.';
+        el('emailOtpInput').value = '';
+        el('emailOtpModal').classList.remove('hidden');
+        requestAnimationFrame(() => { el('emailOtpModal').classList.add('show'); el('emailOtpInput').focus(); });
+        void sendOtp();
+    }
+    async function submitOtp(){
+        const value = el('emailOtpInput').value;
+        if(value.length !== 6) return otpState('Masukkan 6 angka dari email.', true);
+        const button = el('emailOtpSubmit');
+        if(button.disabled) return;
+        button.disabled = true;
+        otpState('Memeriksa kode…');
+        try {
+            await accountRequest('otp_verify', { code: value }, current());
+            otpDone();
+        } catch(err) {
+            otpState(err.message, true);
+            el('emailOtpInput').select();
+        } finally {
+            button.disabled = false;
         }
     }
 
@@ -110,7 +168,7 @@ window.AMCReferral = (() => {
             throw fail('Kamu dan temanmu tidak bisa saling memakai kode referral.', 'blocked');
         }
         const email = canonicalEmail(user.email);
-        if(!email || temporaryDomains.has(email.split('@')[1])) throw fail('Gunakan email pribadi untuk mengklaim referral.', 'blocked');
+        if(!allowedEmail(email)) throw fail(emailMessage, 'email');
         const info = await remember(user);
         if(!info) throw Error('Aktifkan penyimpanan browser untuk memakai kode referral.');
         if(info.seen.includes(inviter.uid) || info.duplicate || email === canonicalEmail(inviter.email)) throw fail(deviceMessage, 'blocked');
@@ -355,6 +413,13 @@ window.AMCReferral = (() => {
         }
     }
 
+    el('emailOtpForm').addEventListener('submit', event => { event.preventDefault(); void submitOtp(); });
+    el('emailOtpInput').addEventListener('input', event => {
+        event.target.value = event.target.value.replace(/\D/g, '').slice(0, 6);
+        if(event.target.value.length === 6) void submitOtp();
+    });
+    el('emailOtpResend').addEventListener('click', () => { el('emailOtpInput').value = ''; el('emailOtpInput').focus(); void sendOtp(); });
+    el('emailOtpLater').addEventListener('click', () => { closeOtp(); notice('Kode referral masih tersimpan. Lanjutkan kapan saja di menu Referral.'); });
     el('amcInviteClose').addEventListener('click', () => { el('amcInviteBanner').hidden = true; });
     el('referralLogin').addEventListener('click', () => openAmcAuthGate('register'));
     el('referralCopy').addEventListener('click', copy);
@@ -371,7 +436,7 @@ window.AMCReferral = (() => {
         });
     }
 
-    return { fail, capture, reset, show, sync, normalize, validate, deposited, used, depositMessage, checkCentral,
+    return { fail, allowedEmail, emailMessage, capture, reset, show, sync, normalize, validate, deposited, used, depositMessage, checkCentral,
         pending, onboard, renderMembers,
         depositsReady(entries){
             const user = current();

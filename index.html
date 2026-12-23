@@ -67,8 +67,8 @@
 <!-- /AMC-PAY:v2 -->
 <link rel="stylesheet" href="./order-utilities.css?v=20261219">
 <link rel="stylesheet" href="./order-mobile.css?v=20261219">
-<link rel="stylesheet" href="./amc-referral.css?v=20261221">
-<script src="./amc-referral.js?v=20261223b" defer></script>
+<link rel="stylesheet" href="./amc-referral.css?v=20261223c">
+<script src="./amc-referral.js?v=20261223c" defer></script>
 <link rel="stylesheet" href="./amc-ecosystem-stats.css?v=20261222">
 <script src="./amc-ecosystem-stats.js?v=20261222" defer></script>
 </head>
@@ -4835,6 +4835,25 @@
             <button type="button" id="customAlertSecondary" class="interactable mt-2.5 w-full py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition-all text-sm" hidden>Kembali</button>
         </div>
     </div>
+</div>
+
+<div id="emailOtpModal" class="hidden fixed inset-0 z-[80] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="emailOtpTitle">
+    <div class="absolute inset-0 bg-slate-900/65 backdrop-blur-sm"></div>
+    <form id="emailOtpForm" class="alert-card relative w-full max-w-sm bg-white rounded-3xl overflow-hidden shadow-2xl" novalidate>
+        <div class="bg-gradient-to-r from-sky-300 to-sky-400 px-6 py-5">
+            <h3 id="emailOtpTitle" class="text-white font-extrabold text-lg leading-tight">Masukkan Kode Email</h3>
+        </div>
+        <div class="p-6">
+            <label for="emailOtpInput" id="emailOtpHint" class="block text-slate-600 text-sm leading-relaxed"></label>
+            <input id="emailOtpInput" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" aria-describedby="emailOtpState">
+            <p id="emailOtpState" class="text-slate-600 text-sm leading-relaxed" role="status"></p>
+            <button type="submit" id="emailOtpSubmit" class="interactable mt-4 w-full py-3 bg-gradient-to-r from-sky-300 to-sky-400 hover:from-sky-400 hover:to-sky-500 text-white font-bold rounded-xl transition-all duration-200 active:scale-[0.98] shadow-lg shadow-sky-200">Verifikasi</button>
+            <div class="grid grid-cols-2 gap-2.5 mt-2.5">
+                <button type="button" id="emailOtpResend" class="interactable py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition-all text-sm">Kirim Ulang</button>
+                <button type="button" id="emailOtpLater" class="interactable py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition-all text-sm">Nanti Saja</button>
+            </div>
+        </div>
+    </form>
 </div>
 
 <div id="customConfirmModal" class="hidden fixed inset-0 z-[90] flex items-center justify-center p-4">
@@ -22478,7 +22497,12 @@ async function accountRequest(action, data, user = null){
         method:'POST', cache:'no-store', redirect:'error', credentials:'omit',
         headers, body: JSON.stringify({ ...data, action })
     });
-    if(!res.ok) throw new Error(res.status === 429 ? 'Terlalu banyak percobaan. Tunggu sebentar.' : 'Layanan akun belum tersedia. Coba lagi sebentar.');
+    if(!res.ok){
+        // Pesan server hanya ditampilkan bila memang ditulis untuk pelanggan (punya reason).
+        const { error, reason } = await res.json().catch(() => ({}));
+        throw Object.assign(new Error(reason && error ? error
+            : res.status === 429 ? 'Terlalu banyak percobaan. Tunggu sebentar.' : 'Layanan akun belum tersedia. Coba lagi sebentar.'), { reason });
+    }
     return res.json();
 }
 
@@ -23030,6 +23054,8 @@ async function triggerEmailRegisterFromGate(){
             throw new Error('Sistem pendaftaran Firebase sedang dimuat. Coba lagi sebentar.');
         }
         const code = document.getElementById('amcRegReferral').value;
+        // Beri tahu sebelum akun dibuat, karena email akun tidak bisa diganti setelahnya.
+        if(code && window.AMCReferral && !AMCReferral.allowedEmail(email)) throw new Error(AMCReferral.emailMessage + ' Ganti emailnya, atau kosongkan kode referral.');
         const user = await window.AMCFirebaseAccount.registerWithEmail({ username, email, password });
         void window.AMCReferral?.onboard(user, username, 'email', code);
         if(document.getElementById('amcRegPassword')) document.getElementById('amcRegPassword').value = '';
@@ -24127,7 +24153,7 @@ if (!configured) {
             import('https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js'),
             import('https://www.gstatic.com/firebasejs/10.12.5/firebase-storage.js')
         ]);
-    const { getAuth, GoogleAuthProvider, signInWithPopup, signInWithCustomToken, signOut, onAuthStateChanged, updateProfile, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification } = authMod;
+    const { getAuth, GoogleAuthProvider, signInWithPopup, signInWithCustomToken, signOut, onAuthStateChanged, updateProfile, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail } = authMod;
     const { getDatabase, ref, get, update, remove, push, onValue, runTransaction, query, orderByChild, limitToLast } = dbMod;
     const { getStorage, ref: storageRef, uploadBytes, getDownloadURL } = storageMod;
     const pendingRegistrationMeta = new Map();
@@ -25301,7 +25327,6 @@ if (!configured) {
             if(increment) return runTransaction(target, n => Number(n || 0) + 1);
             return Number((await get(target)).val() || 0);
         },
-        sendVerification: () => sendEmailVerification(requireUser()),
         applyReferralCode: async (raw) => {
             const user = requireUser();
             const code = AMCReferral.normalize(raw);

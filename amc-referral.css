@@ -153,3 +153,19 @@ html[data-theme="dark"] .ref-active { background: #0a4339; color: #91f5cd; }
     #profileReferralCode { margin-block: 7px 12px; }
     #referralProgress { margin-block: 12px 8px; }
 }
+
+/* Dialog kode OTP email. Tampil dan hilangnya sama dengan #customAlertModal. */
+#emailOtpModal { opacity: 0; pointer-events: none; transition: opacity .22s ease; }
+#emailOtpModal.show { opacity: 1; pointer-events: auto; }
+#emailOtpHint { overflow-wrap: anywhere; }
+#emailOtpInput {
+    width: 100%; margin-block: 14px 8px; padding: 12px 8px; border: 2px solid #bae6fd; border-radius: 14px;
+    background: #f0f9ff; color: #0369a1; font-size: 28px; font-weight: 800; letter-spacing: .3em; text-align: center;
+}
+#emailOtpInput:focus-visible { outline: 3px solid #0369a1; outline-offset: 2px; }
+#emailOtpInput::placeholder { color: #94a3b8; }
+#emailOtpState { min-height: 1.5em; }
+#emailOtpState.otp-bad { color: #be123c; font-weight: 700; }
+#emailOtpResend:disabled { opacity: .6; cursor: not-allowed; }
+html[data-theme="dark"] #emailOtpInput { background: #0f2340; border-color: #1e3a5f; color: #7dd3fc; }
+html[data-theme="dark"] #emailOtpState.otp-bad { color: #fda4af; }
