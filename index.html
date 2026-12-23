@@ -1728,7 +1728,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                     <label class="block text-sm font-semibold text-slate-700 mb-1.5">Kode Order</label>
-                    <input id="trackOrderId" type="text" class="clean-input interactable w-full p-3 rounded-xl text-sm uppercase tracking-wider" placeholder="AMC-20260503-ABCD">
+                    <input id="trackOrderId" type="text" class="clean-input interactable w-full p-3 rounded-xl text-sm uppercase tracking-wider" placeholder="AMCWEB-23122026-4821">
                 </div>
                 <div>
                     <label class="block text-sm font-semibold text-slate-700 mb-1.5">4 Digit Terakhir WA <span class="text-xs text-slate-400 font-normal">(Opsional, buka data akun)</span></label>
@@ -4378,7 +4378,7 @@
                         <span class="text-[10px] font-extrabold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-full">Live RTDB</span>
                     </div>
                     <div class="flex items-center gap-1.5">
-                        <input id="amcCrispOrderInput" type="text" placeholder="Masukkan Kode Order (cth: AMC-...)" class="clean-input flex-1 h-9 px-3 rounded-xl text-xs font-bold text-slate-800 bg-slate-50 border border-slate-200" onkeydown="if(event.key==='Enter'){event.preventDefault();runAmcCrispOrderLookup();}">
+                        <input id="amcCrispOrderInput" type="text" placeholder="Masukkan Kode Order (cth: AMCWEB-...)" class="clean-input flex-1 h-9 px-3 rounded-xl text-xs font-bold text-slate-800 bg-slate-50 border border-slate-200" onkeydown="if(event.key==='Enter'){event.preventDefault();runAmcCrispOrderLookup();}">
                         <button type="button" onclick="runAmcCrispOrderLookup()" class="h-9 px-3.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-black">Cek</button>
                     </div>
                     <div id="amcCrispOrderResult" class="hidden text-xs"></div>
@@ -9652,7 +9652,7 @@ function extractOrderIdFromNotification(note){
     const direct = normalizeOrderId(note?.orderId);
     if(direct) return direct;
     const text = `${note?.title || ''} ${note?.body || ''}`;
-    const match = text.match(/\b(AMC-[A-Z0-9-]+)\b/i);
+    const match = text.match(/\b(AMC(?:WEB|TG|WA)?-[A-Z0-9-]+)\b/i);
     return match ? normalizeOrderId(match[1]) : '';
 }
 
@@ -9663,11 +9663,11 @@ function isPlaceholderOrderText(val){
     if(/^[-–—]+$/.test(s)) return true;
     if(s.includes('*')) return true;
     if(/^(customer|customer\s*amc|pembeli|member\s*amc|user\s*amc|anonim|sahabat\s*amc|order\s*baru\s*\(dari\s*notifikasi\))$/i.test(s)) return true;
-    if(/^AMC-[A-Z0-9-]+(?:\s*\[[^\]]+\])?$/i.test(s)) return true;
+    if(/^AMC(?:WEB|TG|WA)?-[A-Z0-9-]+(?:\s*\[[^\]]+\])?$/i.test(s)) return true;
     return false;
 }
 
-/** Match an exact normalized orderId or unambiguous short code suffix (e.g. "TJMW" -> "AMC-20261114-TJMW"). */
+/** Match an exact normalized orderId or unambiguous short code suffix (e.g. "4821" -> "AMCWEB-23122026-4821"). */
 function matchOrderIdFromCollection(rawCode, entries = []){
     const clean = normalizeOrderId(rawCode);
     if(!clean || !Array.isArray(entries) || !entries.length) return '';
@@ -11138,6 +11138,7 @@ async function confirmPayment(){
         );
         orderId = amcPrep.orderId;
         if (!amcPrep.alreadyTracked) {
+            orderId = await secureOrderId(orderId);
             await saveOrderTracking(orderId, { paymentMethod: 'qris', isFlashSale: isFlashCheckout });
             window.AMCPay.markOrderTracked(orderId, amcFp);
         }
@@ -11300,7 +11301,7 @@ async function confirmFreeVoucherPayment(selectedOpt = null){
         if(typeof openAmcAuthGate === 'function') openAmcAuthGate('register');
         return;
     }
-    const orderId = ensureOrderId();
+    let orderId = ensureOrderId();
     const opt = selectedOpt || (currentService && currentOptionId
         ? currentService.options.find(o => o.id === currentOptionId)
         : null);
@@ -11308,6 +11309,7 @@ async function confirmFreeVoucherPayment(selectedOpt = null){
         return confirmSaldoPayment(opt.price);
     }
     try {
+        orderId = await secureOrderId(orderId);
         await submitOrderFormOptional(orderId);
         if(activeVoucher) recordVoucherUsage(activeVoucher.code);
         if(window._lastCheckoutCoinDiscAmt > 0 && typeof consumeAmcCoinsForOrder === 'function'){
@@ -11379,7 +11381,7 @@ async function confirmFreeVoucherPayment(selectedOpt = null){
 
 async function confirmSaldoPayment(finalPrice){
     if(window.AMCReseller?.locked()) return;
-    const orderId = ensureOrderId();
+    let orderId = ensureOrderId();
     const selectedOpt = currentService && currentOptionId
         ? currentService.options.find(o => o.id === currentOptionId)
         : null;
@@ -11390,6 +11392,7 @@ async function confirmSaldoPayment(finalPrice){
     try {
         const pin = await requestPaymentPin(finalPrice);
         if(!pin) return;
+        orderId = await secureOrderId(orderId);
         await window.AMCFirebaseAccount.payWithBalance(finalPrice, orderId, pin);
         await submitOrderFormOptional(orderId);
         if(activeVoucher && !isFlashCheckout) recordVoucherUsage(activeVoucher.code);
@@ -11877,15 +11880,24 @@ function normalizePhone(value){
     return String(value || '').replace(/\D/g, '');
 }
 
+// AMCWEB-tanggalbulantahun-4digit (WIB), sama polanya dengan AMCTG- (Telegram) dan AMCWA- (WhatsApp).
 function generateOrderId(){
-    const d = new Date();
-    const stamp = [
-        d.getFullYear(),
-        String(d.getMonth()+1).padStart(2,'0'),
-        String(d.getDate()).padStart(2,'0')
-    ].join('');
-    const rand = Math.random().toString(36).slice(2,6).toUpperCase();
-    return `AMC-${stamp}-${rand}`;
+    const [y, m, d] = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10).split('-');
+    const n = crypto.getRandomValues(new Uint32Array(1))[0] % 10000;
+    return `AMCWEB-${d}${m}${y}-${String(n).padStart(4, '0')}`;
+}
+
+// 4 digit bisa kebetulan sama dengan pesanan orang lain hari itu. Dicek sekali sebelum bayar.
+// Kode yang sudah dicek tidak pernah diganti, supaya coba lagi tidak membayar dua kali.
+async function secureOrderId(orderId = ensureOrderId()){
+    const key = id => 'amc:order-code:' + id;
+    const saved = id => { try { return sessionStorage.getItem(key(id)); } catch(e) { return secureOrderId.last === id; } };
+    if(saved(orderId)) return orderId;
+    for(let i = 0; i < 10 && await publicOrderStatus(orderId).catch(() => null); i++) orderId = generateOrderId();
+    secureOrderId.last = orderId;
+    try { sessionStorage.setItem(key(orderId), '1'); } catch(e) {}
+    document.getElementById('inputOrderCode').value = orderId;
+    return orderId;
 }
 
 function ensureOrderId(){
@@ -16772,7 +16784,7 @@ async function saveAccountCredentialsToOrderHistory(){
         ? await resolveOwnerOrderRecord(rawOrderId).catch(() => null)
         : null;
     const orderId = resolvedOrder?.orderId || rawOrderId;
-    if (resolvedOrder?.source === 'telegram_bot' || orderId.startsWith('TG-')) {
+    if (resolvedOrder?.source === 'telegram_bot' || /^(?:AMC)?TG-/.test(orderId)) {
         return { saved: false, reason: 'telegram_bot' };
     }
 
@@ -20058,7 +20070,7 @@ function prefillAmcCrispTemplate(kind = 'garansi'){
     const inp = document.getElementById('amcMuseInput');
     if(!inp) return;
     if(kind === 'garansi'){
-        inp.value = 'Halo CS AMC, saya ingin klaim garansi:\n- Kode Order: AMC-\n- Layanan: \n- Kendala: (berikut saya lampirkan screenshot/videonya)';
+        inp.value = 'Halo CS AMC, saya ingin klaim garansi:\n- Kode Order: AMCWEB-\n- Layanan: \n- Kendala: (berikut saya lampirkan screenshot/videonya)';
     } else {
         inp.value = 'Halo CS AMC, saya ingin konfirmasi deposit Saldo AMC:\n- Email Akun: \n- Nominal Deposit: Rp \n- Berikut bukti pembayarannya:';
     }
@@ -20174,8 +20186,8 @@ async function generateBuiltInAmcMuseCoPilot(text, attachments, thread){
         };
     }
 
-    // 2) Deteksi otomatis Kode Order (mis. AMC-XXXXXX)
-    const codeMatch = String(text || '').match(/\b(AMC-[A-Z0-9-]{4,})\b/i);
+    // 2) Deteksi otomatis Kode Order (mis. AMCWEB-23122026-4821)
+    const codeMatch = String(text || '').match(/\b(AMC(?:WEB|TG|WA)?-[A-Z0-9-]{4,})\b/i);
     if(codeMatch){
         const found = await lookupAmcOrderForCrisp(codeMatch[1]);
         if(found){
@@ -20260,7 +20272,7 @@ async function generateBuiltInAmcMuseCoPilot(text, attachments, thread){
             html: `<div class="space-y-1.5">
                 <p>Siap bantu klaim garansi kak! Mohon kirimkan:</p>
                 <ul class="list-disc pl-4 text-[11.5px] space-y-0.5">
-                    <li><strong>Kode Order</strong> (contoh: <code>AMC-...</code>)</li>
+                    <li><strong>Kode Order</strong> (contoh: <code>AMCWEB-...</code>)</li>
                     <li><strong>Screenshot / Video MP4 / Dokumen</strong> kendala lewat tombol klip <strong>📎</strong> di kiri bawah</li>
                 </ul>
                 <p class="text-[11px] text-emerald-700 font-bold">Notifikasi prioritas sudah dikirim ke Owner CS.</p>
@@ -26928,7 +26940,7 @@ window.ingestRealtimeLatestBuyers = function ingestRealtimeLatestBuyers(sourceKe
 };
 
 window.pushRealtimeLatestBuyer = function pushRealtimeLatestBuyer(orderPayload = {}){
-    const orderId = String(orderPayload.orderId || orderPayload.id || `AMC-${Date.now()}`).trim().toUpperCase();
+    const orderId = String(orderPayload.orderId || orderPayload.id || generateOrderId()).trim().toUpperCase();
     const rawTotal = orderPayload.total ?? orderPayload.price ?? orderPayload.amount ?? 0;
     const parsedTotal = typeof numberFromCurrency === 'function' ? numberFromCurrency(rawTotal) : (Number(String(rawTotal).replace(/[^\d]/g, '')) || 0);
     const cleanRecord = {
