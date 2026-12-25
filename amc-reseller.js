@@ -7,8 +7,8 @@
 (function () {
   'use strict';
   const script = document.currentScript;
-  const API = (script && script.dataset.apiBase) || 'https://api.amc.web.id';
-  const DOCS = (script && script.dataset.docsUrl) || 'https://docs.amc.web.id';
+  const API = window.AMC_HOSTS?.api || 'https://api.amc.web.id';
+  const DOCS = window.AMC_HOSTS?.docs || 'https://docs.amc.web.id';
   const state = { uid: null, config: null, me: null, orders: null, book: null, timer: 0 };
 
   const rp = (n) => 'Rp' + Math.round(Number(n) || 0).toLocaleString('id-ID');
@@ -248,7 +248,7 @@
       }
     }
     const me = state.me;
-    const p = me.keluarga_progress || {spend: me.total_spend || 0, spend_target: 500000};
+    const p = me.keluarga_progress || {spend: me.total_spend || 0, spend_target: 1500000};
     const linked = me.linked || [];
     const progress = me.tier === 'KELUARGA'
       ? '<p class="rsl-note rsl-mt">Kamu sudah mencapai tier Keluarga.</p>'
@@ -274,7 +274,7 @@
   }
 
   const joinCopy = () => 'Daftar gratis dengan deposit awal minimal <b>Rp100.000</b> yang seluruhnya menjadi saldo belanja, atau bayar <b>Rp25.000</b> sekali untuk akses seumur hidup.';
-  const keluargaCopy = () => 'Berlaku saat total belanja selesai mencapai <b>Rp500.000</b> setelah refund dari website, bot, WhatsApp, atau pesanan manual terverifikasi. Isi saldo dan biaya daftar tidak dihitung. Owner juga dapat menaikkan tier secara manual.';
+  const keluargaCopy = () => 'Berlaku saat total belanja selesai mencapai <b>Rp1.500.000</b> setelah refund dari website, bot, WhatsApp, atau pesanan manual terverifikasi. Isi saldo dan biaya daftar tidak dihitung. Owner juga dapat menaikkan tier secara manual.';
   const tierCard = (name, copy) => '<div class="rsl-box"><span class="rsl-pill"' + (name === 'Keluarga' ? ' data-tone="brand"' : '') + '>' + name + '</span><p class="rsl-note rsl-mt">' + copy + '</p></div>';
 
   const tierName = (t) => ({ REGULER: 'Reguler', MITRA: 'Mitra', KELUARGA: 'Keluarga' }[t] || t);
@@ -459,6 +459,7 @@
         await checkTopup();
         return;
       }
+      window.AMCActivity?.log('buat_deposit', state.topup.transaction_id, 'Saldo Reseller · ' + rp(amount));
       showQr(state.topup);
       el('rslDepositQr').scrollIntoView({block:'center'});
       history(true);
@@ -574,6 +575,7 @@
         if (note) order.note = note;
         if (form.email) order.email = form.email.value.trim();
         const res = await call('order', { body: order, idem: idem });
+        window.AMCActivity?.log('buat_pesanan', res.transaction_id, [quote.product, quote.variation, qty + 'x', rp(quote.total), 'Saldo Reseller'].join(' · '));
         d.close();
         clearSummary();
         window.finishResellerCartItem(query.service_id, selection.optionId);
@@ -625,6 +627,7 @@
     if (!state.joinKey || state.joinKey.id !== key) state.joinKey = { id: key, key: uuid() };
     try {
       state.topup = await call('join', { body: { path, amount }, idem: state.joinKey.key });
+      window.AMCActivity?.log('buat_deposit', state.topup.transaction_id, path === 'lifetime' ? 'Daftar Mitra lifetime' : 'Daftar Mitra · ' + rp(amount));
       showQr(state.topup);
       document.getElementById('rslQr').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
     } catch (err) {
@@ -724,7 +727,7 @@
       v.innerHTML = '<div class="rsl-skeleton w40"></div>';
       await new Promise((resolve, reject) => {
         const s = document.createElement('script');
-        s.src = (script && script.src ? new URL('amc-reseller-owner.js?v=20261220-ui1', script.src).href : './amc-reseller-owner.js?v=20261220-ui1');
+        s.src = (script && script.src ? new URL('amc-reseller-owner.js?v=20261225a', script.src).href : './amc-reseller-owner.js?v=20261225a');
         s.onload = resolve;
         s.onerror = reject;
         document.head.appendChild(s);

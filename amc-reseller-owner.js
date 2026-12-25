@@ -205,6 +205,7 @@
     if (!r) return;
     try {
       const saved = await call('prices/' + p.sku + '/activate', { body: { expected_version: plan.current.version, reason: r.reason } });
+      window.AMCActivity?.log('owner_ubah_produk', p.sku, 'Harga aktif · Mitra ' + ctx.rp(plan.next.mitra) + ', Keluarga ' + ctx.rp(plan.next.keluarga));
       ctx.toast('Harga ' + p.sku + ' aktif' + (saved?.publication === 'synced' ? '' : ' · publikasi Firebase menunggu'));
       prices();
     } catch (err) {
@@ -218,6 +219,7 @@
     if (!r) return;
     try {
       await call('prices/' + p.sku + '/' + action, { body: { reason: r.reason } });
+      window.AMCActivity?.log('owner_ubah_produk', p.sku, action === 'hold' ? 'Harga reseller ditahan' : 'Harga reseller dikembalikan');
       prices();
     } catch (err) {
       ctx.toast(err.message, 'bad');
@@ -235,6 +237,8 @@
     for (const k of Object.keys(r)) body[k] = num(r[k]);
     try {
       await call('prices/' + p.sku + '/floor', { body });
+      // Angka modal sengaja tidak dicatat.
+      window.AMCActivity?.log('owner_ubah_produk', p.sku, 'Batas harga privat diubah');
       prices();
     } catch (err) {
       ctx.toast(err.message, 'bad');
@@ -334,6 +338,14 @@
         if (r) await call('accounts/' + id + '/revoke-key', { body: { reason: r.reason } });
       }
       if (r) {
+        window.AMCActivity?.log(act === 'adjust' ? 'owner_ubah_saldo' : 'owner_ubah_pengaturan', id, {
+          access: btn.dataset.enabled === 'true' ? 'Akses API diaktifkan' : 'Akses API dijeda',
+          sale: 'Penjualan dicatat · ' + ctx.rp(r.net),
+          tier: 'Level jadi ' + tierName[r.tier],
+          adjust: 'Saldo disesuaikan ' + ctx.rp(r.amount),
+          status: btn.dataset.to === 'SUSPENDED' ? 'Akun ditangguhkan' : 'Akun diaktifkan lagi',
+          revoke: 'API key dicabut',
+        }[act]);
         ctx.toast('Tersimpan');
         document.querySelectorAll('dialog.rsl-dialog[open]').forEach((d) => d.close());
         await accounts();
@@ -380,6 +392,8 @@
         const res = await call('reconcile', { body: {} });
         ctx.toast('Dicek ' + res.checked + ', lunas ' + res.settled + ', kedaluwarsa ' + res.expired);
       }
+      if (r && act === 'resolve') window.AMCActivity?.log('owner_putuskan_deposit', id, btn.dataset.ok === '1' ? 'Dikreditkan' : 'Ditolak');
+      else if (r) window.AMCActivity?.log('owner_ubah_pesanan', id, act === 'refund' ? 'Refund ke saldo' : 'Akun dikirim');
       problems();
     } catch (err) {
       ctx.toast(err.message, 'bad');
@@ -411,6 +425,8 @@
     if (v == null) v = String(r.value).replace(/\D/g, '');
     try {
       await call('settings', { body: { key: k, value: v, reason: r.reason } });
+      const [, label, kind] = SETTINGS.find(([key]) => key === k) || [k, k];
+      window.AMCActivity?.log('owner_ubah_pengaturan', label, kind === 'flag' ? (v === '1' ? 'Aktif' : 'Mati') : v);
       settings();
     } catch (err) {
       ctx.toast(err.message, 'bad');

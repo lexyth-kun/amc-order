@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://order.almuthi.id/sitemap.xml

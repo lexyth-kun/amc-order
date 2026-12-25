@@ -132,6 +132,19 @@ html[data-theme="dark"] .rsl-balance-row { background: linear-gradient(135deg, r
 .rsl-meter-bar { height: 10px; border-radius: 99px; background: var(--rsl-tint); overflow: hidden; border: 1px solid var(--rsl-line); }
 .rsl-meter-bar > span { display: block; height: 100%; width: 100%; background: var(--brand-gradient, #38bdf8); transform-origin: left; transition: transform .5s ease; }
 
+/* ---------- skala huruf tab Reseller, sama dengan tab Referral (amc-referral.css) ---------- */
+html:not([data-theme="dark"]) #resellerPane { --rsl-soft: #475569; }
+#resellerPane { font-size: 14px; line-height: 1.55; }
+#resellerPane .rsl-title { font-size: 16px; font-weight: 800; letter-spacing: -.025em; }
+#resellerPane :is(.rsl-desc, .rsl-note, .rsl-alert) { font-size: 14px; line-height: 1.55; }
+#resellerPane :is(.rsl-label, .rsl-meter-top, .rsl-field) { font-size: 13px; }
+#resellerPane :is(.rsl-pill, .rsl-tier, .rsl-status) { font-size: 12px; }
+#resellerPane .rsl-balance { font-size: clamp(30px, 3vw, 44px); letter-spacing: -.03em; line-height: 1.25; }
+#resellerPane .rsl-balance-row { background: var(--tab-fill); border-color: transparent; }
+#resellerPane .rsl-balance-row :is(.rsl-label, .rsl-balance) { color: #fff; }
+#resellerPane :is(.rsl-btn-primary, [data-tone="brand"], .rsl-chip[aria-pressed="true"]) { background: var(--tab-fill); color: #fff; text-shadow: none; }
+#resellerPane .rsl-btn-primary:hover { background: var(--tab-fill-hover); }
+
 /* ---------- lists ---------- */
 .rsl-list { list-style: none; margin: 0; padding: 0; }
 .rsl-list li { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; padding: .75rem 0; border-bottom: 1px solid var(--rsl-line); font-size: .84rem; color: var(--rsl-body); }

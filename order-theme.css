@@ -57,7 +57,7 @@ html[data-theme="dark"] .status-paid {
 }
 html[data-theme="dark"] .status-processing {
   background:#0d1a2b;
-  color:#8aa5ef;
+  color:#7dd3fc;
   border-color:#203d61;
 }
 html[data-theme="dark"] .status-done {
@@ -83,7 +83,7 @@ html[data-theme="dark"] .track-dot {
   border:4px solid #172030;
 }
 html[data-theme="dark"] .track-step.done {
-  color:#b4c2e4;
+  color:#b8cada;
 }
 html[data-theme="dark"] .owner-panel {
   background:linear-gradient(135deg,rgba(13,18,28,0.82),rgba(12,31,43,0.68));
@@ -235,7 +235,7 @@ html[data-theme="dark"] .mobile-nav-item:hover {
   color:#84cff5;
 }
 html[data-theme="dark"] .mobile-nav-order {
-  color:#b4c2e4;
+  color:#b8cada;
 }
 html[data-theme="dark"] .mobile-nav-order .order-orb {
   color:#ffffff;
@@ -492,6 +492,20 @@ html[data-theme="dark"] .lb-time.is-just-now {
 html[data-theme="dark"] .latest-buyer-card.lb-fresh {
   border-color: rgba(56,189,248,0.68) !important;
 }
+html[data-theme="dark"] .lb-popular {
+  color:#84cff5;
+}
+html[data-theme="dark"] .sultan-tabs {
+  background:#0c1f2b;
+}
+html[data-theme="dark"] .sultan-tabs button {
+  color:#a7b1bf;
+}
+html[data-theme="dark"] .sultan-tabs button[aria-pressed="true"] {
+  color:#e0f2fe;
+  background:#1b4257;
+  box-shadow:none;
+}
 html[data-theme="dark"] .latest-buyer-badge {
   color:#84cff5;
   background:#0c1f2b;
@@ -744,7 +758,7 @@ html[data-theme="dark"] .amc-auth-tab.active {
   color:#84cff5;
 }
 html[data-theme="dark"] .amc-auth-label {
-  color:#b4c2e4;
+  color:#b8cada;
 }
 html[data-theme="dark"] .amc-auth-input {
   border:1.5px solid #35475c;
@@ -792,7 +806,7 @@ html[data-theme="dark"] .amc-auth-divider::after {
 html[data-theme="dark"] .amc-auth-gmail-secondary-btn {
   background:#0d121c;
   border:1.5px solid #263549;
-  color:#b4c2e4;
+  color:#b8cada;
 }
 html[data-theme="dark"] .amc-auth-gmail-secondary-btn:hover {
   background:#0c1f2b;
@@ -826,7 +840,7 @@ html[data-theme="dark"] .amc-member-overlay-badge {
   color:#84cff5;
 }
 html[data-theme="dark"] .amc-member-overlay-title {
-  color:#b4c2e4;
+  color:#b8cada;
 }
 html[data-theme="dark"] .amc-member-overlay-desc {
   color:#b9c2d0;
@@ -875,7 +889,7 @@ html[data-theme="dark"] .amc-studio-panel {
 html[data-theme="dark"] .amc-studio-search-input {
   background:#0f1923;
   border:1.5px solid #263549;
-  color:#b4c2e4;
+  color:#b8cada;
 }
 html[data-theme="dark"] .amc-studio-search-input:focus {
   background:#0d121c;
@@ -946,7 +960,7 @@ html[data-theme="dark"] .amc-crisp-nav-btn {
 }
 html[data-theme="dark"] .amc-crisp-nav-btn:hover {
   background:#121e2a;
-  color:#b4c2e4;
+  color:#b8cada;
 }
 html[data-theme="dark"] .amc-crisp-nav-btn.active {
   background:#0c1f2b;
@@ -958,13 +972,20 @@ html[data-theme="dark"] .amc-muse-date-divider {
 }
 html[data-theme="dark"] .amc-muse-bubble-bot {
   background:#0d121c;
-  border:1px solid #1a314f;
-  color:#b4c2e4;
+  border:1px dashed #224e65;
+  color:#b8cada;
+}
+html[data-theme="dark"] .amc-muse-bubble-owner .amc-muse-who {
+  color:#6ee7b7;
+}
+html[data-theme="dark"] .amc-muse-tag.is-bot {
+  background:#12334a;
+  color:#a5dcfb;
 }
 html[data-theme="dark"] .amc-muse-bubble-owner {
   background:#0d2c16;
   border:1px solid #23693b;
-  color:#b4c2e4;
+  color:#b8cada;
 }
 html[data-theme="dark"] .amc-muse-quote-box {
   background:rgba(15,23,42,0.05);
@@ -986,12 +1007,12 @@ html[data-theme="dark"] .amc-att-video-wrap {
 html[data-theme="dark"] .amc-att-doc-card {
   background:#0f1923;
   border:1px solid #263549;
-  color:#b4c2e4;
+  color:#b8cada;
 }
 html[data-theme="dark"] .amc-muse-bubble-user .amc-att-doc-card {
   background:rgba(13,18,28,0.96);
   border-color:rgba(255,255,255,0.4);
-  color:#b4c2e4;
+  color:#b8cada;
 }
 html[data-theme="dark"] .amc-att-ext-pdf {
   background:#361010;
@@ -1010,8 +1031,8 @@ html[data-theme="dark"] .amc-att-ext-zip {
   color:#f5b584;
 }
 html[data-theme="dark"] .amc-att-ext-vid {
-  background:#101936;
-  color:#8aa5ef;
+  background:#102837;
+  color:#7dd3fc;
 }
 html[data-theme="dark"] .amc-att-ext-gen {
   background:#1c2736;
@@ -2351,7 +2372,7 @@ html[data-theme="dark"] .amc-receipt-barcode-num { color: #94a3b8; }
   margin: 0 !important;
   padding: 28px 16px 64px !important;
   overflow-y: auto !important;
-  background: linear-gradient(155deg, #f0f9ff 0%, #e0f2fe 48%, #dbeafe 100%) !important;
+  background: linear-gradient(155deg, #f0f9ff 0%, #e0f2fe 48%, #e0f2fe 100%) !important;
   --amc-receipt-notch-bg: #e5f4fe;
 }
 html[data-theme="dark"] #invoicePane.is-invoice-fullscreen {

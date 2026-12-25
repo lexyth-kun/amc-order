@@ -1,3 +1,11 @@
+# Halaman order tidak boleh ditampilkan di dalam situs lain (clickjacking pembayaran dan Owner Tools).
+/*
+  Content-Security-Policy: frame-ancestors 'self'; base-uri 'self'; object-src 'none'
+  X-Frame-Options: SAMEORIGIN
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Strict-Transport-Security: max-age=31536000
+
 # Bump the version in index.html whenever either stylesheet changes.
 /order-core.css
   Cache-Control: public, max-age=604800

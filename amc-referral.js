@@ -215,7 +215,7 @@ window.AMCReferral = (() => {
 
     function shareURL(){
         const code = normalize(window.AMCReferralData?.ownCode);
-        return current() && code ? 'https://order.amc.web.id/?ref=' + code : '';
+        return current() && code ? (window.AMC_HOSTS?.toko || 'https://order.almuthi.id') + '/?ref=' + code : '';
     }
 
     async function copy(){
@@ -240,7 +240,7 @@ window.AMCReferral = (() => {
         const request = (async () => {
             const token = await user.getIdToken();
             const history = async path => {
-                const res = await fetch('https://api.amc.web.id/api/web/reseller/' + path, {
+                const res = await fetch((window.AMC_HOSTS?.api || 'https://api.amc.web.id') + '/api/web/reseller/' + path, {
                     headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
                     cache: 'no-store', credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(8000)
                 });
@@ -459,7 +459,7 @@ async function sendAmcWelcomeEmail(user, { username, method, referralCode }){
         // Reserve the attempt before awaiting Firebase, including concurrent auth callbacks.
         localStorage.setItem(key, '1');
         const token = await user.getIdToken();
-        await fetch('https://mail.amc.web.id/api/transactional/welcome', {
+        await fetch((window.AMC_HOSTS?.mail || 'https://mail.amc.web.id') + '/api/transactional/welcome', {
             method: 'POST', credentials: 'omit', redirect: 'error',
             headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
             body: JSON.stringify({ username, method, referralCode }),

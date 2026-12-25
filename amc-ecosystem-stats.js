@@ -4,7 +4,7 @@
   const root = document.getElementById('amcEcosystemStats');
   if (!root) return;
 
-  const URL_STATS = 'https://api.amc.web.id/api/public/stats';
+  const URL_STATS = (window.AMC_HOSTS?.api || 'https://api.amc.web.id') + '/api/public/stats';
   const CACHE_KEY = 'amc_ecosystem_stats_v1';
   const TTL = 60000;
   const TIMEOUT = 10000;

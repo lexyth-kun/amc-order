@@ -2,9 +2,9 @@
   'use strict'
   if (window.AMCPay) return
   const base = new URL(
-    document.currentScript?.dataset.baseUrl || window.AMC_PAY_BASE_URL || 'https://pay.amc.web.id',
+    window.AMC_HOSTS?.pay || document.currentScript?.dataset.baseUrl || window.AMC_PAY_BASE_URL || 'https://pay.amc.web.id',
   )
-  if (base.origin !== 'https://pay.amc.web.id') throw Error('Origin AMC Pay tidak sesuai')
+  if (!['https://pay.amc.web.id', 'https://pay.almuthi.id'].includes(base.origin)) throw Error('Origin AMC Pay tidak sesuai')
   window.AMC_PAY_BASE_URL = base.origin
   const parent = document
   let active = false

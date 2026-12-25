@@ -1,10 +1,12 @@
+/* Bidang biru berteks putih di tab Referral dan Reseller. Lebih dalam dari --brand-gradient supaya teksnya terbaca. */
+:root { --tab-fill: linear-gradient(135deg, #0ea5e9, #0284c7 60%); --tab-fill-hover: linear-gradient(135deg, #0284c7, #0369a1); }
 #referralPane, #amcInviteBanner {
-    --ref-ink: #102d44;
-    --ref-muted: #456176;
-    --ref-accent: #03699e;
-    --ref-line: #cce5f3;
+    --ref-ink: #0f172a;
+    --ref-muted: #475569;
+    --ref-accent: #0284c7;
+    --ref-line: #bae6fd;
     --ref-surface: #fff;
-    --ref-tint: #edf8ff;
+    --ref-tint: #f0f9ff;
     color: var(--ref-ink);
     line-height: 1.55;
     font-size: 14px;
@@ -12,7 +14,7 @@
 html[data-theme="dark"] :is(#referralPane, #amcInviteBanner) {
     --ref-ink: #eef8ff;
     --ref-muted: #b8cada;
-    --ref-accent: #81d6ff;
+    --ref-accent: #7dd3fc;
     --ref-line: #22465c;
     --ref-surface: #0d1926;
     --ref-tint: #112e42;
@@ -41,15 +43,15 @@ body:has(#referralPane:not(.hidden)) #bannerSlider { display: none; }
 .ref-hero, .ref-panel { border: 1px solid var(--ref-line); background: var(--ref-surface); border-radius: 20px; }
 .ref-hero { display: grid; grid-template-columns: minmax(230px, 32%) 1fr; overflow: hidden; }
 .ref-balance {
-    background: linear-gradient(115deg, #074874, #026eaa);
-    color: white;
+    background: var(--tab-fill);
+    color: #fff;
     display: grid;
     align-content: center;
     padding: clamp(20px, 2vw, 32px);
 }
 .ref-balance h2 { font-size: 14px; }
-.ref-balance strong { font-size: clamp(30px, 3vw, 44px); letter-spacing: -.05em; font-weight: 800; line-height: 1.25; margin: 8px 0; overflow-wrap: anywhere; }
-.ref-balance p { color: #d4f2ff; font-size: 13px; }
+.ref-balance strong { font-size: clamp(30px, 3vw, 44px); letter-spacing: -.03em; font-weight: 800; line-height: 1.25; font-variant-numeric: tabular-nums; margin: 8px 0; overflow-wrap: anywhere; }
+.ref-balance p { color: #fff; font-size: 13px; }
 .ref-benefits, .ref-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
 .ref-benefits { align-items: center; padding-block: 22px; }
 .ref-benefits > div { padding-inline: clamp(18px,2vw,32px); }
@@ -72,9 +74,9 @@ body:has(#referralPane:not(.hidden)) #bannerSlider { display: none; }
     justify-content: center;
     gap: 7px;
 }
-.ref-btn { color: #fff; background: #03699e; font-size: 13px; font-weight: 800; }
-.ref-btn:hover { background: #07547d; }
-.ref-wa { background: #09704f; }
+.ref-btn { color: #fff; background: var(--tab-fill); font-size: 13px; font-weight: 800; }
+.ref-btn:hover { background: var(--tab-fill-hover); }
+.ref-wa { color: #fff; background: #09704f; }
 .ref-wa:hover { background: #055439; }
 .ref-btn:disabled { opacity: .68; cursor: wait; }
 .ref-wrap :focus-visible, #amcInviteBanner button:focus-visible { outline: 3px solid var(--ref-accent); outline-offset: 3px; }
@@ -98,8 +100,8 @@ html[data-theme="dark"] .ref-active { background: #0a4339; color: #91f5cd; }
 .ref-amount { white-space: nowrap; color: var(--ref-accent); font-weight: 800; }
 #amcReferralToast {
     position: fixed; inset: auto 0 100px; margin: auto; width: max-content; max-width: calc(100% - 32px);
-    z-index: 100010; background: #0b3858; color: white; border-radius: 14px; padding: 12px 18px;
-    font-size: 14px; font-weight: 700; pointer-events: none; box-shadow: 0 6px 18px #071f3833;
+    z-index: 100010; background: #0c4a6e; color: white; border-radius: 14px; padding: 12px 18px;
+    font-size: 14px; font-weight: 700; pointer-events: none; box-shadow: 0 6px 18px #082f4933;
 }
 #amcReferralToast:empty { display: none; }
 @media (max-width: 800px), (min-width: 1024px) and (max-width: 1180px) {
@@ -167,5 +169,5 @@ html[data-theme="dark"] .ref-active { background: #0a4339; color: #91f5cd; }
 #emailOtpState { min-height: 1.5em; }
 #emailOtpState.otp-bad { color: #be123c; font-weight: 700; }
 #emailOtpResend:disabled { opacity: .6; cursor: not-allowed; }
-html[data-theme="dark"] #emailOtpInput { background: #0f2340; border-color: #1e3a5f; color: #7dd3fc; }
+html[data-theme="dark"] #emailOtpInput { background: #102837; border-color: #224e65; color: #7dd3fc; }
 html[data-theme="dark"] #emailOtpState.otp-bad { color: #fda4af; }
