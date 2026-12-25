@@ -26,11 +26,11 @@ Project statis ini siap dihubungkan langsung ke **Cloudflare Pages** dengan auto
 - **Framework preset:** `None`
 - **Build command:** *(kosongkan)*
 - **Build output directory:** `/` *(root repo)*
-- **Domain produksi:** `order.amc.web.id`
+- **Domain produksi:** `order.almuthi.id`
 
 ### Catatan Firebase (RTDB, Auth, Storage)
 - Semua data pesanan, akun pengguna, saldo, dan konfigurasi tersimpan di **Firebase** (`amcreative-283ad`), bukan di Cloudflare Pages — sehingga re-deploy atau pindah project Cloudflare Pages ke GitHub tidak menghapus data apa pun.
-- Pastikan `order.amc.web.id` (dan domain `*.pages.dev` jika ingin tes login di preview) terdaftar di **Firebase Console → Authentication → Settings → Authorized domains**.
+- Pastikan `order.almuthi.id` (dan domain `*.pages.dev` jika ingin tes login di preview) terdaftar di **Firebase Console → Authentication → Settings → Authorized domains**.
 
 ### Fitur Transaksi Terbaru Live
 - Setiap pesanan baru (QRIS, Saldo AMC, Voucher Gratis, Flash Sale, Aplikasi, Top Up Game, Buzzer) otomatis dipublikasikan secara non-PII ke `service_overrides/__latest_transactions` di Firebase RTDB dan langsung tampil real-time di urutan pertama section **Transaksi Terbaru** tanpa perlu refresh halaman.
