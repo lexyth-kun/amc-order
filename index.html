@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <!-- saved from url=(0035)https://order.amc.web.id/#dashboard -->
 <html lang="id"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <base href="/">
+    <script>if(location.protocol === 'file:') document.querySelector('base').remove();</script>
     <script src="/amc-fx.js?v=20261218fx1"></script>
     <link rel="stylesheet" href="/amc-fx.css?v=20261218fx1"/>
     
@@ -32,7 +34,7 @@
     <script defer src="./lucide.js"></script>
     <script defer fetchpriority="low" src="./confetti.browser.min.js"></script>
     <script src="./amc-catalog.js" defer></script>
-    <script src="./pwa-features.js?v=strict1" defer=""></script>
+    <script src="./pwa-features.js?v=routes1" defer=""></script>
     <link rel="stylesheet" href="./order-core.css?v=20261225sky">
 <script>try{if(localStorage.getItem('amc_order_theme')==='dark')document.documentElement.setAttribute('data-theme','dark')}catch(e){}</script>
 <link rel="stylesheet" id="amc-theme" href="./order-theme.css?v=20261225sky">
@@ -6197,7 +6199,7 @@ window.AMCDeviceOrders = [];
 window.AMCDeviceKeyReady = null;
 
 // ══════════════════════════════════
-// 3. ROUTING URL — Hash & Pretty URL untuk Cloudflare Pages
+// 3. ROUTING URL — URL katalog dan kompatibilitas tautan lama
 // ══════════════════════════════════
 const AMC_TAB_HASH_ROUTES = {
     order: 'dashboard',
@@ -6245,10 +6247,47 @@ const AMC_HASH_TAB_ROUTES = Object.entries(AMC_TAB_HASH_ROUTES).reduce((acc, [ta
     terms: 'tos',
     'terms-of-service': 'tos'
 });
-const AMC_ROUTE_SERVICE_SLUGS = {
-    adobe: 'adobe-cc'
-};
+// Keep shop IDs independent from public URLs. Mirrors amc/src/data/product-paths.json.
+const AMC_ROUTE_SERVICE_SLUGS = new Map(Object.entries({
+    "chatgpt": "chatgpt-plus",
+    "claude": "claude-pro",
+    "gemini": "gemini-ai-pro",
+    "supergrok": "grok-ai",
+    "discord": "discord-nitro",
+    "zoom": "zoom-pro",
+    "gdrive": "google-drive",
+    "gmail": "gmail-fresh",
+    "getcontact": "getcontact",
+    "scribd": "scribd",
+    "adobe": "adobe-creative-cloud",
+    "adobe-express": "adobe-express",
+    "canva": "canva-pro",
+    "capcut": "capcut-pro",
+    "alight": "alight-motion",
+    "picsart": "picsart",
+    "meitu": "meitu",
+    "netflix": "netflix",
+    "youtube": "youtube-premium",
+    "spotify": "spotify-premium",
+    "applemusic": "apple-music",
+    "hbomax": "hbo-max",
+    "primevideo": "prime-video",
+    "viu": "viu-premium",
+    "wetv": "wetv-vip",
+    "vidio": "vidio-platinum",
+    "wink": "wink-vip",
+    "vpnexpress": "expressvpn",
+    "vpnsurfshark": "surfshark",
+    "vpnhma": "hma-vpn",
+    "pandavpn": "panda-vpn",
+    "mobile-legend": "mobile-legends",
+    "roblox": "roblox",
+    "gemini-ultra": "gemini-ai-ultra"
+}));
+const AMC_CATALOG_TABS = new Set(['order-aplikasi','topup-game','pesanan-buzzer']);
 let AMCRouteApplying = false;
+let amcPendingServiceRoute = null;
+let amcRouteCatalogReady = false;
 
 function amcRouteSlug(value){
     return String(value || '')
@@ -6262,8 +6301,8 @@ function amcRouteSlug(value){
 
 function amcServiceSlug(service){
     if(!service) return '';
-    const forced = AMC_ROUTE_SERVICE_SLUGS[String(service.id || '').toLowerCase()];
-    return forced || amcRouteSlug(service.slug || service.name || service.id);
+    const id = amcRouteSlug(service.id);
+    return AMC_ROUTE_SERVICE_SLUGS.get(id) || amcRouteSlug(service.slug || service.name) || id;
 }
 
 function amcServiceSlugCandidates(service){
@@ -6272,6 +6311,7 @@ function amcServiceSlugCandidates(service){
         service.id,
         service.slug,
         service.name,
+        service.id === 'adobe' ? 'adobe-cc' : '',
         amcServiceSlug(service),
         String(service.name || '').replace(/creative cloud/i, 'cc')
     ];
@@ -6281,30 +6321,42 @@ function amcServiceSlugCandidates(service){
 function amcFindServiceByRouteSlug(slug, mode = 'aplikasi'){
     const normalized = amcRouteSlug(slug);
     const pool = mode === 'game' ? GAME_SERVICES : (mode === 'buzzer' ? BUZZER_SERVICES : SERVICES);
-    return pool.find(service => amcServiceSlugCandidates(service).includes(normalized));
+    if(!normalized) return;
+    return pool.find(service => amcServiceSlug(service) === normalized)
+        || pool.find(service => amcServiceSlugCandidates(service).includes(normalized));
 }
 
-function amcRouteUrlForTab(tab){
+function amcCatalogUrl(path, keepQuery = false){
     const url = new URL(window.location.href);
-    if(window.location.protocol === 'file:'){
-        url.hash = AMC_TAB_HASH_ROUTES[tab] || 'dashboard';
-        return url;
+    if(!keepQuery) url.search = '';
+    if(url.protocol === 'file:'){
+        url.hash = path;
+    } else {
+        url.pathname = '/' + path;
+        url.hash = '';
     }
-    url.pathname = '/';
-    url.search = '';
-    url.hash = AMC_TAB_HASH_ROUTES[tab] || 'dashboard';
     return url;
 }
 
-function amcRouteUrlForService(service, mode = 'aplikasi'){
+function amcRouteUrlForTab(tab, keepQuery = false){
+    const token = AMC_TAB_HASH_ROUTES[tab] || 'dashboard';
+    if(AMC_CATALOG_TABS.has(tab)) return amcCatalogUrl(token, keepQuery);
     const url = new URL(window.location.href);
-    const prefix = mode === 'game' ? 'topup' : (mode === 'buzzer' ? 'buzzer' : 'aplikasi');
-    url.search = '';
-    url.hash = `${prefix}/${amcServiceSlug(service)}`;
+    if(url.protocol !== 'file:'){
+        url.pathname = '/';
+        url.search = '';
+    }
+    url.hash = token;
     return url;
+}
+
+function amcRouteUrlForService(service, mode = 'aplikasi', keepQuery = false){
+    const prefix = mode === 'game' ? 'topup' : (mode === 'buzzer' ? 'buzzer' : 'aplikasi');
+    return amcCatalogUrl(prefix + '/' + amcServiceSlug(service), keepQuery);
 }
 
 function amcSetBrowserUrl(url, replace = false){
+    amcPendingServiceRoute = null;
     if(!window.history || !url) return;
     try {
         const next = url.toString();
@@ -6326,8 +6378,13 @@ function amcUpdateRouteForService(service, options = {}){
     amcSetBrowserUrl(amcRouteUrlForService(service, currentOrderMode === 'game' ? 'game' : (currentOrderMode === 'buzzer' ? 'buzzer' : 'aplikasi')), options.replaceRoute);
 }
 
+function amcDecodeRoute(value){
+    try { return decodeURIComponent(String(value || '')); }
+    catch { return ''; }
+}
+
 function amcCleanRouteToken(value){
-    return decodeURIComponent(String(value || ''))
+    return amcDecodeRoute(value)
         .replace(/^#+/, '')
         .split(/[?&]/)[0]
         .trim()
@@ -6337,7 +6394,7 @@ function amcCleanRouteToken(value){
 function amcResolveRouteFromLocation(){
     const params = new URLSearchParams(window.location.search);
     const queryTab = amcCleanRouteToken(params.get('tab') || '');
-    const hashRaw = decodeURIComponent(String(window.location.hash || '')).replace(/^#+/, '').trim().toLowerCase();
+    const hashRaw = amcDecodeRoute(window.location.hash).replace(/^#+/, '').trim().toLowerCase();
     const parts = window.location.pathname
         .split('/')
         .map(part => amcCleanRouteToken(part))
@@ -6388,26 +6445,38 @@ function amcResolveRouteFromLocation(){
     return route;
 }
 
+// Some products only arrive with the public catalog. Never replay a stale
+// deep link after the shopper has moved on to a different page or product.
+function amcOpenPendingService(){
+    const pending = amcPendingServiceRoute;
+    if(!pending || pending.href !== window.location.href || pending.mode !== currentOrderMode) return;
+    const service = amcFindServiceByRouteSlug(pending.serviceSlug, pending.mode);
+    if(!service || isServiceHidden(service)) return;
+    amcSetBrowserUrl(amcRouteUrlForService(service, pending.mode, true), true);
+    if(!amcRouteCatalogReady){
+        amcPendingServiceRoute = { ...pending, href: window.location.href };
+        return;
+    }
+    openService(service.id, { skipRoute: true, skipScroll: true });
+}
+
 function amcApplyRouteFromLocation(options = {}){
     const route = amcResolveRouteFromLocation();
-    if(route.tab === 'order-aplikasi' && !route.serviceSlug && (/^#game$/i.test(location.hash) || /^game$/i.test(new URLSearchParams(location.search).get('tab')))){
-        amcSetBrowserUrl(amcRouteUrlForTab(route.tab), true);
-    }
+    amcPendingServiceRoute = null;
     if(!route.tab) return false;
-
     AMCRouteApplying = true;
-    setOrderTab(route.tab, { skipRoute: true, skipScroll: options.initial });
-
-    if(route.serviceSlug){
-        window.setTimeout(() => {
-            const service = amcFindServiceByRouteSlug(route.serviceSlug, route.mode);
-            if(service && typeof openService === 'function') openService(service.id, { skipRoute: true, skipScroll: true });
-            AMCRouteApplying = false;
-        }, 120);
-    } else {
-        if(currentService && (route.tab === 'order-aplikasi' || route.tab === 'topup-game' || route.tab === 'pesanan-buzzer') && typeof closeVariant === 'function') {
-            closeVariant({ skipRoute: true });
+    try {
+        setOrderTab(route.tab, { skipRoute: true, skipScroll: options.initial });
+        if(AMC_CATALOG_TABS.has(route.tab)){
+            if(currentService) closeVariant({ skipRoute: true });
+            if(route.serviceSlug){
+                amcPendingServiceRoute = { ...route, href: window.location.href };
+                amcOpenPendingService();
+            } else {
+                amcSetBrowserUrl(amcRouteUrlForTab(route.tab, true), true);
+            }
         }
+    } finally {
         AMCRouteApplying = false;
     }
     return true;
@@ -6998,9 +7067,9 @@ function applyServiceOverrides(overrides){
 }
 
 async function loadServiceOverrides(){
+    const revision = (window._catalogReadRevision || 0) + 1;
+    window._catalogReadRevision = revision;
     try {
-        const revision = (window._catalogReadRevision || 0) + 1;
-        window._catalogReadRevision = revision;
         const uid = window.AMCFirebaseAccount?.currentUser?.uid || '';
         const response = await fetch(`${FB_URL}/amc_public_services.json`, {
             cache: 'no-store', signal: AbortSignal.timeout(8000), redirect: 'error'
@@ -7029,6 +7098,8 @@ async function loadServiceOverrides(){
             }
         }
         updatePopularApps();
+        amcRouteCatalogReady = true;
+        amcOpenPendingService();
 
         // Fallback load from /settings.json if available
         try {
@@ -7066,6 +7137,10 @@ async function loadServiceOverrides(){
         }
     } catch(err) {
         console.warn('Service overrides belum bisa dimuat:', err);
+        if(revision === window._catalogReadRevision && !amcRouteCatalogReady){
+            amcRouteCatalogReady = true;
+            amcOpenPendingService();
+        }
     }
 }
 
@@ -8329,8 +8404,8 @@ function showInteractiveToast(opts = {}) {
 // 3. DEVICE WEB NOTIFICATION DISPATCHER (SERVICE WORKER + NATIVE FALLBACK)
 function triggerDeviceNotification({ title, body, icon, badge, url, orderData, target }){
     if(!('Notification' in window) || Notification.permission !== 'granted') return;
-    const notifIcon = icon || new URL('./amc-logo-v2.png', window.location.href).href;
-    const notifBadge = badge || new URL('./icons/amc-order-badge-96.png?v=m20261211', window.location.href).href;
+    const notifIcon = icon || new URL('./amc-logo-v2.png', document.baseURI).href;
+    const notifBadge = badge || new URL('./icons/amc-order-badge-96.png?v=m20261211', document.baseURI).href;
     const notifTag = orderData?.orderId ? `amc-order-${orderData.orderId}-${target || 'user'}` : `amc-${Date.now()}`;
     const notifData = {
         url: url || '',
@@ -11243,6 +11318,7 @@ async function confirmPayment(){
         };
         const amcResult = await window.AMCPay.pay({
             merchant_order_id: orderId,
+            return_url: window.location.origin + '/',
             tx_type: 'ORDER',
             base_amount: amcNominal,
             channel_code: 'QRIS',
@@ -11742,7 +11818,9 @@ document.addEventListener('DOMContentLoaded',()=>{
     window.AMCReferral?.capture();
     if(!amcApplyRouteFromLocation({ initial: true })) setOrderTab('order', { replaceRoute: true });
     window.addEventListener('popstate', () => amcApplyRouteFromLocation());
-    window.addEventListener('hashchange', () => amcApplyRouteFromLocation());
+    window.addEventListener('hashchange', () => {
+        if(location.hash) amcApplyRouteFromLocation();
+    });
     loadDashboardConfig();
     if(typeof loadFlashSaleState === 'function') loadFlashSaleState();
     const urlParams = new URLSearchParams(window.location.search);
@@ -13441,8 +13519,8 @@ async function showDeviceNotification(note, target = notificationTarget()){
     try {
         if(localStorage.getItem(shownKey)) return;
         localStorage.setItem(shownKey, '1');
-        const iconUrl = new URL('./amc-logo-v2.png', window.location.href).href;
-        const badgeUrl = new URL('./icons/amc-order-badge-96.png?v=m20261211', window.location.href).href;
+        const iconUrl = new URL('./amc-logo-v2.png', document.baseURI).href;
+        const badgeUrl = new URL('./icons/amc-order-badge-96.png?v=m20261211', document.baseURI).href;
         const notifOptions = {
             body: note.body || '',
             tag: note.id,
@@ -27176,10 +27254,7 @@ document.addEventListener('DOMContentLoaded', () => { refreshInstallButton(); ma
 <script>
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-        const path = window.location.pathname;
-        const basePath = path.endsWith('/') ? path : (path.split('/').pop().includes('.') ? path.replace(/[^/]*$/, '') : `${path}/`);
-        const appBaseUrl = new URL(basePath || '/', window.location.origin);
-        const serviceWorkerUrl = new URL('service-worker.js', appBaseUrl);
+        const serviceWorkerUrl = new URL('service-worker.js', document.baseURI);
         const serviceWorkerScope = new URL('./', serviceWorkerUrl);
         navigator.serviceWorker.register(serviceWorkerUrl.href, { scope: serviceWorkerScope.pathname }).catch(err => console.warn('Service worker gagal aktif:', err));
     });

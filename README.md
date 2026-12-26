@@ -47,3 +47,9 @@ npx --yes tailwindcss@3.4.17 --content './index.html,./amc-theme.js,./amc-season
 Gunakan nama kelas lengkap di setiap cabang templat agar pemindai Tailwind menemukannya. Aturan khusus pintasan, banner, dan kartu katalog ada di `order-mobile.css`. Perbarui versi URL stylesheet yang berubah di `index.html`. Cloudflare Pages tetap menyajikan file statis tanpa langkah build.
 
 Pintasan memakai ID layanan yang sudah ada dan membuka pemilih paket reguler. Harga, stok, promo, dan opsi pembayaran tetap berasal dari alur katalog. Uji sebagai tamu sampai ringkasan QRIS tanpa menekan **Bayar Sekarang**.
+
+## URL katalog
+
+Gunakan `/aplikasi/capcut-pro`, `/topup/mobile-legends`, atau `/buzzer/instagram-likes` untuk membuka produk. Tautan lama seperti `/#aplikasi/capcut` akan diperbarui di browser. Pastikan `_redirects` ikut diterbitkan agar tautan langsung bisa dimuat ulang. Rute lain seperti riwayat dan invoice tetap memakai hash.
+
+Jaga kecocokan slug dengan `src/data/product-paths.json` di repo `amc`. Pertahankan ID internal saat mengubah alamat. Jalankan `node --test tests/order-routes.test.cjs` dari root proyek untuk memeriksa riwayat navigasi, referral, dan produk yang dimuat belakangan.
