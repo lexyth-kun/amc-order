@@ -66,10 +66,7 @@
       await navigator.serviceWorker.ready.catch(() => null);
       return existing;
     }
-    const path = window.location.pathname || '/';
-    const basePath = path.endsWith('/') ? path : (path.split('/').pop().includes('.') ? path.replace(/[^/]*$/, '') : `${path}/`);
-    const appBaseUrl = new URL(basePath || '/', window.location.origin);
-    const swUrl = new URL('service-worker.js', appBaseUrl);
+    const swUrl = new URL('service-worker.js', document.baseURI);
     const scopeUrl = new URL('./', swUrl);
     const reg = await navigator.serviceWorker.register(swUrl.href, { scope: scopeUrl.pathname });
     await navigator.serviceWorker.ready.catch(() => null);

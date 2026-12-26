@@ -1,0 +1,7 @@
+# Serve the catalog shell on direct navigation and refresh. Keep Firebase Auth separate.
+/aplikasi   / 200
+/topup      / 200
+/buzzer     / 200
+/aplikasi/* / 200
+/topup/*    / 200
+/buzzer/*   / 200
